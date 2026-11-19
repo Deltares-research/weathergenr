@@ -17,7 +17,7 @@ skills:
   - ggplot2
 
   # Domain skill for this generator
-  - weathergenr
+  - stochastic-weather-generation
 
   # Explicitly available to the main agent as well as r-developer.
   # Other conditional bindings resolve through the provider's skill loader.
