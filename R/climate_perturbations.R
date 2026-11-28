@@ -259,7 +259,7 @@ apply_climate_perturbations <- function(
       }
     }, add = TRUE)
 
-    set.seed(as.integer(seed))
+    .set_seed_fixed_kind(as.integer(seed))
   }
 
   # --------------------------------------------------------------------------

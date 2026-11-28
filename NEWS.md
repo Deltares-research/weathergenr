@@ -1,3 +1,7 @@
+# weathergenr (development version)
+
+* Explicit seeds now use Mersenne-Twister for the uniform RNG throughout the package. Seeded results can change for callers who previously used another uniform RNG kind.
+
 # weathergenr 2.1.0
 
 * `style_weather_plot()` applies an opt-in compact diagnostic profile.

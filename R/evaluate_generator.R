@@ -185,7 +185,7 @@ evaluate_weather_generator <- function(
       NULL
     }
     on.exit({ if (!is.null(old_seed)) assign(".Random.seed", old_seed, envir = .GlobalEnv) }, add = TRUE)
-    set.seed(seed)
+    .set_seed_fixed_kind(seed)
   }
 
   # ============================================================================

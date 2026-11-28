@@ -362,7 +362,7 @@ generate_weather <- function(
     on.exit({
       if (!is.null(old_rng_state)) assign(".Random.seed", old_rng_state, envir = .GlobalEnv)
     }, add = TRUE)
-    set.seed(seed)
+    .set_seed_fixed_kind(seed)
   }
 
   warm_seed  <- sample.int(.Machine$integer.max, 1L)

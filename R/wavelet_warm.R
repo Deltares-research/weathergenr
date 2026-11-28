@@ -224,7 +224,7 @@ simulate_warm <- function(
       series_obs <- .reconstruct_series_from_components(components, n = n_fit)
     }
 
-    if (!is.null(seed)) set.seed(seed)
+    if (!is.null(seed)) .set_seed_fixed_kind(seed)
 
     obs_mean <- mean(series_obs)
     x <- series_obs - obs_mean
@@ -441,7 +441,7 @@ simulate_warm <- function(
       next
     }
 
-    if (!is.null(seed)) set.seed(.seed_offset(seed, k * 1000L))
+    if (!is.null(seed)) .set_seed_fixed_kind(.seed_offset(seed, k * 1000L))
 
     # Decorrelated components are already centered (mean ~ 0); others need centering.
     is_decorr_comp <- use_decorrelation && (k %in% var_idx)
