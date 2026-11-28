@@ -3,23 +3,32 @@ title: Internal helpers use three competing naming conventions
 type: todo-item
 sequence: 3
 former_id: t2608151255c
-status: backlog
+status: active
 effort: 1
 area: code
 origin: review-2026-08-15
+branch: t003
 queue:
 created: 2026-08-15
 updated: 2026-11-28
 ---
 
 > [!note] Overview
-> **What changes** — Dot-prefixed (.markov_month_probs, .date_parts), bare-unexported (fit_monthly_distributions, find_local_maxima, log_filter_iteration), and @keywords internal but exported (criteria_string_compact, get_result_index). All three appear within single files.
-> **Why it matters** — Costs nothing today, but it means neither the prefix nor the export list reliably signals whether a function is internal.
-> **What it takes** — Waits on choosing one naming convention and writing it into the Conventions section of AGENTS.md.
+> **Problem** — Package-level helpers mix dot-prefixed names such as `.date_parts()` with bare names such as `fit_monthly_distributions()` and `find_local_maxima()`.
+> **Outcome** — Document one naming convention for new package-level helpers in the Conventions section of `AGENTS.md`.
+> **Size and unknowns** — Small. The two exports named in the original review, `criteria_string_compact()` and `get_result_index()`, are now unexported. Any migration of legacy names is separate work.
 
 ## Progress
 
-- [ ] Check whether the condition in What it takes has happened
+- [x] Check current helper names and exports against the original review.
+- [x] Choose `.snake_case` for new unexported package-level helpers.
+- [ ] Review the `AGENTS.md` convention and land T003.
+
+Next: Review the naming rule on `t003` before landing.
+
+## Work location
+
+Implementation runs in the primary checkout on `t003`. Board updates are recorded on `master`.
 
 ## Refs
 

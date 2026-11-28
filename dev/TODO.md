@@ -8,7 +8,7 @@ cssclasses: [todo-board]
 | #   | ID                 | Item                                                      | Area    | Status        |
 | --- | ------------------ | --------------------------------------------------------- | ------- | ------------- |
 |     | [t004][]           | Journal figures for the perturbed climate                 | figures | active (6/7)  |
-|     | [t003][]           | Internal helpers use three competing naming conventions   | code    | backlog (0/1) |
+|     | [t003][]           | Internal helpers use three competing naming conventions   | code    | active (2/3)  |
 |     | [t001][]           | warm_filtering.R and evaluate_generator.R are god modules | code    | backlog (0/1) |
 
 [t004]: tasks/t004/t004-perturbed-climate-journal-figures.md
