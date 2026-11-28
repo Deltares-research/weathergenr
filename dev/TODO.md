@@ -5,12 +5,12 @@ cssclasses: [todo-board]
 
 # TODO
 
-| #   | ID                 | Item                                                          | Area         | Status        |
-| --- | ------------------ | ------------------------------------------------------------- | ------------ | ------------- |
-|     | [t004][]           | Journal figures for the perturbed climate                     | plots        | active (6/7)  |
-|     | [t003][]           | Internal helpers use three competing naming conventions       | architecture | backlog (0/1) |
-|     | [t002][]           | set.seed() discipline is held by convention, not construction | warm         | backlog (0/1) |
-|     | [t001][]           | warm_filtering.R and evaluate_generator.R are god modules     | architecture | backlog (0/1) |
+| #   | ID                 | Item                                                          | Area    | Status        |
+| --- | ------------------ | ------------------------------------------------------------- | ------- | ------------- |
+|     | [t004][]           | Journal figures for the perturbed climate                     | figures | active (6/7)  |
+|     | [t003][]           | Internal helpers use three competing naming conventions       | code    | backlog (0/1) |
+|     | [t002][]           | set.seed() discipline is held by convention, not construction | code    | backlog (0/1) |
+|     | [t001][]           | warm_filtering.R and evaluate_generator.R are god modules     | code    | backlog (0/1) |
 
 [t004]: tasks/t004/t004-perturbed-climate-journal-figures.md
 [t003]: tasks/t003/t003-internal-helpers-use-three-competing-naming-conventions.md

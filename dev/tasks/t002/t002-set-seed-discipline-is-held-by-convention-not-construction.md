@@ -5,11 +5,11 @@ sequence: 2
 former_id: t2608151255a
 status: backlog
 effort: 1
-area: warm
+area: code
 origin: review-2026-08-15
 queue:
 created: 2026-08-15
-updated: 2026-08-15
+updated: 2026-11-28
 ---
 
 > [!note] Overview

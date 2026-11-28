@@ -5,11 +5,11 @@ sequence: 4
 former_id: t2611161814
 status: active
 branch: feat/optional-temperature-extrema
-area: plots
+area: figures
 queue:
 doc: dev/tasks/t004/brief.md
 created: 2026-11-16
-updated: 2026-11-16
+updated: 2026-11-28
 ---
 
 > [!note] Overview

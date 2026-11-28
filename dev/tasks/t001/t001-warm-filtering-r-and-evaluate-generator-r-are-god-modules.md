@@ -5,11 +5,11 @@ sequence: 1
 former_id: t2608151255
 status: backlog
 effort: 1
-area: architecture
+area: code
 origin: review-2026-08-15
 queue:
 created: 2026-08-15
-updated: 2026-08-15
+updated: 2026-11-28
 ---
 
 > [!note] Overview
