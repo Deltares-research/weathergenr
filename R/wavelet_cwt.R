@@ -593,7 +593,7 @@ analyze_wavelet_spectrum <- function(
      on.exit({
        if (!is.null(old_seed_lag1)) assign(".Random.seed", old_seed_lag1, envir = .GlobalEnv)
      }, add = TRUE)
-     set.seed(seed)
+     .set_seed_fixed_kind(seed)
    }
 
    sig_eps <- stats::sd(x_centered) * sqrt(max(1e-12, 1 - lag1^2))

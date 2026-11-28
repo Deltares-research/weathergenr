@@ -10,23 +10,38 @@
 ################################################################################
 
 
-testthat::test_that("simulate_warm returns deterministic simulations", {
+testthat::test_that("seeded WARM simulations agree across uniform RNG kinds", {
   components <- cbind(sin(1:20), cos(1:20))
 
-  # These components are noiseless sinusoids, so stats::arima()'s optimiser
-  # emits "NaNs produced" while searching orders. That is a property of the
-  # degenerate input, not a defect: the assertion here is determinism under a
-  # fixed seed, not fit quality. The warnings only became visible once
-  # test-warm.R stopped leaking its mocked ARMA fitter into the namespace.
-  out1 <- suppressWarnings(
-    simulate_warm(components = components, n = 20, n_sim = 3, seed = 10, verbose = FALSE)
-  )
-  out2 <- suppressWarnings(
-    simulate_warm(components = components, n = 20, n_sim = 3, seed = 10, verbose = FALSE)
-  )
+  simulate_with_rng_kind <- function(kind, bypass_n) {
+    old_seed <- .GlobalEnv$.Random.seed
+    old_kind <- RNGkind()
+    on.exit({
+      do.call(RNGkind, as.list(old_kind))
+      if (is.null(old_seed)) {
+        rm(".Random.seed", envir = .GlobalEnv)
+      } else {
+        .GlobalEnv$.Random.seed <- old_seed
+      }
+    })
+    set.seed(1L, kind = kind)
+    caller_seed <- .GlobalEnv$.Random.seed
 
-  testthat::expect_equal(dim(out1), c(20, 3))
-  testthat::expect_identical(out1, out2)
+    # The ARMA order search can warn on noiseless sinusoids.
+    result <- suppressWarnings(simulate_warm(
+      components = components, n = 20, n_sim = 3, seed = 10,
+      bypass_n = bypass_n, verbose = FALSE
+    ))
+    testthat::expect_identical(.GlobalEnv$.Random.seed, caller_seed)
+    result
+  }
+
+  for (bypass_n in c(15L, 25L)) {
+    mersenne <- simulate_with_rng_kind("Mersenne-Twister", bypass_n)
+    lecuyer <- simulate_with_rng_kind("L'Ecuyer-CMRG", bypass_n)
+    testthat::expect_equal(dim(mersenne), c(20, 3))
+    testthat::expect_identical(mersenne, lecuyer)
+  }
 })
 
 testthat::test_that("internal ARMA matrix simulation matches full-matrix reference", {

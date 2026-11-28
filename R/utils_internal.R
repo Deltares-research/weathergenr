@@ -256,7 +256,7 @@ compute_area_averages <- function(obs_data, wyear_idx, wyear, vars) {
 #' @noRd
 .set_seed_fixed_kind <- function(seed) {
   # normal.kind and sample.kind are left NULL, i.e. unchanged.
-  set.seed(seed, kind = "Mersenne-Twister")
+  set.seed(seed, kind = "Mersenne-Twister") # nolint: package_seed_linter.
   invisible(NULL)
 }
 

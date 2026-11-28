@@ -29,6 +29,19 @@ linters: linters_with_defaults(
     assignment_linter = NULL,
     pipe_consistency_linter = NULL,
     pipe_continuation_linter = NULL,
-    commented_code_linter = NULL
+    commented_code_linter = NULL,
+    # A package function can later be called on a PSOCK worker with a different RNG kind.
+    package_seed_linter = local({
+      check_seed_calls <- undesirable_function_linter(
+        c(set.seed = "use .set_seed_fixed_kind()"),
+        symbol_is_undesirable = FALSE
+      )
+      Linter(linter_level = "expression", function(source_expression) {
+        if (basename(dirname(source_expression$filename)) != "R") {
+          return(list())
+        }
+        check_seed_calls(source_expression)
+      })
+    })
   )
 encoding: "UTF-8"

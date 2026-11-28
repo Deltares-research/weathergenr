@@ -277,7 +277,7 @@ adjust_precipitation_qm <- function(
         rm(".Random.seed", envir = .GlobalEnv)
       }
     }, add = TRUE)
-    set.seed(as.integer(seed))
+    .set_seed_fixed_kind(as.integer(seed))
   }
 
   # ==========================================================================
