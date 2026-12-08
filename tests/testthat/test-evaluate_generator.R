@@ -1387,17 +1387,13 @@ testthat::test_that("evaluate_weather_generator prints the fit summary when verb
 # of them unmocked would add cost without adding coverage beyond what a single
 # real run already gives.
 #
-# This test supplies that single real run. It is what exercises the summarizing
-# and correlation internals that .with_fast_eval_mocks() stands in for:
+# The assessments below exercise the summarizing and correlation internals
+# that .with_fast_eval_mocks() stands in for:
 # .summarize_observed_data(), .summarize_simulated_data(),
 # .summarize_realization_fit(), .compute_timeseries_stats(),
 # .summarize_grouped_stats(), .compute_anomaly_correlations(),
 # .compute_conditional_precip_correlations(), .filter_correlation_pairs() and
-# .build_plot_data() -- roughly 500 lines that no other test reaches.
-#
-# The fixture is deliberately small (3 grids, 2 realizations, 2 years). Measured
-# cost at that size is ~1.3s with no warnings, which is why this runs
-# unconditionally rather than behind a skip.
+# .build_plot_data(). Small fixtures keep these checks fast.
 # ==============================================================================
 
 testthat::test_that("evaluate_weather_generator produces a full assessment without mocks", {
@@ -1525,4 +1521,43 @@ testthat::test_that("evaluate_weather_generator produces a full assessment witho
   testthat::expect_identical(styled$daily_mean$layers[[4]]$aes_params$colour, "green")
   scale <- ggplot2::ggplot_build(styled$annual_pattern_precip)$plot$scales$get_scales("fill")
   testthat::expect_identical(unname(scale$map(c("Observed", "Simulated"))), c("orange", "purple"))
+})
+
+testthat::test_that("evaluation retains the full observed period for a shorter simulation", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+
+  make_grids <- function(first_date, last_date, year_offsets) {
+    dates <- seq.Date(as.Date(first_date), as.Date(last_date), by = "day")
+    dates <- dates[format(dates, "%m-%d") != "02-29"]
+    day_pattern <- seq_len(365) %% 7L
+    offsets <- rep(year_offsets, each = 365L)
+    grid <- data.frame(
+      date = dates,
+      precip = rep(day_pattern^3 / 20, length(year_offsets)),
+      temp = rep(day_pattern + 10, length(year_offsets)) + offsets
+    )
+    list(grid, transform(grid, precip = precip * 1.5, temp = temp + 2))
+  }
+
+  obs <- make_grids("1999-10-01", "2002-09-30", c(0, 3, 9))
+  sim <- make_grids("2010-10-01", "2012-09-30", c(4, 4))
+
+  out <- evaluate_weather_generator(
+    daily_sim = list(sim),
+    daily_obs = obs,
+    vars = c("precip", "temp"),
+    n_realizations = 1,
+    year_start_month = 10L,
+    save_plots = FALSE,
+    verbose = FALSE,
+    seed = 7
+  )
+
+  # The observed monthly means include all three water years, averaging to a
+  # 4-degree offset. Either two-year window would have a different mean.
+  testthat::expect_equal(attr(out, "fit_summary")$mae_mean_temp, 0)
+  annual_precip <- ggplot2::ggplot_build(out$annual_precip)$data
+  testthat::expect_equal(annual_precip[[1]]$x, 1:2)
+  testthat::expect_equal(annual_precip[[2]]$x, 1:3)
 })

@@ -2,7 +2,8 @@
 title: Evaluation compares against a random slice of the observed record
 type: todo-item
 sequence: 5
-status: backlog
+status: active
+branch: master
 area: code
 origin: BlueEarth CST WF3 consistency check, 2026-12-08
 queue:
@@ -11,15 +12,27 @@ updated: 2026-12-08
 ---
 
 > [!note] Overview
-> **Problem** — evaluate_weather_generator() trims observed and simulated series to a common length (.align_obs_sim_periods); when the record is longer than n_years it keeps a randomly placed contiguous window (.pick_contiguous_year_window, sample.int). In BlueEarth CST (Gabon-Ntoum, 2026-12-08) the generator was conditioned on 71 complete ERA5 years (1951-2021, 25.20 C) but evaluated against 1952-1991 (24.86 C, includes a dry 1950s), so the diagnostics showed realizations ~0.34 C warmer than 'observed' and a shifted rainfall pattern, while the generator matched its conditioning record.
+> **Problem** — `evaluate_weather_generator()` randomly truncates the observed reference period when it exceeds the simulation length. The resulting difference in reference climate can appear as generator bias.
 >
-> **Outcome** — Evaluation statistics compare realizations against the full observed record used for conditioning, whatever n_years is; only serial-year figures need a common length, and any window they use is fixed and logged rather than random.
+> **Outcome** — Evaluation statistics use the full observed conditioning period regardless of the simulation length. The annual precipitation plot retains the available years on each side and verbose output logs both periods.
 >
-> **Size and unknowns** — Small to medium. Unknown which statistics in evaluate_generator.R silently assume equal-length obs and sim series.
+> **Size and unknowns** — Small. The evaluator's fit metrics already compare independently summarized records.
 
 ## Progress
 
-- [ ] S1 Confirm which evaluation statistics and plots need equal-length series
-- [ ] S2 Evaluate distribution statistics on the full observed record
-- [ ] S3 Give serial-year plots a deterministic, logged window (or the full record)
-- [ ] S4 Add a test with obs longer than n_years and record it in NEWS
+Next: Review the local implementation and verification before landing the fix and closing T005.
+
+- [x] S1 Confirm which evaluation statistics and plots need equal-length series — fit metrics compare independently summarized records, and the annual plot can display unequal-length traces.
+- [x] S2 Evaluate distribution statistics on the full observed record — retain the longest contiguous complete-year block on each side.
+- [x] S3 Use the full periods in the annual precipitation plot — both traces start at serial year 1, and verbose output logs the year ranges.
+- [x] S4 Add a test with obs longer than n_years and record it in NEWS — the regression checks temperature mean error and the full observed trace with three observed water years and two simulated years.
+
+## Work location
+
+Current: primary checkout, master.
+
+## Evidence
+
+In BlueEarth CST (Gabon-Ntoum, 2026-12-08), the generator was conditioned on 71 complete ERA5 years (1951–2021, 25.20 °C). Evaluation used 1952–1991 (24.86 °C), including a dry period in the 1950s. The diagnostics showed realizations about 0.34 °C warmer than that observed slice and a shifted rainfall pattern, while the simulations matched the conditioning period.
+
+The focused evaluation tests and full `devtools::test()` suite passed, with two `stat_summary()` warnings about one non-finite row in the full assessment's plot checks. Changed-file lint passed. The baseline passed before the change. The recorder found 23 changed calendar-year evaluation fingerprints after retaining observed 2000–2020 instead of 2001–2020. Generation fingerprints and the water-year case matched the prior baseline. The regenerated baseline passed in serial and parallel. `check_only(document = FALSE)` finished with zero errors, zero warnings and two notes about local hidden configuration and path length in the source tarball.

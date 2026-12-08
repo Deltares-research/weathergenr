@@ -45,7 +45,7 @@ Defaults to `vars` if `NULL`.}
 \item{year_start_month}{Integer in 1:12. First month of the simulation year.
 Use 1 for calendar-year simulations (default), or another month for
 water-year simulations (e.g., 10 for October). Used to correctly identify
-complete years and align observation/simulation periods.}
+complete observed and simulated years.}
 
 \item{wet_q}{Numeric between 0 and 1. Quantile threshold for wet days
 (default = 0.2).}
@@ -72,8 +72,8 @@ Defaults to available physical cores and is capped at `n_realizations`.}
 \item{eval_max_grids}{Integer. Maximum number of grid cells to evaluate (default = 25).
 If more grids are provided, a random subsample is used to control memory.}
 
-\item{seed}{Optional integer. Random seed for reproducible grid subsampling and
-year window selection. If NULL, results will vary between runs.}
+\item{seed}{Optional integer. Random seed for reproducible grid subsampling.
+If NULL and grids are subsampled, the selected grids can vary between runs.}
 
 \item{plot_dpi}{Numeric. Raster resolution for saved diagnostic plots
 (default = 300). Rendering and writing the PNGs is roughly a quarter of an
@@ -111,16 +111,19 @@ inter-site correlations, and generates diagnostic plots to assess
 stochastic weather generator performance.
 }
 \details{
-The function standardizes simulated and observed series to full-year windows
-(after leap-day removal), optionally subsamples grid cells to manage memory,
-and returns diagnostic plots alongside a summarized fit table. Missing values
+After leap-day removal, the function uses the longest contiguous block of
+complete years in each series. This retains the full conditioning period for
+observations and allows the observed and simulated periods to differ in length.
+The annual precipitation plot shows both periods from their respective first
+years on a serial-year axis. The function optionally subsamples grid cells to
+manage memory and returns diagnostic plots alongside a fit table. Missing values
 are ignored in summary statistics (`na.rm = TRUE`), and correlations use
 pairwise complete observations. If `parallel = TRUE`, per-realization summaries
 run on a cluster via `parallel::makeCluster()`; `n_cores` defaults to available
 physical cores and is capped at `n_realizations`. For small/medium workloads,
 cluster startup overhead can outweigh gains; parallelization is most beneficial
 with many realizations and/or large grid counts. Use `seed` for reproducible
-subsampling and window selection; the original RNG state is restored on exit.
+grid subsampling; the original RNG state is restored on exit.
 }
 \examples{
 set.seed(1)

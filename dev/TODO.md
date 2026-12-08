@@ -7,7 +7,7 @@ cssclasses: [todo-board]
 
 | #   | ID                 | Item                                                              | Area    | Status        |
 | --- | ------------------ | ----------------------------------------------------------------- | ------- | ------------- |
-|     | [t005][]           | Evaluation compares against a random slice of the observed record | code    | backlog (0/4) |
+|     | [t005][]           | Evaluation compares against a random slice of the observed record | code    | active (4/4)  |
 |     | [t004][]           | Journal figures for the perturbed climate                         | figures | active (6/7)  |
 |     | [t003][]           | Internal helpers use three competing naming conventions           | code    | active (2/3)  |
 |     | [t001][]           | warm_filtering.R and evaluate_generator.R are god modules         | code    | backlog (0/1) |

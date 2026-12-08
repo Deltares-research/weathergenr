@@ -8,16 +8,19 @@
 #' stochastic weather generator performance.
 #'
 #' @details
-#' The function standardizes simulated and observed series to full-year windows
-#' (after leap-day removal), optionally subsamples grid cells to manage memory,
-#' and returns diagnostic plots alongside a summarized fit table. Missing values
+#' After leap-day removal, the function uses the longest contiguous block of
+#' complete years in each series. This retains the full conditioning period for
+#' observations and allows the observed and simulated periods to differ in length.
+#' The annual precipitation plot shows both periods from their respective first
+#' years on a serial-year axis. The function optionally subsamples grid cells to
+#' manage memory and returns diagnostic plots alongside a fit table. Missing values
 #' are ignored in summary statistics (`na.rm = TRUE`), and correlations use
 #' pairwise complete observations. If `parallel = TRUE`, per-realization summaries
 #' run on a cluster via `parallel::makeCluster()`; `n_cores` defaults to available
 #' physical cores and is capped at `n_realizations`. For small/medium workloads,
 #' cluster startup overhead can outweigh gains; parallelization is most beneficial
 #' with many realizations and/or large grid counts. Use `seed` for reproducible
-#' subsampling and window selection; the original RNG state is restored on exit.
+#' grid subsampling; the original RNG state is restored on exit.
 #'
 #' @param daily_sim List of simulated weather realizations. Each element should be
 #'   a list of data frames (one per grid cell), containing daily values and a `date` column.
@@ -31,7 +34,7 @@
 #' @param year_start_month Integer in 1:12. First month of the simulation year.
 #'   Use 1 for calendar-year simulations (default), or another month for
 #'   water-year simulations (e.g., 10 for October). Used to correctly identify
-#'   complete years and align observation/simulation periods.
+#'   complete observed and simulated years.
 #' @param wet_q Numeric between 0 and 1. Quantile threshold for wet days
 #'   (default = 0.2).
 #' @param extreme_q Numeric between 0 and 1. Quantile threshold for extremely
@@ -48,8 +51,8 @@
 #'   Defaults to available physical cores and is capped at `n_realizations`.
 #' @param eval_max_grids Integer. Maximum number of grid cells to evaluate (default = 25).
 #'   If more grids are provided, a random subsample is used to control memory.
-#' @param seed Optional integer. Random seed for reproducible grid subsampling and
-#'   year window selection. If NULL, results will vary between runs.
+#' @param seed Optional integer. Random seed for reproducible grid subsampling.
+#'   If NULL and grids are subsampled, the selected grids can vary between runs.
 #' @param plot_dpi Numeric. Raster resolution for saved diagnostic plots
 #'   (default = 300). Rendering and writing the PNGs is roughly a quarter of an
 #'   evaluation run, and that cost scales with `dpi`, so lowering this is the
@@ -259,16 +262,15 @@ evaluate_weather_generator <- function(
   }
 
   # ============================================================================
-  # STANDARDIZE PERIODS (FULL YEARS + MATCH LENGTH VIA RANDOM WINDOW)
+  # STANDARDIZE PERIODS TO COMPLETE YEARS
   # ============================================================================
 
-  .log("Standardizing obs/sim periods to full years and equal length", verbose = verbose, tag = "EVAL")
+  .log("Standardizing observed and simulated periods to full years", verbose = verbose, tag = "EVAL")
 
-  std <- .align_obs_sim_periods(
+  std <- .standardize_eval_periods(
     daily_obs = daily_obs,
     daily_sim = daily_sim,
     n_realizations = n_realizations,
-    variables = vars,
     year_start_month = year_start_month
   )
 
@@ -600,22 +602,6 @@ evaluate_weather_generator <- function(
   list(years = as.integer(best))
 }
 
-#' Pick a random contiguous window of years of length `window_years` from a year vector
-#'
-#' @param years Integer vector of available years.
-#' @param window_years Integer number of contiguous years to sample.
-#' @return Integer vector of selected years in chronological order.
-#' @keywords internal
-.pick_contiguous_year_window <- function(years, window_years) {
-
-  years <- as.integer(years)
-  if (length(years) < window_years) stop("Not enough full years to pick window.", call. = FALSE)
-  if (window_years == length(years)) return(years)
-
-  start_idx <- sample.int(length(years) - window_years + 1L, size = 1L)
-  years[start_idx:(start_idx + window_years - 1L)]
-}
-
 #' Row index selecting the rows of a shared date vector falling in given years
 #'
 #' Every grid within `daily_obs` (and within one realization of `daily_sim`)
@@ -638,22 +624,19 @@ evaluate_weather_generator <- function(
   yrs %in% years_keep
 }
 
-#' Standardize obs and sim to the same full-year length via random windowing
+#' Standardize observed and simulated periods to complete years
 #'
-#' Applies the chosen window consistently across all grids and all realizations
-#' after removing leap days. The window is drawn from the longest contiguous
-#' full-year blocks available in each series. When `year_start_month > 1`,
-#' water-year grouping is used to identify complete years.
+#' Keeps the longest contiguous block of full years on each side after leap-day
+#' removal. When `year_start_month > 1`, water-year grouping is used.
 #'
 #' @param daily_obs List of observed data frames (one per grid).
 #' @param daily_sim List of simulated realizations; each realization is a list of grids.
 #' @param n_realizations Integer number of realizations.
-#' @param variables Character vector of variables used for evaluation.
 #' @param year_start_month Integer 1-12. First month of the simulation year.
-#' @return List with standardized `daily_obs`, `daily_sim`, and window metadata.
+#' @return List with standardized `daily_obs`, `daily_sim`, and period bounds.
 #' @keywords internal
-.align_obs_sim_periods <- function(daily_obs, daily_sim, n_realizations, variables,
-                                   year_start_month = 1L) {
+.standardize_eval_periods <- function(daily_obs, daily_sim, n_realizations,
+                                      year_start_month = 1L) {
 
   # 1) Remove leap days consistently (based on each series' date vector)
   #    Assumption: all grids share the same date vector within obs and within each realization.
@@ -682,18 +665,12 @@ evaluate_weather_generator <- function(
   if (length(obs_block) == 0) stop("Observed series has no complete 365-day years after leap-day removal.", call. = FALSE)
   if (length(sim_block) == 0) stop("Simulated series has no complete 365-day years after leap-day removal.", call. = FALSE)
 
-  n_years <- min(length(obs_block), length(sim_block))
-
-  # 3) Pick windows (randomly within each block if longer than needed)
-  obs_years_keep <- .pick_contiguous_year_window(obs_block, window_years = n_years)
-  sim_years_keep <- .pick_contiguous_year_window(sim_block, window_years = n_years)
-
-  # 4) Apply year filtering (water-year-aware).
+  # 3) Apply year filtering (water-year-aware).
   #    The row index is identical for every grid on a side -- they share one
   #    date vector, which the leap-day removal in step 1 already relies on -- so
   #    derive it once per side instead of once per grid per realization.
-  obs_keep <- .year_keep_index(obs_dates, obs_years_keep, year_start_month)
-  sim_keep <- .year_keep_index(sim_dates, sim_years_keep, year_start_month)
+  obs_keep <- .year_keep_index(obs_dates, obs_block, year_start_month)
+  sim_keep <- .year_keep_index(sim_dates, sim_block, year_start_month)
 
   # Make the shared-date-vector assumption explicit: a grid of a different
   # length would be silently mis-subset by a shared index.
@@ -716,26 +693,13 @@ evaluate_weather_generator <- function(
     lapply(daily_sim[[i]], function(df) df[sim_keep, , drop = FALSE])
   })
 
-  # Basic integrity check: after filtering, all grids should have same nrow within obs and sim
-  obs_n <- nrow(daily_obs2[[1]])
-  sim_n <- nrow(daily_sim2[[1]][[1]])
-
-  if (obs_n != sim_n) {
-    stop(
-      "Period standardization failed: obs and sim window lengths differ after filtering. ",
-      "obs_n=", obs_n, " sim_n=", sim_n,
-      call. = FALSE
-    )
-  }
-
   list(
     daily_obs = daily_obs2,
     daily_sim = daily_sim2,
-    n_years = n_years,
-    obs_year_start = min(obs_years_keep),
-    obs_year_end = max(obs_years_keep),
-    sim_year_start = min(sim_years_keep),
-    sim_year_end = max(sim_years_keep)
+    obs_year_start = min(obs_block),
+    obs_year_end = max(obs_block),
+    sim_year_start = min(sim_block),
+    sim_year_end = max(sim_block)
   )
 }
 

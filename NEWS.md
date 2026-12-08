@@ -1,5 +1,6 @@
 # weathergenr (development version)
 
+* `evaluate_weather_generator()` uses the full contiguous conditioning period for observed diagnostics and the complete simulated period, even when their lengths differ. The annual precipitation plot shows both periods on the serial-year axis.
 * Explicit seeds now use Mersenne-Twister for the uniform RNG throughout the package. Seeded results can change for callers who previously used another uniform RNG kind.
 
 # weathergenr 2.1.0
