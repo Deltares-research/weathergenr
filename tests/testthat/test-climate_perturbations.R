@@ -94,7 +94,6 @@ test_that("apply_climate_perturbations: returns list-of-data.frames with same st
     compute_pet = FALSE,
     scale_var_with_mean = FALSE,
     exaggerate_extremes = FALSE,
-    enforce_target_mean = FALSE,
     diagnostic = FALSE,          # KEY: return list of data.frames
     seed = 1,
     verbose = FALSE
@@ -136,7 +135,6 @@ test_that("apply_climate_perturbations: diagnostic=TRUE returns list with data a
     compute_pet = FALSE,
     scale_var_with_mean = FALSE,
     exaggerate_extremes = FALSE,
-    enforce_target_mean = FALSE,
     diagnostic = TRUE,
     verbose = FALSE
   )
@@ -179,7 +177,6 @@ test_that("apply_climate_perturbations: temperature deltas apply (step change)",
     compute_pet = FALSE,
     scale_var_with_mean = FALSE,
     exaggerate_extremes = FALSE,
-    enforce_target_mean = FALSE,
     diagnostic = FALSE,
     verbose = FALSE
   )[[1]]
@@ -218,7 +215,6 @@ test_that("apply_climate_perturbations: transient temperature ramp has 0 at firs
     compute_pet = FALSE,
     scale_var_with_mean = FALSE,
     exaggerate_extremes = FALSE,
-    enforce_target_mean = FALSE,
     diagnostic = FALSE,
     verbose = FALSE
   )[[1]]
@@ -233,7 +229,7 @@ test_that("apply_climate_perturbations: transient temperature ramp has 0 at firs
   expect_equal(out$temp[i3], 2, tolerance = 1e-12)
 })
 
-test_that("apply_climate_perturbations: precipitation unchanged under identity factors when enforce_target_mean=FALSE", {
+test_that("apply_climate_perturbations: precipitation unchanged under identity factors", {
   n_years <- 2L
   date <- .make_dates_noleap_years("2000-01-01", n_years)
   n_days <- length(date)
@@ -264,7 +260,6 @@ test_that("apply_climate_perturbations: precipitation unchanged under identity f
     compute_pet = FALSE,
     scale_var_with_mean = FALSE,
     exaggerate_extremes = FALSE,
-    enforce_target_mean = FALSE,
     diagnostic = FALSE,
     seed = 1,
     verbose = FALSE
@@ -306,7 +301,6 @@ test_that("apply_climate_perturbations: occurrence factor increases wet-day coun
     compute_pet = FALSE,
     scale_var_with_mean = FALSE,
     exaggerate_extremes = FALSE,
-    enforce_target_mean = FALSE,
     diagnostic = TRUE,      # ensures diagnostics requested; occurrence also requests diagnostics internally
     seed = 42,
     verbose = FALSE
@@ -346,7 +340,7 @@ test_that("occurrence factors below 1 remove wet days", {
       precip_occurrence_factor = rep(f, 12),
       temp_delta = rep(0, 12), temp_transient = FALSE,
       precip_transient = FALSE, precip_occurrence_transient = FALSE,
-      scale_var_with_mean = FALSE, enforce_target_mean = FALSE,
+      scale_var_with_mean = FALSE,
       compute_pet = FALSE, diagnostic = FALSE, verbose = FALSE, seed = 42L
     )
     mean(out[[1]]$precip > 0)
@@ -390,7 +384,6 @@ test_that("apply_climate_perturbations: safety rails enforce cap and floor", {
     scale_var_with_mean = FALSE,
     exaggerate_extremes = TRUE,
     extreme_k = 1.5,
-    enforce_target_mean = TRUE,
     precip_floor_mm_day = 0.2,
     precip_cap_mm_day = 50,
     diagnostic = FALSE,
@@ -434,7 +427,6 @@ test_that("apply_climate_perturbations: PET is added when compute_pet=TRUE", {
     pet_method = "hargreaves",
     scale_var_with_mean = FALSE,
     exaggerate_extremes = FALSE,
-    enforce_target_mean = FALSE,
     diagnostic = FALSE,
     verbose = FALSE
   )[[1]]
@@ -484,41 +476,6 @@ test_that("apply_climate_perturbations: input validation errors are thrown", {
                "precip_mean_factor")
 })
 
-test_that("apply_climate_perturbations: scale_var_with_mean ignores precip_var_factor", {
-  n_years <- 1L
-  date <- .make_dates_noleap_years("2000-01-01", n_years)
-  n_days <- length(date)
-
-  grid <- data.frame(id = 1, lat = 0)
-
-  data <- list(data.frame(
-    precip = rgamma(n_days, shape = 1.5, scale = 3),
-    temp = rep(0, n_days),
-    temp_min = rep(0, n_days),
-    temp_max = rep(0, n_days)
-  ))
-
-  expect_warning(
-    apply_climate_perturbations(
-      data = data,
-      grid = grid,
-      date = date,
-      precip_mean_factor = rep(1.1, 12),
-      precip_var_factor = rep(9, 12),     # should be ignored
-      temp_delta = rep(0, 12),
-      temp_transient = FALSE,
-      precip_transient = FALSE,
-      compute_pet = FALSE,
-      scale_var_with_mean = TRUE,
-      exaggerate_extremes = FALSE,
-      enforce_target_mean = FALSE,
-      diagnostic = FALSE,
-      verbose = TRUE
-    ),
-    "Ignoring 'precip_var_factor'"
-  )
-})
-
 # ==============================================================================
 # apply_climate_perturbations(): remaining validation branches
 #
@@ -563,6 +520,123 @@ test_that("apply_climate_perturbations: scale_var_with_mean ignores precip_var_f
 
   do.call(apply_climate_perturbations, args)
 }
+
+test_that("optional comparison plots compare the same realization before and after perturbation", {
+  date <- head(.make_dates_noleap_years("2000-10-01", 3L), -1L)
+  day <- seq_along(date)
+  water_year <- rep(1:3, c(365L, 365L, 364L))
+  baseline <- data.frame(precip = day / 100, temp = 10 + water_year,
+                         temp_min = 8 + water_year, temp_max = 12 + water_year)
+  inputs <- .cp_valid_inputs()
+  inputs$date <- date
+  inputs$data <- list(baseline, transform(baseline, precip = precip + 2, temp = temp + 2))
+  inputs$grid <- data.frame(id = 1:2, lat = c(0, 1))
+  inputs$precip_mean_factor <- rep(1.2, 12L)
+  inputs$temp_delta <- rep(2, 12L)
+  args <- list(precip_transient = FALSE, temp_transient = FALSE,
+               compute_pet = FALSE, diagnostic = FALSE)
+  plain <- do.call(.cp_call, c(list(inputs), args))
+  result <- do.call(.cp_call, c(list(inputs), args, list(return_plots = TRUE)))
+
+  expect_named(result, c("data", "plots"))
+  expect_identical(result$data, plain)
+  expect_named(result$plots, c("perturbation_seasonal_cycle", "perturbation_annual_series"))
+  seasonal <- result$plots$perturbation_seasonal_cycle
+  annual <- result$plots$perturbation_annual_series
+  january <- format(date, "%m") == "01"
+  expect_equal(subset(seasonal$data, variable == "precip" & period == 1)$value,
+               mean(day[january] / 100 + 1) * c(1, 1.2))
+  expect_equal(subset(annual$data, variable == "temp" & series == "Baseline")$value,
+               c(12, 13, NA_real_))
+  expect_equal(subset(annual$data, variable == "temp" & series == "Perturbed")$value,
+               c(14, 15, NA_real_))
+  expect_equal(subset(annual$data, variable == "precip" & period == 1)$value,
+               mean(day[water_year == 1] / 100 + 1) * c(1, 1.2))
+  expect_equal(nrow(ggplot2::ggplot_build(annual)$layout$layout), 2L)
+  styled <- style_weather_plot(annual, "perturbation_annual_series",
+                               plot_style = list(colors = c(perturbed = "#2274AE")))
+  expect_identical(styled$data, annual$data)
+  expect_equal(styled$scales$get_scales("colour")$palette(2), c(Baseline = "#777777", Perturbed = "#2274AE"))
+})
+
+test_that("comparison plots use paired days and show gaps for incomplete years", {
+  inputs <- .cp_valid_inputs()
+  inputs$date <- inputs$date[1:2]
+  inputs$data[[1L]] <- inputs$data[[1L]][1:2, ]
+  inputs$data[[1L]]$temp[1L] <- NA_real_
+  result <- .cp_call(inputs, temp_delta = rep(2, 12L), temp_transient = FALSE,
+                     return_plots = TRUE, compute_pet = FALSE)
+  expect_named(result, c("data", "diagnostic", "plots"))
+  seasonal <- result$plots$perturbation_seasonal_cycle$data
+  expect_equal(subset(seasonal, variable == "temp" & period == 1)$value, c(10, 12))
+  expect_true(all(is.na(result$plots$perturbation_annual_series$data$value)))
+})
+
+test_that("ensemble perturbation saves the approved comparisons by default", {
+  inputs <- .cp_valid_inputs(n_years = 2L)
+  inputs$date <- .make_dates_noleap_years("2001-01-01", 2L)
+  cell <- inputs$data[[1L]]
+  cell$precip <- seq_len(nrow(cell)) / 250
+  baseline <- lapply(1:4, function(i) {
+    list(transform(cell, temp = temp + i, temp_min = temp_min + i, temp_max = temp_max + i))
+  })
+  specification <- function(warming, mean_factor) {
+    list(temp_delta = rep(warming, 12L), precip_mean_factor = rep(mean_factor, 12L),
+         temp_transient = FALSE, precip_transient = FALSE, compute_pet = FALSE)
+  }
+  configs <- list("Warm-dry" = specification(2, 0.85), "Hot-wet" = specification(4, 1.15))
+  out_dir <- tempfile("perturbation-output-")
+  result <- run_climate_perturbations(baseline, inputs$grid, inputs$date, configs, out_dir)
+
+  expect_named(result$data, names(configs))
+  expect_length(result$data[[1L]], length(baseline))
+  expect_named(result$plots, c("perturbation_seasonal_cycle", "perturbation_annual_series"))
+  expect_setequal(list.files(file.path(out_dir, "plots")), paste0(names(result$plots), ".png"))
+  expect_true(all(file.info(file.path(out_dir, "plots", paste0(names(result$plots), ".png")))$size > 0))
+
+  annual <- result$plots$perturbation_annual_series
+  expect_s3_class(annual, "patchwork")
+  precip <- annual[[1L]][[1L]]
+  temp <- annual[[1L]][[2L]]
+  expect_identical(precip$theme$legend.position, "inside")
+  expect_identical(temp$theme$legend.position, "none")
+  expect_identical(levels(precip$data$realization), c("R1", "R2", "R4"))
+  expect_identical(levels(precip$data$series), c("Baseline", names(configs)))
+  expect_equal(subset(temp$data, realization == "R4" & period == 1)$value, c(14, 16, 18))
+  expect_equal(subset(precip$data, realization == "R1" & period == 1)$value,
+               mean(cell$precip[1:365]) * c(1, 0.85, 1.15))
+  expect_equal(attr(annual, "weathergenr_geometry")$size * 25.4, c(180, 153))
+  expect_error(run_climate_perturbations(baseline, inputs$grid, inputs$date, configs),
+               "out_dir must be supplied")
+  in_memory <- run_climate_perturbations(baseline, inputs$grid, inputs$date, configs,
+                                         save_plots = FALSE, realizations = 2L)
+  expect_identical(in_memory$data, result$data)
+  expect_identical(levels(in_memory$plots$perturbation_seasonal_cycle[[1L]][[1L]]$data$realization), "R2")
+})
+
+test_that("precipitation variance follows the year-specific mean and variance factors", {
+  inputs <- .cp_valid_inputs(n_years = 3L)
+  inputs$data[[1L]]$precip <- rep(seq_len(365L), 3L)
+  inputs$precip_mean_factor <- rep(1.15, 12)
+
+  run <- function(var_factor, transient, scale = TRUE) {
+    .cp_call(inputs, precip_var_factor = var_factor, precip_transient = transient,
+             scale_var_with_mean = scale, compute_pet = FALSE)$diagnostic[[1L]]
+  }
+  variance_ratio <- function(result) {
+    result$target_gamma$var[1L, ] / result$base_gamma$var[1L]
+  }
+
+  pure_ramp <- run(NULL, TRUE)
+  mean_path <- c(1, 1.15, 1.30)
+  expect_equal(variance_ratio(pure_ramp), mean_path^2)
+  expect_equal(pure_ramp$target_gamma$shape[1L, ], rep(pure_ramp$base_gamma$shape[1L], 3L))
+
+  var_factors <- rep(1.25, 12)
+  expect_equal(variance_ratio(run(var_factors, TRUE)), c(1, 1.25, 1.50) * mean_path^2)
+  expect_equal(variance_ratio(run(var_factors, FALSE)), rep(1.25 * 1.15^2, 3L))
+  expect_equal(variance_ratio(run(var_factors, TRUE, scale = FALSE)), c(1, 1.25, 1.50))
+})
 
 test_that("apply_climate_perturbations: required change factors must be supplied", {
   inputs <- .cp_valid_inputs()
@@ -633,7 +707,6 @@ test_that("apply_climate_perturbations: a 'y' column is accepted in place of 'la
       precip_occurrence_transient = FALSE,
       compute_pet = FALSE,
       scale_var_with_mean = FALSE,
-      enforce_target_mean = FALSE,
       diagnostic = FALSE,
       verbose = FALSE
     )
@@ -711,7 +784,6 @@ test_that("apply_climate_perturbations: matrix change factors are validated agai
       precip_occurrence_transient = FALSE,
       compute_pet = FALSE,
       scale_var_with_mean = FALSE,
-      enforce_target_mean = FALSE,
       diagnostic = FALSE,
       verbose = FALSE
     )
@@ -1080,12 +1152,12 @@ test_that("the transient guard names the argument the caller actually supplied",
     "precip_mean_factor"
   )
 
-  # With scale_var_with_mean = FALSE the variance factor is the caller's own.
+  # A supplied variance factor must also be constant by year before ramping.
   expect_error(
     apply_climate_perturbations(
       data = dat, grid = grid, date = date,
       precip_mean_factor = flat, precip_var_factor = varying,
-      scale_var_with_mean = FALSE,
+      scale_var_with_mean = TRUE,
       temp_delta = rep(0, 12), precip_transient = TRUE,
       compute_pet = FALSE, diagnostic = FALSE, verbose = FALSE
     ),
@@ -1114,7 +1186,7 @@ test_that("the transient guard names the argument the caller actually supplied",
   )
 })
 
-test_that("a transient ramp averages to the requested end-state factor", {
+test_that("a transient ramp attains the requested pooled wet-day mean", {
   # The documented property: ramp from 1 to 2f-1, so the period mean is f.
   n_years <- 5L
   date <- .make_dates_noleap_years("2000-01-01", n_years)
@@ -1133,7 +1205,11 @@ test_that("a transient ramp averages to the requested end-state factor", {
   new_ann <- tapply(out[[1]]$precip, yidx, sum)
   ratio <- as.numeric(new_ann / obs_ann)
 
-  # Declines across the period, and lands near 0.6 on average.
+  # The annual response declines and the pooled wet-day ratio hits its target.
   expect_lt(ratio[n_years], ratio[1])
-  expect_equal(mean(ratio), 0.6, tolerance = 0.15)
+  mon <- format(date, "%m")
+  wet <- dat[[1]]$precip > 0
+  obs_pooled <- tapply(dat[[1]]$precip[wet], mon[wet], mean)
+  new_pooled <- tapply(out[[1]]$precip[wet], mon[wet], mean)
+  expect_equal(as.numeric(new_pooled / obs_pooled), rep(0.6, 12), tolerance = 1e-10)
 })

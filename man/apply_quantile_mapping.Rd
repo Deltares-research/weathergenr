@@ -12,8 +12,7 @@ apply_quantile_mapping(
   target_gamma,
   exaggerate_extremes = FALSE,
   extreme_prob_threshold = 0.95,
-  extreme_k = 1.2,
-  enforce_target_mean = TRUE
+  extreme_k = 1.2
 )
 }
 \arguments{
@@ -25,20 +24,17 @@ apply_quantile_mapping(
 `target_gamma$shape/scale/mean`. This is an index (1..n_years), not
 necessarily the calendar year value.}
 
-\item{base_gamma}{Data frame with `month`, `shape`, and `scale` columns.}
+\item{base_gamma}{Data frame with `month`, `shape`, `scale`, and `mean` columns.}
 
 \item{target_gamma}{List produced by `compute_target_parameters()`, containing
 `shape`, `scale`, and `mean` matrices indexed as `[month_row, year_index]`.}
 
 \item{exaggerate_extremes}{Logical. If `TRUE`, modifies probabilities above
-`extreme_prob_threshold` as `u' = 1 - (1-u)^k`.}
+`extreme_prob_threshold` as `u' = 1 - (1-u0) * ((1-u)/(1-u0))^k`.}
 
 \item{extreme_prob_threshold}{Numeric in (0,1). Tail threshold `u0`.}
 
 \item{extreme_k}{Positive numeric. Tail exponent `k`.}
-
-\item{enforce_target_mean}{Logical. If `TRUE`, rescales mapped values within
-each (month, year) subset to match `target_gamma$mean`.}
 }
 \value{
 Numeric vector of mapped precipitation values, same length as `precip`.
@@ -46,8 +42,7 @@ Numeric vector of mapped precipitation values, same length as `precip`.
 \description{
 Internal helper implementing gamma-based quantile mapping for precipitation:
 values are mapped to probability space under a baseline monthly gamma, then
-mapped back to precipitation under a target monthly/year gamma. Optionally
-applies a tail-probability exaggeration and an enforcement step to match the
-target mean at the month-year subset level.
+mapped back to precipitation under a target gamma for each month and year.
+Optionally applies a tail-probability exaggeration.
 }
 \keyword{internal}

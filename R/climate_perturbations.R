@@ -37,10 +37,9 @@
 #' a matrix sidesteps the question entirely, since it applies to every year.
 #'
 #' @section Transient factors and year-varying matrices:
-#' A transient factor is specified by its **end state**, not by a per-year path.
-#' `transient = TRUE` ramps linearly from 1 to `2f - 1`, so the ramp averages to
-#' `f` over the period, and only the first row of the factor is read -- in
-#' transient mode one number per month is the entire specification.
+#' A transient factor `f` specifies the average of a linear ramp from 1 to
+#' `2f - 1` before lower-bound clipping. The ramp uses one number per month
+#' from the first row of the factor matrix.
 #'
 #' Supplying a year-varying `n_years x 12` matrix *and* setting the matching
 #' transient flag is therefore a contradiction, and it is now an error. Rows
@@ -59,8 +58,14 @@
 #'   Used to derive month and simulation-year indices.
 #' @param precip_mean_factor Numeric vector of length 12 or numeric matrix `(n_years x 12)`. Monthly
 #'   multiplicative factors applied to wet-day precipitation mean during intensity perturbation.
+#'   Wet-day means from intensity mapping are matched for each calendar month and grid cell over
+#'   the full simulation period. For year-varying factors, the period target uses their arithmetic
+#'   mean for that month after the lower bound of 0.01 is applied. Subsequent occurrence changes or
+#'   precipitation bounds can change the mean.
 #' @param precip_var_factor Numeric vector of length 12 or numeric matrix `(n_years x 12)`. Monthly
-#'   multiplicative factors applied to wet-day precipitation variance.
+#'   variance factors for the fitted wet-day Gamma distribution. With
+#'   `scale_var_with_mean = TRUE`, they multiply the squared mean factors and
+#'   default to 1. The realized variance can differ after the pooled mean correction.
 #' @param precip_occurrence_factor Optional numeric vector of length 12 or numeric matrix `(n_years x 12)`.
 #'   Multiplicative factors applied to monthly wet-day probability.
 #' @param precip_intensity_threshold Numeric scalar `>= 0`. Defines wet days as `precip > precip_intensity_threshold`.
@@ -88,10 +93,10 @@
 #' @param temp_transient Logical. If TRUE, temperature deltas ramp linearly from zero to twice `temp_delta`
 #'   across simulation years, preserving the same mean change. Also governs
 #'   `temp_range_factor`, which ramps from 1 on the same principle.
-#' @param precip_transient Logical. If TRUE, precipitation mean and variance factors ramp linearly across
-#'   simulation years using the same transient logic: from 1 to `2f - 1`, so the
-#'   ramp averages to `f` over the period. See the note below on what may be
-#'   supplied alongside it.
+#' @param precip_transient Logical. If TRUE, each supplied precipitation mean and variance
+#'   factor ramps from 1 to `2f - 1`, averaging to `f` before lower-bound clipping.
+#'   When `scale_var_with_mean = TRUE`, the effective variance factor is computed
+#'   from the two factors for each year after constructing the ramps.
 #' @param precip_occurrence_transient Logical. If TRUE, precipitation occurrence factors ramp linearly across
 #'   simulation years.
 #' @param compute_pet Logical. If TRUE, recompute PET from perturbed temperature using
@@ -108,8 +113,6 @@
 #'   region for amplification in [adjust_precipitation_qm()].
 #' @param extreme_k Numeric scalar > 0. Tail exponent controlling amplification strength in
 #'   [adjust_precipitation_qm()]. Values > 1 amplify extremes; values in (0, 1) dampen.
-#' @param enforce_target_mean Logical. If TRUE, rescale mapped wet-day values within each (year index, month)
-#'   group so the wet-day mean matches the intended target mean after tail amplification.
 #' @param precip_cap_mm_day Optional numeric scalar. Absolute upper cap (mm/day) applied to precipitation after
 #'   all perturbations.
 #' @param precip_floor_mm_day Optional numeric scalar. Minimum precipitation amount (mm/day) applied to wet days
@@ -121,14 +124,23 @@
 #' @param verbose Logical. If TRUE, prints progress messages and warnings.
 #' @param diagnostic Logical. If TRUE (default), return precipitation quantile-mapping diagnostics from
 #'   [adjust_precipitation_qm()] alongside the perturbed data.
+#' @param return_plots Logical. If TRUE, return two ggplot comparisons for the
+#'   supplied realization. `perturbation_seasonal_cycle` shows calendar-month
+#'   means and `perturbation_annual_series` shows means for complete simulation
+#'   365-day years, numbered from the first input month. Both show mean daily
+#'   precipitation (mm/day) and mean temperature (degC), averaged across grid
+#'   cells on paired days. Years with incomplete dates or paired values appear as gaps.
+#' @param plot_style Optional partial theme and colors for the baseline and
+#'   perturbed series. See the Plot styles section of [export_weather_plot()].
 #'
 #' @return
-#' If `diagnostic = TRUE` (default), a list with:
+#' If `diagnostic = TRUE` (default) or `return_plots = TRUE`, a list with:
 #' * `data`: list of data.frames (one per grid cell)
-#' * `diagnostic`: list of per-grid diagnostic objects returned by [adjust_precipitation_qm()], with the large
+#' * `diagnostic`, when requested: per-grid results returned by [adjust_precipitation_qm()], with the large
 #'   `adjusted` vector removed
+#' * `plots`, when requested: named list of the seasonal and annual comparisons
 #'
-#' If `diagnostic = FALSE`, only the list of data.frames is returned.
+#' Otherwise, the list of per-grid data.frames is returned directly.
 #'
 #' @seealso [adjust_precipitation_qm()], [calculate_monthly_pet()]
 #'
@@ -153,14 +165,16 @@ apply_climate_perturbations <- function(
     exaggerate_extremes = FALSE,
     extreme_prob_threshold = 0.95,
     extreme_k = 1.2,
-    enforce_target_mean = TRUE,
     precip_cap_mm_day = NULL,
     precip_floor_mm_day = NULL,
     precip_cap_quantile = NULL,
     seed = NULL,
     verbose = FALSE,
-    diagnostic = TRUE) {
+    diagnostic = TRUE,
+    return_plots = FALSE,
+    plot_style = NULL) {
 
+  .validate_plot_style(plot_style)
   # --------------------------------------------------------------------------
   # INPUT VALIDATION (legacy messages preserved)
   # --------------------------------------------------------------------------
@@ -299,10 +313,8 @@ apply_climate_perturbations <- function(
 
   # Return n_year x 12 (years x months)
   #
-  # A transient factor is built from the *end state*, not from a per-year path:
-  # the ramp runs from 1 to 2f-1 so its mean over the period is f. Only row 1 is
-  # read, because in transient mode a single number per month is the whole
-  # specification.
+  # A transient factor f specifies the average of a linear ramp from 1 to 2f-1.
+  # Read one factor per month from row 1.
   #
   # That makes a year-varying matrix and `transient = TRUE` contradictory
   # instructions, and taking row 1 silently would discard the rest of the
@@ -319,8 +331,8 @@ apply_climate_perturbations <- function(
       stop(
         "'", name, "' varies by year, but its transient flag is TRUE. A ",
         "transient factor ramps from 1 to 2f-1 using row 1 alone, so rows 2:",
-        n_year, " would be discarded. Supply a length-12 vector (the end-state ",
-        "change, whose ramp averages to it), or set the transient flag to ",
+        n_year, " would be discarded. Supply a length-12 vector of period-average ",
+        "factors, or set the transient flag to ",
         "FALSE to apply the matrix year by year.",
         call. = FALSE
       )
@@ -469,19 +481,16 @@ apply_climate_perturbations <- function(
 
   min_factor <- 0.01
 
-  mean_mat_in <- .as_change_matrix(precip_mean_factor, "precip_mean_factor")
+  mean_mat <- .as_change_matrix(precip_mean_factor, "precip_mean_factor")
+  var_mat <- .as_change_matrix(
+    if (is.null(precip_var_factor)) rep(1, 12) else precip_var_factor,
+    "precip_var_factor"
+  )
 
-  if (isTRUE(scale_var_with_mean)) {
-    if (!is.null(precip_var_factor) && isTRUE(verbose)) {
-      warning("Ignoring 'precip_var_factor' because 'scale_var_with_mean = TRUE'.", call. = FALSE)
-    }
-    var_mat_in <- mean_mat_in^2
-  } else {
-    var_mat_in <- .as_change_matrix(precip_var_factor, "precip_var_factor")
+  if (isTRUE(precip_transient)) {
+    mean_mat <- .ramp_matrix(mean_mat, "precip_mean_factor")
+    var_mat <- .ramp_matrix(var_mat, "precip_var_factor")
   }
-
-  mean_mat <- if (isTRUE(precip_transient)) .ramp_matrix(mean_mat_in, "precip_mean_factor") else mean_mat_in
-  var_mat  <- if (isTRUE(precip_transient)) .ramp_matrix(var_mat_in, if (isTRUE(scale_var_with_mean)) "precip_mean_factor" else "precip_var_factor") else var_mat_in
 
   mean_mat <- pmax(mean_mat, min_factor)
   var_mat  <- pmax(var_mat,  min_factor)
@@ -513,11 +522,10 @@ apply_climate_perturbations <- function(
       precip = cell$precip,
       mean_factor = mean_mat,
       var_factor = var_mat,
-      scale_var_with_mean = FALSE,
+      scale_var_with_mean = isTRUE(scale_var_with_mean),
       exaggerate_extremes = exaggerate_extremes,
       extreme_prob_threshold = extreme_prob_threshold,
       extreme_k = extreme_k,
-      enforce_target_mean = enforce_target_mean,
       month = month,
       year = year_idx,
       intensity_threshold = precip_intensity_threshold,
@@ -617,9 +625,88 @@ apply_climate_perturbations <- function(
     out[[i]] <- cell
   }
 
-  if (isTRUE(diagnostic)) {
-    list(data = out, diagnostic = diag_out)
-  } else {
-    out
+  if (!isTRUE(diagnostic) && !isTRUE(return_plots)) return(out)
+
+  result <- list(data = out)
+  if (isTRUE(diagnostic)) result$diagnostic <- diag_out
+  if (isTRUE(return_plots)) {
+    result$plots <- .plot_perturbation_comparisons(data, out, date, month, plot_style)
   }
+  result
+}
+
+#' Perturb a weather ensemble and export its comparison figures
+#'
+#' Applies each named scenario to every baseline realization. The seasonal-cycle
+#' and annual-series comparisons are saved by default under `out_dir/plots/`.
+#' They include all supplied scenarios, with precipitation and temperature in
+#' separate columns and a shared scenario legend inside the upper-left panel.
+#'
+#' @param baseline List of baseline realizations, such as `sim_data` returned by
+#'   [prepare_evaluation_data()]. Each realization is a list of grid-cell data frames.
+#' @param grid Grid metadata shared by all realizations. See [apply_climate_perturbations()].
+#' @param date Common daily Date vector.
+#' @param scenarios Named list of scenario specifications. Each specification is
+#'   a named list of arguments for [apply_climate_perturbations()], including
+#'   `precip_mean_factor` and `temp_delta`.
+#' @param out_dir Run output directory. Required when `save_plots = TRUE`.
+#' @param realizations Optional vector of realization indices for the plots.
+#'   By default, use up to three evenly spaced realizations, as in
+#'   [plot_perturbation_ensemble()]. All members are perturbed.
+#' @param save_plots Logical. If TRUE (default), write the two comparison PNGs.
+#' @param plot_dpi Raster resolution in DPI (default 300).
+#' @param plot_style Optional partial theme and color settings. See
+#'   [export_weather_plot()].
+#'
+#' @return A list with `data` (named perturbed ensembles) and `plots` (the two
+#'   comparison figures).
+#' @seealso [plot_perturbation_ensemble()], [run_weather_generator()]
+#' @export
+run_climate_perturbations <- function(baseline, grid, date, scenarios, out_dir = NULL,
+                                     realizations = NULL, save_plots = TRUE,
+                                     plot_dpi = 300, plot_style = NULL) {
+  .validate_perturbation_scenarios(scenarios)
+  .validate_plot_style(plot_style)
+  if (!is.list(baseline) || !length(baseline)) {
+    stop("baseline must be a nonempty list of realizations.", call. = FALSE)
+  }
+  if (isTRUE(save_plots) && (!is.character(out_dir) || length(out_dir) != 1L ||
+                            is.na(out_dir) || !nzchar(out_dir))) {
+    stop("out_dir must be supplied when save_plots is TRUE.", call. = FALSE)
+  }
+  reserved <- c("data", "grid", "date", "diagnostic", "return_plots", "plot_style")
+  allowed <- setdiff(names(formals(apply_climate_perturbations)), reserved)
+  for (name in names(scenarios)) {
+    args <- scenarios[[name]]
+    if (!is.list(args) || is.null(names(args)) || anyDuplicated(names(args)) ||
+        !all(names(args) %in% allowed)) {
+      stop("Scenario '", name, "' must contain named perturbation arguments.", call. = FALSE)
+    }
+  }
+
+  perturbed <- lapply(scenarios, function(args) {
+    lapply(baseline, function(member) {
+      do.call(apply_climate_perturbations, c(list(data = member, grid = grid, date = date,
+                                                diagnostic = FALSE), args))
+    })
+  })
+  plots <- plot_perturbation_ensemble(baseline, perturbed, date, realizations, plot_style)
+  if (isTRUE(save_plots)) {
+    path <- file.path(out_dir, "plots")
+    if (!dir.exists(path)) dir.create(path, recursive = TRUE)
+    for (name in names(plots)) {
+      export_weather_plot(plots[[name]], file.path(path, paste0(name, ".png")), dpi = plot_dpi)
+    }
+  }
+  list(data = perturbed, plots = plots)
+}
+
+.validate_perturbation_scenarios <- function(scenarios) {
+  scenario_names <- names(scenarios)
+  if (!is.list(scenarios) || !length(scenarios) ||
+      is.null(scenario_names) || anyNA(scenario_names) || any(!nzchar(scenario_names)) ||
+      anyDuplicated(scenario_names) || "Baseline" %in% scenario_names) {
+    stop("scenarios must use unique nonempty names other than 'Baseline'.", call. = FALSE)
+  }
+  invisible(scenarios)
 }

@@ -150,7 +150,7 @@ overall coefficient of variation would — hides exactly the distinction
 #| label: metrics
 wet_of <- function(x) x[x > 0]
 
-# Groups are (month, year), the unit the perturbation itself works on.
+# Group by month and year to measure variation within and across groups.
 by_group <- function(x) {
   w <- x > 0
   g <- split(x[w], list(month[w], year_idx[w]), drop = TRUE)
@@ -185,55 +185,28 @@ bind_rows(
 )
 ```
 
-# The headline: two ways to make extremes worse {#sec-extremes}
+# Tail amplification at a fixed wet-day mean {#sec-extremes}
 
-`exaggerate_extremes` amplifies the upper tail.
-`enforce_target_mean` rescales each (month, year) group so its wet-day mean hits
-the target exactly.
-They are usually described separately, but the second decides what the first
-*means*.
+`exaggerate_extremes` modifies the upper tail of the fitted distribution.
+After mapping, one multiplier per calendar month brings the pooled wet-day mean over all years to the target.
 
 ```{r}
-#| label: extremes-grid
-grid_2x2 <- expand.grid(
-  exaggerate = c(FALSE, TRUE),
-  enforce    = c(TRUE, FALSE)
-)
+#| label: extremes-comparison
+amplified <- perturb(exaggerate_extremes = TRUE, extreme_k = 1.5)
 
-do.call(bind_rows, lapply(seq_len(nrow(grid_2x2)), function(i) {
-  ex <- grid_2x2$exaggerate[i]
-  en <- grid_2x2$enforce[i]
-  summarise_series(
-    perturb(exaggerate_extremes = ex, enforce_target_mean = en, extreme_k = 1.5),
-    sprintf("exaggerate=%s, enforce=%s", ex, en)
-  )
-}))
+bind_rows(
+  summarise_series(baseline, "no amplification"),
+  summarise_series(amplified, "amplified")
+)
 ```
 
-The target wet-day mean is `r round(0.8 * mean(precip[precip > 0]), 3)` mm.
-Three of the four rows sit exactly on it.
-The fourth — amplification with `enforce_target_mean = FALSE` — overshoots by
-about 13%.
-
-That is the whole interaction.
-Amplifying the tail moves probability mass upward, which *adds* water; the
-scenario then delivers a larger mean change than the one requested.
-`enforce_target_mean = TRUE` rescales the group back onto its target, so the
-same amplification instead *redistributes* water: more in the tail, less in the
-body, at the mean you asked for.
-
-::: {.callout-important}
-## Which one you want is a modelling choice
-Redistribution at a fixed mean is the usual intent for a stress test, because it
-keeps the mean-change axis interpretable.
-If you leave `enforce_target_mean = FALSE` while amplifying, the realized mean
-change is no longer the number in your scenario table.
-:::
+The target wet-day mean is `r round(0.8 * mean(precip[precip > 0]), 3)` mm in both cases.
+The pooled correction offsets the water added by amplification, increasing the share of precipitation in the tail.
 
 ```{r}
 #| label: fig-extremes
-#| fig-cap: "Wet-day exceedance curves. With the mean enforced, tail amplification pivots the distribution about its mean; without it, the whole curve shifts up."
-#| fig-alt: "Log-scaled exceedance probability curves for four combinations of exaggerate_extremes and enforce_target_mean, showing the unenforced amplified case lying above the others across the full range."
+#| fig-cap: "Wet-day exceedance curves with and without tail amplification at the same pooled wet-day mean."
+#| fig-alt: "Log-scaled exceedance probability curves for the baseline and amplified distributions."
 #| fig-width: 8
 #| fig-height: 4.5
 exceedance <- function(x, label) {
@@ -243,10 +216,7 @@ exceedance <- function(x, label) {
 
 bind_rows(
   exceedance(baseline, "no amplification"),
-  exceedance(perturb(exaggerate_extremes = TRUE, enforce_target_mean = TRUE,
-                     extreme_k = 1.5), "amplified, mean enforced"),
-  exceedance(perturb(exaggerate_extremes = TRUE, enforce_target_mean = FALSE,
-                     extreme_k = 1.5), "amplified, mean free")
+  exceedance(amplified, "amplified")
 ) |>
   filter(prob < 0.3) |>
   ggplot(aes(prob, value, colour = scenario)) +
@@ -254,7 +224,6 @@ bind_rows(
   scale_x_log10(labels = scales::percent) +
   scale_colour_viridis_d(end = 0.85) +
   labs(
-    title = "Enforcing the target mean turns amplification into redistribution",
     x = "Exceedance probability", y = "Wet-day precipitation (mm)",
     colour = NULL
   ) +
@@ -272,7 +241,7 @@ k_values <- c(0.6, 0.8, 1.0, 1.2, 1.5, 2.0, 2.5)
 
 k_sweep <- do.call(bind_rows, lapply(k_values, function(k) {
   summarise_series(
-    perturb(exaggerate_extremes = TRUE, enforce_target_mean = TRUE, extreme_k = k),
+    perturb(exaggerate_extremes = TRUE, extreme_k = k),
     sprintf("k = %.1f", k)
   )
 })) |>
@@ -288,7 +257,7 @@ axis, no side effects on the others.
 
 ```{r}
 #| label: fig-k-sweep
-#| fig-cap: "Tail severity against extreme_k, with the wet-day mean pinned by enforce_target_mean."
+#| fig-cap: "Tail severity and pooled wet-day mean across values of `extreme_k`."
 #| fig-alt: "Two-panel plot: the 99th percentile rises steadily with extreme_k while the wet-day mean stays flat."
 #| fig-width: 8
 #| fig-height: 4
@@ -308,8 +277,7 @@ k_sweep |>
 
 ## Where the tail starts: `extreme_prob_threshold`
 
-`extreme_prob_threshold` sets the probability above which amplification applies.
-Its effect is less intuitive than `extreme_k`, and worth seeing before use.
+`extreme_prob_threshold` sets the fitted probability where the tail adjustment begins. It joins continuously at the threshold and preserves the rank of wet-day amounts within each month and year.
 
 ```{r}
 #| label: u0-sweep
@@ -329,7 +297,7 @@ bind_rows(
   tail_quantiles(baseline, "no amplification"),
   do.call(bind_rows, lapply(u0_values, function(u0) {
     tail_quantiles(
-      perturb(exaggerate_extremes = TRUE, enforce_target_mean = TRUE,
+      perturb(exaggerate_extremes = TRUE,
               extreme_k = 1.5, extreme_prob_threshold = u0),
       sprintf("u0 = %.2f", u0)
     )
@@ -352,68 +320,28 @@ Pick the threshold to match the return period you care about and read the
 quantile that matches it, rather than treating `u0` as a severity dial —
 that is `extreme_k`'s job.
 
-# Two knobs, two kinds of variability {#sec-two-knobs}
+# Variability within and across years {#sec-two-knobs}
 
-`scale_var_with_mean` and `enforce_target_mean` both sound like they control
-"variability", and a single pooled coefficient of variation would make them look
-like rivals.
-They are not: they act on different things, and the two `*_cv` columns separate
-them cleanly.
+`scale_var_with_mean` controls whether the target Gamma variance scales with the square of the mean factor.
 
 ```{r}
-#| label: two-knobs
-knob_grid <- expand.grid(enforce = c(TRUE, FALSE), scale_var = c(TRUE, FALSE))
-
+#| label: variance-comparison
 bind_rows(
   summarise_series(precip, "observed"),
-  do.call(bind_rows, lapply(seq_len(nrow(knob_grid)), function(i) {
-    en <- knob_grid$enforce[i]
-    sv <- knob_grid$scale_var[i]
-    summarise_series(
-      perturb(enforce_target_mean = en, scale_var_with_mean = sv),
-      sprintf("enforce=%s, scale_var=%s", en, sv)
-    )
-  }))
+  summarise_series(baseline, "variance scales with mean"),
+  summarise_series(perturb(scale_var_with_mean = FALSE), "fixed target variance")
 )
 ```
 
-`within_cv` responds only to `scale_var_with_mean`, and `between_cv` only to
-`enforce_target_mean`.
-
-**`scale_var_with_mean` preserves the shape of a wet day.**
-When `TRUE`, the effective variance factor becomes
-`var_factor * mean_factor^2`, so the standard deviation scales with the mean and
-the coefficient of variation within a group is unchanged — it matches the
-observed value exactly.
-When `FALSE`, a `var_factor` of 1 holds absolute variance while the mean drops
-20%, which inflates relative variability.
-Whether that is what you want depends on whether your scenario is "the same
-weather, less of it" or "the same absolute spread around a lower mean".
-
-**`enforce_target_mean` costs interannual variability.**
-Pinning each group to `climatological mean x factor` means every year receives
-the same target for a given month, so year-to-year differences in wet-day mean
-are largely erased: `between_cv` falls from the observed value to roughly half
-of it.
-
-::: {.callout-warning}
-## The default trades away the variability the generator produces
-`enforce_target_mean = TRUE` is the default, and it is the right default for
-hitting a scenario target exactly.
-But interannual variability is precisely what the WARM component of this package
-exists to generate, and pinning every year to a climatological target discards a
-large part of it.
-
-If your application is sensitive to sequences — multi-year drought, storage
-carry-over, anything with memory — check `between_cv` on your own output before
-accepting the default, and consider `enforce_target_mean = FALSE` with the
-realized mean change verified after the fact rather than imposed.
-:::
+With `scale_var_with_mean = TRUE` and `var_factor = 1`, the target Gamma shape stays fixed and the mapping multiplies each wet-day value by the mean factor.
+In this step example, both coefficients of variation are preserved.
+With `scale_var_with_mean = FALSE`, `var_factor = 1` fixes the target Gamma variance while the target mean falls.
+The resulting nonlinear mapping can change the realized spread within and across years.
 
 ```{r}
 #| label: fig-interannual
-#| fig-cap: "Annual mean wet-day precipitation. Enforcing the target mean flattens the interannual signal the observed series carries."
-#| fig-alt: "Time series of annual mean wet-day precipitation over thirty years, showing the observed oscillation preserved when enforce_target_mean is FALSE and largely flattened when it is TRUE."
+#| fig-cap: "Annual mean wet-day precipitation before and after a 20% step reduction."
+#| fig-alt: "Two time series with the same wet and dry years. The perturbed series is 80 percent of the original."
 #| fig-width: 8
 #| fig-height: 4.5
 annual_wetmean <- function(x, label) {
@@ -426,14 +354,12 @@ annual_wetmean <- function(x, label) {
 
 bind_rows(
   annual_wetmean(precip, "observed"),
-  annual_wetmean(perturb(enforce_target_mean = TRUE), "enforce_target_mean = TRUE"),
-  annual_wetmean(perturb(enforce_target_mean = FALSE), "enforce_target_mean = FALSE")
+  annual_wetmean(baseline, "20% step reduction")
 ) |>
   ggplot(aes(year, value, colour = scenario)) +
   geom_line(linewidth = 0.9) +
   scale_colour_viridis_d(end = 0.85) +
   labs(
-    title = "Enforcing the target mean flattens year-to-year variability",
     x = NULL, y = "Annual mean wet-day precipitation (mm)", colour = NULL
   ) +
   theme(legend.position = "bottom")
@@ -497,9 +423,7 @@ cell <- data.frame(
 cell$temp_max <- pmax(cell$temp_min + 5, rnorm(length(date), 30, 3))
 ```
 
-A transient factor is specified by its **end state**, not by a per-year path.
-`transient = TRUE` ramps linearly from 1 to `2f - 1`, so the ramp averages to
-`f` over the period.
+A transient factor `f` specifies the **period-average factor** of a linear ramp from 1 to `2f - 1` before lower-bound clipping.
 A request for `f = 0.7` therefore means "ending 40% down, averaging 30% down",
 not "30% down every year".
 
@@ -564,7 +488,7 @@ ggplot(occurrence_paths, aes(year, ratio, colour = scenario)) +
 
 ## A transient factor takes a vector, not a year-varying matrix
 
-Because the ramp is built from the end state, only the first row of a factor is
+Because the ramp is built from the period-average factor, only the first row of a factor is
 read in transient mode.
 Supplying a year-varying `n_years x 12` matrix *and* setting the transient flag
 is therefore a contradiction, and is an error rather than a silent truncation:
@@ -589,53 +513,44 @@ flag to `FALSE` to have the matrix applied year by year.
 A matrix whose rows are all identical is equivalent to a vector, so code that
 expanded a vector to a constant matrix is unaffected.
 
-## Intensity transients interact with the enforced mean
+## Intensity ramps and the pooled wet-day mean
 
-The same ramp applied to intensity is harder to read, and the reason is
-@sec-two-knobs.
+The intensity ramp applies year-specific factors during mapping, then uses one common correction across the years for each calendar month.
+
+With `scale_var_with_mean = TRUE`, an intensity ramp with only a mean factor keeps the fitted Gamma shape fixed in every year. If you also supply `precip_var_factor`, that factor ramps independently and multiplies the squared mean factor in each year.
 
 ```{r}
 #| label: transient-intensity
 observed_wetmean <- vapply(split(precip, year_idx),
                            function(v) mean(v[v > 0]), numeric(1))
 
-run_intensity <- function(transient, enforce) {
+run_intensity <- function(transient) {
   out <- apply_climate_perturbations(
     data = list(cell), grid = grid, date = date,
     precip_mean_factor  = rep(0.7, 12),
     temp_delta          = rep(0, 12),
     precip_transient    = transient,
     temp_transient      = FALSE,
-    enforce_target_mean = enforce,
     compute_pet = FALSE, diagnostic = FALSE, verbose = FALSE, seed = 1L
   )
   realised <- vapply(split(out[[1]]$precip, year_idx),
                      function(v) mean(v[v > 0]), numeric(1))
   tibble(
-    scenario = sprintf("transient=%s, enforce=%s", transient, enforce),
+    scenario = if (transient) "transient" else "step",
     year_1   = unname(realised / observed_wetmean)[1],
     year_30  = unname(realised / observed_wetmean)[n_years],
-    period_mean = mean(realised / observed_wetmean)
+    pooled_ratio = mean(out[[1]]$precip[precip > 0]) / mean(precip[precip > 0])
   )
 }
 
 bind_rows(
-  run_intensity(FALSE, TRUE), run_intensity(TRUE, TRUE),
-  run_intensity(FALSE, FALSE), run_intensity(TRUE, FALSE)
+  run_intensity(FALSE), run_intensity(TRUE)
 )
 ```
 
-With `enforce_target_mean = FALSE` the step change sits at exactly 0.70 in every
-year, and the ramp tracks the intended path.
-With it `TRUE`, neither ratio matches: each group is pinned to
-`climatological mean x factor`, so the ratio against *that year's* observed mean
-is above the factor in dry years and below it in wet ones.
-
-Neither is wrong — they are different definitions of the target.
-`enforce_target_mean = TRUE` means "the wet-day mean shall be 70% of
-climatology"; `FALSE` means "each year gets 70% of whatever it had".
-For a transient scenario, where the point is a path through time, the second is
-usually the intended reading.
+Both runs reach 0.70 for the pooled wet-day mean.
+The transient factors ramp from 1.00 to 0.40 before the correction, and the reported endpoint ratios include the correction.
+Because the pooling weights years by their wet-day counts, the pooled ratio and the simple average of annual ratios can differ.
 
 # Choosing settings
 
@@ -645,16 +560,11 @@ A summary of what the article establishes, rather than new results.
 |---|---|---|
 | `exaggerate_extremes`, `extreme_k` | Tail severity at fixed mean | Extremes are a stress dimension of their own |
 | `extreme_prob_threshold` | How much of the distribution counts as tail | The return period of interest is known |
-| `enforce_target_mean` | Whether the mean is exact or emergent | `TRUE` to hit a target; `FALSE` to keep interannual structure |
 | `scale_var_with_mean` | Wet-day shape under a mean change | `TRUE` for "same weather, less of it" |
 | `qm_fit_method` | Gamma estimation | Fitting is hard; not a scenario axis |
-| `precip_transient`, `precip_occurrence_transient` | Step change versus ramp to an end state | The scenario is a path, not a level |
+| `precip_transient`, `precip_occurrence_transient` | Step change versus linear ramp | The scenario specifies a trend over time |
 
-Two defaults are worth a deliberate decision rather than acceptance.
-`enforce_target_mean = TRUE` buys exact targeting at the cost of interannual
-variability, which is the thing the generator upstream exists to produce.
-And `scale_var_with_mean = TRUE` is a statement that a drier climate has
-proportionally similar wet days — defensible, and still a statement.
+The default `scale_var_with_mean = TRUE` retains relative wet-day variability when the scenario applies pure mean scaling.
 
 # Session info
 

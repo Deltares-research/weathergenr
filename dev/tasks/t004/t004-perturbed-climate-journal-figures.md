@@ -21,7 +21,7 @@ updated: 2026-11-28
 
 ## Progress
 
-Next: owner reviews the figures and `findings.md` and decides on `enforce_target_mean`.
+Next: Review the refreshed pooled-enforcement figures and validation tables before accepting the journal set.
 
 - [x] Measure the interannual-variability loss under `enforce_target_mean` and record it in `findings.md` —
   median CV ratio 0.012 (range 0.001–0.028) with enforcement on, 1.000 with it off; defect confirmed
@@ -35,20 +35,44 @@ Next: owner reviews the figures and `findings.md` and decides on `enforce_target
   checks in `findings.md` (fig 3 M1/M3 and fig 6 Rx1day fail, traced to enforcement); no lints
 - [x] Document the script in `dev/README.md` and write `captions.md` — usage paragraph added; captions
   generated with the figures
-- [ ] Owner reviews the figures and decides on the `enforce_target_mean` behaviour
+- [ ] Owner accepts the journal figures for the pooled enforcement implementation
 
 ## Work location
 
-Current: primary checkout, `feat/optional-temperature-extrema`, uncommitted. The script builds on
-`R/climate_perturbations_plots.R`, which exists only as untracked owner work in this checkout.
+Current: `feat/optional-temperature-extrema` has no attached worktree. The figure script and supporting plotting code are committed at `e4ae00d`, with plotting tests and reference documentation at `761390f`. The primary checkout holds the rendered files for review under `output/perturbation-figures/`.
 
 ## Scope and acceptance
 
-In scope: one dev script, six figures, a variance diagnostic. Out of scope: any change under `R/`,
-including a fix to `enforce_target_mean`, and replacing `plot_climate_perturbations()`.
+The original figure assignment covered one development script, six figures, and a variance diagnostic. On 2026-12-08, the owner authorized pooled mean enforcement in the package and removal of the `enforce_target_mean` switch. The saved figures and tables document the former implementation.
 
 Done when: the script renders all six figures in PNG and PDF from the repository root, the sanity checks
 in the brief are reported, and the owner has accepted the figures.
+
+## Evidence
+
+The saved full-run files contain seven PNG, PDF and CSV sets, including the enforcement comparison in figure 4b. The run log identifies a working tree based on `966a5e4`. In figure 4b, the median width over years of the 5th–95th percentile annual precipitation band is 74 mm/year with enforcement on and 677 mm/year with it off in S1. In S2, the corresponding widths are 100 and 927 mm/year. Figure 6(b) shows a 14.86% decrease in Rx1day at the zero-warming, factor-1 node with enforcement on.
+
+With pooled enforcement, the first saved Ntoum realization reached ×1.15 for the wet-day mean in every fitted calendar month and all six cells under both step and transient perturbations. The S2 step maintained an annual precipitation CV ratio of 1 in every cell, and the neutral scenario reproduced the input precipitation exactly.
+
+The focused perturbation tests, full package suite, changed-file lint, before-and-after numerical baselines, and both updated vignette renders passed. `check_only(document = FALSE)` finished with zero errors, zero warnings, and the two existing source-package notes.
+
+The pooled rerun uses the original 20 realizations, 30 years and six Ntoum cells. Fourteen precipitation scenarios were rerun, with the original temperature-only and PET summaries reused after a joint-call equivalence check. All tested pooled wet-day mean targets matched. The S2 median annual precipitation CV ratio was 1.000 under pooled correction and 0.012 under the former per-year correction. The neutral scenario yielded zero change in annual precipitation, Rx1day, PET and aridity. Seven refreshed figure sets and their validation data are in `output/perturbation-figures-pooled/`. The review page retains the former run as an archive.
+
+The variance and tail fixes were evaluated by rerunning the S1 and S2 ramps and M3 on the same ensemble. The S2 fitted variance factor reached ×1.69 at the last year, and all seven validation scenarios met their pooled wet-day mean and warming targets. With the continuous tail adjustment, the M3 paired quantile ratios at cell 1 were ×1.196 at the 99th percentile and ×1.287 at the 99.9th percentile. The refreshed review page passed the local browser check. The focused tests, package suite, before-and-after numerical baseline, lint and vignette renders passed. R CMD check reported two existing notes.
+
+Figure 4 in the review page opens on paired S0, S1 and S2 trajectories by realization, with the original across-realization percentile view available from the view selector. The 1,800 member-year-scenario records reproduce the existing figure quantiles. The member, scenario and view controls passed desktop and mobile browser checks.
+
+The static Figure 4 uses realizations 1, 10 and 20 by ensemble index. It has one row per realization, one column per variable, a shared scale within each column and one scenario legend. The browser serves the 180 × 153 mm vector PDF, 300 dpi PNG and plotted data from the same Figure 4 view.
+
+The perturbation step now returns paired seasonal-cycle and annual-series figures with `return_plots = TRUE`. The two Ntoum examples use realization 1 and the S2 ramp. Both figures use the CST time-series palette and solid line weights, and the annual plot values match the saved scenario summaries. The viewer serves PNG, PDF and CSV for both examples. The Before / After tab uses their plotted data for matched scales, an overlay and month-by-month or year-by-year readouts.
+
+The plot design review uses the `ui-mockups` artifact-comparison starter. It pairs the earlier journal styling with the current CST proposal on identical Ntoum data at 180 × 86 mm. The review page and source images are in the task scratch directory.
+
+The design review also compares the single-realization plots with overlays of realizations 1, 10 and 20 on matched axes. Gray and terracotta distinguish the baseline and S2 ramp. Circle, triangle and square markers identify the realizations on both traces.
+
+The latest design has separate rows for realizations 1, 10 and 20 and overlays S0, S1 and S2 in every panel. It uses shared scales down the precipitation and temperature columns and one scenario legend inside the upper-left panel. The design review lists only the seasonal and annual figures, with PNG, PDF and CSV exports.
+
+`run_climate_perturbations()` now saves the seasonal cycle and annual series to the run's `plots/` directory by default. The Ntoum run perturbed all 20 members under both scenarios, produced both PNGs, and reproduced the saved annual precipitation and temperature values for the three displayed realizations.
 
 ## Refs
 

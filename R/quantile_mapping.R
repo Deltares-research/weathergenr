@@ -27,7 +27,10 @@
 #' @param mean_factor Numeric matrix with dimensions \code{(n_years x 12)}.
 #'   Monthly multiplicative factors applied to the \strong{baseline wet-day mean}
 #'   for each month. Entry \code{mean_factor[y, m]} is used for simulation year index
-#'   \code{y} and calendar month \code{m}.
+#'   \code{y} and calendar month \code{m} during quantile mapping. After mapping,
+#'   one multiplier per fitted calendar month matches the pooled wet-day mean
+#'   to the input wet-day mean times the arithmetic mean of the monthly factors
+#'   across years. Wet days for this correction are identified in the input.
 #'
 #' @param var_factor Numeric matrix with dimensions \code{(n_years x 12)}.
 #'   Monthly multiplicative factors applied to the \strong{baseline wet-day variance}
@@ -38,12 +41,13 @@
 #'   used to build target distributions is:
 #'   \deqn{var\_factor\_use = var\_factor \times mean\_factor^2}
 #'   This tends to keep the coefficient of variation (CV) more stable when mean changes
-#'   are applied. Default is \code{FALSE}.
+#'   are applied. Default is \code{TRUE}.
 #'
 #' @param exaggerate_extremes Logical scalar. If \code{TRUE}, applies a tail-exponent
 #'   transform in probability space above \code{extreme_prob_threshold} before mapping
-#'   into the target distribution. This amplifies relative changes in the upper tail while
-#'   keeping the Gamma-to-Gamma mapping structure. Default is \code{FALSE}.
+#'   into the target distribution. The transform joins continuously at the threshold
+#'   and preserves rank within each month and year. The subsequent pooled mean
+#'   correction can also change amounts below the threshold. Default is \code{FALSE}.
 #'
 #' @param extreme_prob_threshold Numeric scalar in \code{(0, 1)}. Defines the start of the
 #'   "extreme" tail in baseline probability space. For example, \code{0.95} corresponds to
@@ -52,13 +56,8 @@
 #'
 #' @param extreme_k Numeric scalar \code{> 0}. Tail exponent controlling tail amplification
 #'   when \code{exaggerate_extremes = TRUE}. Values \code{> 1} amplify extremes; values in
-#'   \code{(0, 1)} dampen them. Default is \code{1.2}.
-#'
-#' @param enforce_target_mean Logical scalar. If \code{TRUE}, rescales mapped wet-day values
-#'   within each \code{(year index, month)} group so that the wet-day mean matches the
-#'   intended target mean \code{baseline_mean(month) * mean_factor[y, m]}.
-#'   This is most relevant when \code{exaggerate_extremes = TRUE} because tail amplification
-#'   can shift the mean away from the intended target. Default is \code{TRUE}.
+#'   \code{(0, 1)} dampen them. A value of \code{1} leaves probabilities unchanged.
+#'   Default is \code{1.2}.
 #'
 #' @param month Integer vector, same length as \code{precip}. Calendar month for each day
 #'   (\code{1}--\code{12}).
@@ -138,7 +137,6 @@ adjust_precipitation_qm <- function(
     exaggerate_extremes = FALSE,
     extreme_prob_threshold = 0.95,
     extreme_k = 1.2,
-    enforce_target_mean = TRUE,
     month = NULL,
     year = NULL,
     intensity_threshold = 0,
@@ -201,7 +199,6 @@ adjust_precipitation_qm <- function(
   .is_scalar_lgl <- function(x) is.logical(x) && length(x) == 1L && !is.na(x)
   if (!.is_scalar_lgl(scale_var_with_mean)) stop("'scale_var_with_mean' must be TRUE/FALSE", call. = FALSE)
   if (!.is_scalar_lgl(exaggerate_extremes)) stop("'exaggerate_extremes' must be TRUE/FALSE", call. = FALSE)
-  if (!.is_scalar_lgl(enforce_target_mean)) stop("'enforce_target_mean' must be TRUE/FALSE", call. = FALSE)
   if (!.is_scalar_lgl(validate_output)) stop("'validate_output' must be TRUE/FALSE", call. = FALSE)
   if (!.is_scalar_lgl(diagnostics)) stop("'diagnostics' must be TRUE/FALSE", call. = FALSE)
   if (!.is_scalar_lgl(verbose)) stop("'verbose' must be TRUE/FALSE", call. = FALSE)
@@ -373,9 +370,21 @@ adjust_precipitation_qm <- function(
     target_gamma = target_gamma,
     exaggerate_extremes = exaggerate_extremes,
     extreme_prob_threshold = extreme_prob_threshold,
-    extreme_k = extreme_k,
-    enforce_target_mean = enforce_target_mean
+    extreme_k = extreme_k
   )
+
+  # Apply a common multiplier to all years of each month so wet and dry
+  # years retain their relative intensity after the mean correction.
+  pooled_factors <- colMeans(mean_factor)
+  for (m in months_ok) {
+    idx <- idx_perturb[month[idx_perturb] == m]
+    target_mean <- mean(precip[idx]) * pooled_factors[m]
+    mapped_mean <- mean(precip_out[idx])
+    if (is.finite(target_mean) && target_mean > 0 &&
+        is.finite(mapped_mean) && mapped_mean > 0) {
+      precip_out[idx] <- precip_out[idx] * (target_mean / mapped_mean)
+    }
+  }
 
   # ==========================================================================
   # VALIDATION AND OUTPUT
@@ -633,24 +642,21 @@ compute_target_parameters <- function(base_gamma,
 #' @description
 #' Internal helper implementing gamma-based quantile mapping for precipitation:
 #' values are mapped to probability space under a baseline monthly gamma, then
-#' mapped back to precipitation under a target monthly/year gamma. Optionally
-#' applies a tail-probability exaggeration and an enforcement step to match the
-#' target mean at the month-year subset level.
+#' mapped back to precipitation under a target gamma for each month and year.
+#' Optionally applies a tail-probability exaggeration.
 #'
 #' @param precip Numeric vector of precipitation values (subset, typically wet days).
 #' @param mon Integer vector of months (1-12), same length as `precip`.
 #' @param year Integer vector of year indices used to select columns in
 #'   `target_gamma$shape/scale/mean`. This is an index (1..n_years), not
 #'   necessarily the calendar year value.
-#' @param base_gamma Data frame with `month`, `shape`, and `scale` columns.
+#' @param base_gamma Data frame with `month`, `shape`, `scale`, and `mean` columns.
 #' @param target_gamma List produced by `compute_target_parameters()`, containing
 #'   `shape`, `scale`, and `mean` matrices indexed as `[month_row, year_index]`.
 #' @param exaggerate_extremes Logical. If `TRUE`, modifies probabilities above
-#'   `extreme_prob_threshold` as `u' = 1 - (1-u)^k`.
+#'   `extreme_prob_threshold` as `u' = 1 - (1-u0) * ((1-u)/(1-u0))^k`.
 #' @param extreme_prob_threshold Numeric in (0,1). Tail threshold `u0`.
 #' @param extreme_k Positive numeric. Tail exponent `k`.
-#' @param enforce_target_mean Logical. If `TRUE`, rescales mapped values within
-#'   each (month, year) subset to match `target_gamma$mean`.
 #'
 #' @return Numeric vector of mapped precipitation values, same length as `precip`.
 #'
@@ -662,8 +668,7 @@ apply_quantile_mapping <- function(precip,
                                    target_gamma,
                                    exaggerate_extremes = FALSE,
                                    extreme_prob_threshold = 0.95,
-                                   extreme_k = 1.2,
-                                   enforce_target_mean = TRUE) {
+                                   extreme_k = 1.2) {
   n <- length(precip)
   result <- precip
 
@@ -694,7 +699,6 @@ apply_quantile_mapping <- function(precip,
 
     target_shape <- target_gamma$shape[i_month, y]
     target_scale <- target_gamma$scale[i_month, y]
-    target_mean  <- target_gamma$mean[i_month, y]
 
     if (!is.finite(base_shape) || !is.finite(base_scale) ||
         !is.finite(target_shape) || !is.finite(target_scale) ||
@@ -704,31 +708,31 @@ apply_quantile_mapping <- function(precip,
       next
     }
 
-    u <- stats::pgamma(precip[idx], shape = base_shape, scale = base_scale)
-    u <- pmin(pmax(u, eps), 1 - eps)
+    # Equal-shape Gamma mapping is multiplication by the scale ratio.
+    # The mean ratio is equivalent and gives an exact identity for factor 1.
+    if ((!isTRUE(exaggerate_extremes) || extreme_k == 1) &&
+        abs(target_shape / base_shape - 1) <= 8 * .Machine$double.eps) {
+      mapped <- precip[idx] * (target_gamma$mean[i_month, y] / base_gamma$mean[i_month])
+    } else {
+      u <- stats::pgamma(precip[idx], shape = base_shape, scale = base_scale)
+      u <- pmin(pmax(u, eps), 1 - eps)
 
-    if (isTRUE(exaggerate_extremes)) {
-      u0 <- extreme_prob_threshold
-      k  <- extreme_k
+      if (isTRUE(exaggerate_extremes) && extreme_k != 1) {
+        u0 <- extreme_prob_threshold
+        k  <- extreme_k
 
-      if (is.finite(u0) && u0 > 0 && u0 < 1 && is.finite(k) && k > 0) {
-        above <- u > u0
-        if (any(above)) {
-          ut <- u[above]
-          u_new <- 1 - (1 - ut)^k
-          u[above] <- pmin(pmax(u_new, eps), 1 - eps)
+        if (is.finite(u0) && u0 > 0 && u0 < 1 && is.finite(k) && k > 0) {
+          above <- u > u0
+          if (any(above)) {
+            tail_mass <- 1 - u0
+            conditional_survival <- (1 - u[above]) / tail_mass
+            u_new <- 1 - tail_mass * conditional_survival^k
+            u[above] <- pmin(pmax(u_new, eps), 1 - eps)
+          }
         }
       }
-    }
 
-    mapped <- stats::qgamma(u, shape = target_shape, scale = target_scale)
-
-    if (isTRUE(enforce_target_mean) &&
-        is.finite(target_mean) && target_mean > 0) {
-      mbar <- mean(mapped, na.rm = TRUE)
-      if (is.finite(mbar) && mbar > 0) {
-        mapped <- mapped * (target_mean / mbar)
-      }
+      mapped <- stats::qgamma(u, shape = target_shape, scale = target_scale)
     }
 
     bad <- !is.finite(mapped)

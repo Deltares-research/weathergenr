@@ -16,7 +16,7 @@ style_weather_plot(plot, id, plot_style = NULL, panel_layout = NULL)
 
 \item{panel_layout}{Optional named arguments for \code{\link{arrange_weather_panels}},
 excluding \code{plots}. NULL uses its defaults for faceted diagnostics. Local
-wavelet and WARM summary layouts are preserved.}
+wavelet, WARM summary and paired perturbation layouts are preserved.}
 }
 \value{
 A styled ggplot or patchwork with automatic export geometry.

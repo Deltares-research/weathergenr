@@ -89,6 +89,8 @@ precip_var_change_m <- matrix(precip_var_change, nrow = n_years, ncol = 12, byro
 Before applying perturbations across all grid cells, we preview the
 quantile-mapping diagnostics on a single cell to verify target changes are
 achieved.
+For each calendar month, the mapper adjusts the mean wet-day intensity pooled over all simulation years.
+One common correction across the years retains differences in wet-day intensity between years after mapping.
 
 ```{r quantile_mapping_preview}
 precip_qm <- adjust_precipitation_qm(
@@ -97,7 +99,6 @@ precip_qm <- adjust_precipitation_qm(
   var_factor = precip_var_change_m,
   scale_var_with_mean = TRUE,
   exaggerate_extremes = FALSE,
-  enforce_target_mean = TRUE,
   month = obs_month,
   year = obs_year_idx,
   min_events = 10,
@@ -116,6 +117,8 @@ accepts a list of data frames (`data`), grid metadata (`grid`), and a date
 vector (`date`). Monthly perturbation factors control precipitation mean/variance
 scaling and temperature shifts. When `diagnostic = TRUE`, the function returns
 both the perturbed data and validation diagnostics.
+
+With `scale_var_with_mean = TRUE`, the fitted wet-day variance factor is the supplied variance factor (default 1) times the squared mean factor. For ramps, the function builds the two paths first and combines their factors for each year. Use `scale_var_with_mean = FALSE` to specify the fitted variance factor directly.
 
 ```{r apply_perturbations}
 rlz_future <- apply_climate_perturbations(
@@ -144,7 +147,6 @@ rlz_future <- apply_climate_perturbations(
   exaggerate_extremes = FALSE,
   extreme_prob_threshold = 0.95,
   extreme_k = 1.2,
-  enforce_target_mean = TRUE,
   precip_cap_mm_day = NULL,
   precip_floor_mm_day = NULL,
   precip_cap_quantile = NULL,
@@ -297,12 +299,32 @@ rlz_future <- apply_climate_perturbations(
   compute_pet        = FALSE,
   seed               = 42,
   diagnostic         = TRUE,
+  return_plots       = TRUE,
   verbose            = FALSE
 )
+
+rlz_future$plots$perturbation_seasonal_cycle
+rlz_future$plots$perturbation_annual_series
 ```
 
-Loop over `eval_data$sim_data` to perturb the whole ensemble, and over a set of
-factor combinations to build a stress-test grid.
+The two figures compare the same realization before and after perturbation. Precipitation uses mean daily amounts so both figures use mm/day. Use `export_weather_plot()` to save either figure.
+
+Use `run_climate_perturbations()` for an ensemble and several named scenarios. It saves the seasonal cycle and annual series to the run's `plots/` directory, with all scenarios compared against the paired baseline. Each figure shows up to three realizations by default. Supply `realizations` to choose which rows to show.
+
+```{r}
+#| label: ensemble-perturbation-figures
+#| eval: false
+scenario_run <- run_climate_perturbations(
+  baseline = eval_data$sim_data,
+  grid = ncdata$grid,
+  date = sim[[1]]$date,
+  out_dir = file.path(tempdir(), "perturbation-run"),
+  scenarios = list(
+    "S1 warm-dry" = list(temp_delta = rep(2, 12), precip_mean_factor = rep(0.85, 12)),
+    "S2 hot-wet" = list(temp_delta = rep(4, 12), precip_mean_factor = rep(1.15, 12))
+  )
+)
+```
 
 ## Three things that catch people
 
@@ -380,7 +402,7 @@ rlz_with_pet <- apply_climate_perturbations(
 
 ## Extreme amplification
 
-To amplify upper-tail changes:
+Tail amplification starts continuously at the fitted wet-day probability set by `extreme_prob_threshold`. The pooled mean correction can also change amounts below that threshold.
 
 ```{r extreme_example, eval=FALSE}
 rlz_extreme <- apply_climate_perturbations(

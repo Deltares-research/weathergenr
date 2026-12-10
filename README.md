@@ -62,8 +62,7 @@ A typical workflow is:
     matter for your application, including seasonality, spell lengths
     and spatial relationships.
 4.  **Build climate change scenarios.** Use
-    `apply_climate_perturbations()` to change the generated climate,
-    then run your impact model to assess system performance.
+    `run_climate_perturbations()` to perturb an ensemble and save the seasonal and annual comparison figures. Use `apply_climate_perturbations()` for a single realization, then run your impact model on the resulting weather.
 
 The quality of the historical data and the generator’s fit to your
 catchment matter. Review the diagnostics before using an ensemble for

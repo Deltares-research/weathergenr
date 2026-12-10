@@ -1,5 +1,10 @@
 # weathergenr (development version)
 
+* `run_climate_perturbations()` perturbs an ensemble under named scenarios and saves seasonal and annual comparison figures by default. Each figure shows up to three realizations on separate rows, with all scenarios and their baseline overlaid within each panel.
+* `apply_climate_perturbations(return_plots = TRUE)` adds paired seasonal-cycle and annual-series comparisons for precipitation and temperature, styled for CST review and export.
+* Precipitation perturbations now correct wet-day means once per calendar month and grid cell over the full simulation period, retaining differences between wetter and drier years. The `enforce_target_mean` argument has been removed from `apply_climate_perturbations()` and `adjust_precipitation_qm()`.
+* With `scale_var_with_mean = TRUE`, `apply_climate_perturbations()` now uses the supplied variance factor as a multiplier on the squared mean factor for each year. This keeps the fitted Gamma shape fixed throughout a pure mean ramp.
+* Precipitation tail amplification and damping now join continuously at `extreme_prob_threshold` and preserve wet-day ranks within each calendar month and simulation year.
 * `evaluate_weather_generator()` uses the full contiguous conditioning period for observed diagnostics and the complete simulated period, even when their lengths differ. The annual precipitation plot shows both periods on the serial-year axis.
 * Explicit seeds now use Mersenne-Twister for the uniform RNG throughout the package. Seeded results can change for callers who previously used another uniform RNG kind.
 

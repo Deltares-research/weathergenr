@@ -2,11 +2,18 @@
 % Please edit documentation in R/qm_diagnostics.R
 \name{.compute_intended_ratios}
 \alias{.compute_intended_ratios}
-\title{Compute intended scaling ratios over the evaluated subset (time-weighted)}
+\title{Compute intended scaling ratios over the evaluated subset}
 \usage{
-.compute_intended_ratios(mask, month, year, mean_factor, var_factor)
+.compute_intended_ratios(
+  precip_ref,
+  mask,
+  month,
+  year,
+  mean_factor,
+  var_factor
+)
 }
 \description{
-Compute intended scaling ratios over the evaluated subset (time-weighted)
+Compute intended scaling ratios over the evaluated subset
 }
 \keyword{internal}

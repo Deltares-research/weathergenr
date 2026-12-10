@@ -29,7 +29,7 @@ testthat::test_that("adjust_precipitation_qm: year index contiguity is enforced 
   )
 })
 
-testthat::test_that("adjust_precipitation_qm: identity mapping (no mean enforcement) preserves wet days and dry days", {
+testthat::test_that("adjust_precipitation_qm: identity mapping preserves wet and dry days", {
   set.seed(1)
 
   n_years <- 2L
@@ -51,7 +51,6 @@ testthat::test_that("adjust_precipitation_qm: identity mapping (no mean enforcem
     year = year,
     intensity_threshold = 0,
     exaggerate_extremes = FALSE,
-    enforce_target_mean = FALSE,
     min_events = 10,
     validate_output = TRUE,
     diagnostics = FALSE,
@@ -65,9 +64,7 @@ testthat::test_that("adjust_precipitation_qm: identity mapping (no mean enforcem
   # Dry days remain unchanged
   testthat::expect_identical(out[precip == 0], precip[precip == 0])
 
-  # With identical params and no enforcement, qgamma(pgamma(x)) should be ~ x
-  wet <- precip > 0
-  testthat::expect_lt(mean(abs(out[wet] - precip[wet])), 1e-6)
+  testthat::expect_identical(as.numeric(out), precip)
 
   # Attributes exist
   testthat::expect_true(!is.null(attr(out, "perturbed_months")))
@@ -75,7 +72,46 @@ testthat::test_that("adjust_precipitation_qm: identity mapping (no mean enforcem
   testthat::expect_true(!is.null(attr(out, "n_failed_fits")))
 })
 
-testthat::test_that("adjust_precipitation_qm: mean_factor scales wet-day mean approximately (no tail exaggeration)", {
+testthat::test_that("step mean scaling preserves wet and dry years within each month", {
+  year <- rep(1:2, each = 12L)
+  month <- rep(rep(1:2, each = 6L), times = 2L)
+  precip <- c(2:7, 10:15, 8:13, 18:23)
+  factors <- c(1.15, 0.8, rep(1, 10))
+
+  out <- adjust_precipitation_qm(
+    precip = precip, month = month, year = year,
+    mean_factor = matrix(factors, nrow = 2, ncol = 12, byrow = TRUE),
+    var_factor = matrix(1, nrow = 2, ncol = 12), diagnostics = TRUE
+  )
+
+  expected <- precip * factors[month]
+  testthat::expect_equal(as.numeric(out$adjusted), expected, tolerance = 1e-10)
+  moments <- out$diagnostics$moments
+  testthat::expect_equal(moments$intended_ratio[moments$metric == "mean"],
+                         sum(expected) / sum(precip), tolerance = 1e-10)
+})
+
+testthat::test_that("varying factors retain their year-to-year effect under pooled targeting", {
+  year <- rep(1:2, c(4, 8))
+  precip <- c(2:5, 10:17)
+  factors <- c(1, 1.3)
+  mapped <- precip * factors[year]
+  target <- mean(precip) * mean(factors)
+
+  out <- adjust_precipitation_qm(
+    precip = precip, month = rep(1L, length(precip)), year = year,
+    mean_factor = matrix(factors, nrow = 2, ncol = 12),
+    var_factor = matrix(1, nrow = 2, ncol = 12), diagnostics = TRUE
+  )
+
+  testthat::expect_equal(mean(out$adjusted), target, tolerance = 1e-10)
+  testthat::expect_equal(as.numeric(out$adjusted), mapped * target / mean(mapped), tolerance = 1e-10)
+  moments <- out$diagnostics$moments
+  testthat::expect_equal(moments$intended_ratio[moments$metric == "mean"],
+                         mean(factors), tolerance = 1e-10)
+})
+
+testthat::test_that("adjust_precipitation_qm: mean_factor scales the pooled wet-day mean", {
   set.seed(2)
 
   n_years <- 3L
@@ -106,8 +142,7 @@ testthat::test_that("adjust_precipitation_qm: mean_factor scales wet-day mean ap
   m0 <- mean(precip[wet])
   m1 <- mean(out[wet])
 
-  # Allow tolerance because mapping is month-wise and depends on fits
-  testthat::expect_equal(m1 / m0, 0.7, tolerance = 0.05)
+  testthat::expect_equal(m1 / m0, 0.7, tolerance = 1e-10)
 
   # Dry days unchanged
   testthat::expect_identical(out[precip == 0], precip[precip == 0])
@@ -215,27 +250,13 @@ testthat::test_that("adjust_precipitation_qm: tail amplification increases upper
     verbose = FALSE
   )
 
-  out_tail_nom <- adjust_precipitation_qm(
+  out_tail <- adjust_precipitation_qm(
     precip = precip,
     mean_factor = mean_factor,
     var_factor = var_factor,
     exaggerate_extremes = TRUE,
     extreme_prob_threshold = 0.95,
     extreme_k = 1.4,
-    enforce_target_mean = FALSE,
-    month = month,
-    year = year,
-    verbose = FALSE
-  )
-
-  out_tail_mean <- adjust_precipitation_qm(
-    precip = precip,
-    mean_factor = mean_factor,
-    var_factor = var_factor,
-    exaggerate_extremes = TRUE,
-    extreme_prob_threshold = 0.95,
-    extreme_k = 1.4,
-    enforce_target_mean = TRUE,
     month = month,
     year = year,
     verbose = FALSE
@@ -244,19 +265,36 @@ testthat::test_that("adjust_precipitation_qm: tail amplification increases upper
   wet <- precip > 0
 
   q0 <- stats::quantile(out_base[wet], probs = 0.99, names = FALSE, na.rm = TRUE)
-  q1 <- stats::quantile(out_tail_nom[wet], probs = 0.99, names = FALSE, na.rm = TRUE)
-  q2 <- stats::quantile(out_tail_mean[wet], probs = 0.99, names = FALSE, na.rm = TRUE)
-
-  # Tail amplification should increase the upper tail relative to baseline
+  q1 <- stats::quantile(out_tail[wet], probs = 0.99, names = FALSE, na.rm = TRUE)
   testthat::expect_gt(q1, q0)
-  testthat::expect_gt(q2, q0)
+  testthat::expect_equal(tapply(out_tail[wet], month[wet], mean),
+                         tapply(precip[wet], month[wet], mean), tolerance = 1e-10)
+})
 
-  # If enforce_target_mean=TRUE and mean_factor=1, wet-day mean should remain ~ baseline wet-day mean
-  testthat::expect_equal(mean(out_tail_mean[wet]), mean(out_base[wet]), tolerance = 0.02)
+testthat::test_that("tail mapping joins continuously at the threshold and preserves ranks", {
+  u <- c(0.90, 0.949999, 0.95, 0.950001, 0.99)
+  baseline <- data.frame(month = 1L, shape = 1, scale = 5, mean = 5)
+  target <- list(shape = matrix(1), scale = matrix(5), mean = matrix(5))
+  precip <- stats::qgamma(u, shape = 1, scale = 5)
 
-  # Without mean enforcement, mean can drift (not guaranteed, but expected with tail exaggeration)
-  # Require that drift is non-zero beyond tiny numerical error.
-  testthat::expect_true(abs(mean(out_tail_nom[wet]) - mean(out_base[wet])) > 1e-6)
+  mapped_prob <- function(k) {
+    mapped <- apply_quantile_mapping(
+      precip = precip, mon = rep(1L, length(u)), year = rep(1L, length(u)),
+      base_gamma = baseline, target_gamma = target, exaggerate_extremes = TRUE,
+      extreme_prob_threshold = 0.95, extreme_k = k
+    )
+    stats::pgamma(mapped, shape = 1, scale = 5)
+  }
+
+  testthat::expect_equal(mapped_prob(1), u)
+  for (k in c(0.5, 2)) {
+    result <- mapped_prob(k)
+    testthat::expect_equal(result[1:3], u[1:3])
+    testthat::expect_true(all(diff(result) > 0))
+    testthat::expect_lt(result[4L] - result[2L], 5e-6)
+  }
+  testthat::expect_lt(mapped_prob(0.5)[5L], 0.99)
+  testthat::expect_gt(mapped_prob(2)[5L], 0.99)
 })
 
 testthat::test_that("adjust_precipitation_qm: intensity_threshold keeps small values unchanged and does not change dry-day frequency", {

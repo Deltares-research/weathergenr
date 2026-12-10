@@ -12,7 +12,6 @@ adjust_precipitation_qm(
   exaggerate_extremes = FALSE,
   extreme_prob_threshold = 0.95,
   extreme_k = 1.2,
-  enforce_target_mean = TRUE,
   month = NULL,
   year = NULL,
   intensity_threshold = 0,
@@ -31,7 +30,10 @@ adjust_precipitation_qm(
 \item{mean_factor}{Numeric matrix with dimensions \code{(n_years x 12)}.
 Monthly multiplicative factors applied to the \strong{baseline wet-day mean}
 for each month. Entry \code{mean_factor[y, m]} is used for simulation year index
-\code{y} and calendar month \code{m}.}
+\code{y} and calendar month \code{m} during quantile mapping. After mapping,
+one multiplier per fitted calendar month matches the pooled wet-day mean
+to the input wet-day mean times the arithmetic mean of the monthly factors
+across years. Wet days for this correction are identified in the input.}
 
 \item{var_factor}{Numeric matrix with dimensions \code{(n_years x 12)}.
 Monthly multiplicative factors applied to the \strong{baseline wet-day variance}
@@ -42,12 +44,13 @@ for each month. Entry \code{var_factor[y, m]} is used for simulation year index
 used to build target distributions is:
 \deqn{var\_factor\_use = var\_factor \times mean\_factor^2}
 This tends to keep the coefficient of variation (CV) more stable when mean changes
-are applied. Default is \code{FALSE}.}
+are applied. Default is \code{TRUE}.}
 
 \item{exaggerate_extremes}{Logical scalar. If \code{TRUE}, applies a tail-exponent
 transform in probability space above \code{extreme_prob_threshold} before mapping
-into the target distribution. This amplifies relative changes in the upper tail while
-keeping the Gamma-to-Gamma mapping structure. Default is \code{FALSE}.}
+into the target distribution. The transform joins continuously at the threshold
+and preserves rank within each month and year. The subsequent pooled mean
+correction can also change amounts below the threshold. Default is \code{FALSE}.}
 
 \item{extreme_prob_threshold}{Numeric scalar in \code{(0, 1)}. Defines the start of the
 "extreme" tail in baseline probability space. For example, \code{0.95} corresponds to
@@ -56,13 +59,8 @@ Used only when \code{exaggerate_extremes = TRUE}. Default is \code{0.95}.}
 
 \item{extreme_k}{Numeric scalar \code{> 0}. Tail exponent controlling tail amplification
 when \code{exaggerate_extremes = TRUE}. Values \code{> 1} amplify extremes; values in
-\code{(0, 1)} dampen them. Default is \code{1.2}.}
-
-\item{enforce_target_mean}{Logical scalar. If \code{TRUE}, rescales mapped wet-day values
-within each \code{(year index, month)} group so that the wet-day mean matches the
-intended target mean \code{baseline_mean(month) * mean_factor[y, m]}.
-This is most relevant when \code{exaggerate_extremes = TRUE} because tail amplification
-can shift the mean away from the intended target. Default is \code{TRUE}.}
+\code{(0, 1)} dampen them. A value of \code{1} leaves probabilities unchanged.
+Default is \code{1.2}.}
 
 \item{month}{Integer vector, same length as \code{precip}. Calendar month for each day
 (\code{1}--\code{12}).}

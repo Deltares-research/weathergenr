@@ -9,7 +9,8 @@
 #' Reports moment changes, quantiles, tail metrics, dry/wet-day frequencies, spell lengths,
 #' and optional temporal/monthly patterns. When `mean_factor`/`var_factor` are provided
 #' together with `month` and `year`, moment and monthly diagnostics are compared against
-#' the intended perturbations (scenario-aware null hypothesis).
+#' the intended perturbations. The overall mean target combines the pooled calendar-month
+#' mean factors, weighted by reference precipitation amounts on the days compared.
 #'
 #' @param precip_ref Numeric vector. Reference (original) precipitation values.
 #' @param precip_adj Numeric vector. Adjusted precipitation values (same length as `precip_ref`).
@@ -231,9 +232,9 @@ validate_quantile_mapping <- function(
 # INTERNAL HELPERS
 # ==============================================================================
 
-#' Compute intended scaling ratios over the evaluated subset (time-weighted)
+#' Compute intended scaling ratios over the evaluated subset
 #' @keywords internal
-.compute_intended_ratios <- function(mask, month, year, mean_factor, var_factor) {
+.compute_intended_ratios <- function(precip_ref, mask, month, year, mean_factor, var_factor) {
 
   out <- list(mean_ratio = NA_real_, var_ratio = NA_real_)
 
@@ -244,11 +245,11 @@ validate_quantile_mapping <- function(
   idx <- which(mask)
   if (length(idx) == 0) return(out)
 
-  # Expected factor per observation (year-month)
-  f_mean <- mean_factor[cbind(year[idx], month[idx])]
+  # The total target is the sum of the reference monthly totals after scaling.
+  f_mean <- colMeans(mean_factor)[month[idx]]
   f_var  <- var_factor[cbind(year[idx], month[idx])]
 
-  out$mean_ratio <- mean(f_mean, na.rm = TRUE)
+  out$mean_ratio <- stats::weighted.mean(f_mean, precip_ref[idx], na.rm = TRUE)
   out$var_ratio  <- mean(f_var,  na.rm = TRUE)
 
   out
@@ -294,6 +295,7 @@ compute_moment_diagnostics <- function(precip_ref, precip_adj, mask,
   overall$pct_change <- (overall$ratio - 1) * 100
 
   intended <- .compute_intended_ratios(
+    precip_ref = precip_ref,
     mask = mask,
     month = month,
     year = year,
