@@ -34,7 +34,7 @@ Filter correlations by type (cross-grid or inter-variable)
 
 - pair_type:
 
-  \`"id"\` for grid pairs or \`"variable"\` for variable pairs.
+  `"id"` for grid pairs or `"variable"` for variable pairs.
 
 ## Value
 

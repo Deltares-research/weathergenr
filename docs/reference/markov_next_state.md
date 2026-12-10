@@ -1,6 +1,6 @@
 # Determine Next State in a First-Order Markov Chain
 
-Given the previous state and a random number \`u_rand\`, this function
+Given the previous state and a random number `u_rand`, this function
 returns the next state in a 3-state first-order Markov chain. The
 transition probabilities are state- and index-specific.
 
@@ -18,7 +18,7 @@ markov_next_state(state_prev, u_rand, idx, p00, p01, p10, p11, p20, p21)
 
 - u_rand:
 
-  Numeric. A random number in \[0, 1\] used to sample the next state.
+  Numeric. A random number in `[0, 1]` used to sample the next state.
 
 - idx:
 
@@ -55,7 +55,13 @@ Integer. The next state (0, 1, or 2).
 
 ## Details
 
-States are typically defined as: - 0: Dry - 1: Wet - 2: Extreme
+States are typically defined as:
+
+- 0: Dry
+
+- 1: Wet
+
+- 2: Extreme
 
 The transition is determined using cumulative probabilities for the
 transitions to state 0 and 1. Any remaining probability is assigned to

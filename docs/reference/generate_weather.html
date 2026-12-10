@@ -3,7 +3,7 @@
 low-frequency generator with daily-scale resampling and persistence logic.
 The workflow combines:
 Wavelet Autoregressive Modeling (WARM) on an annual aggregate of
-    warm_var to simulate low-frequency variability,
+warm_var to simulate low-frequency variability,
 annual K-nearest-neighbor (KNN) matching to select historical analogue years,
 a three-state (dry, wet, extreme) daily Markov chain to control spell persistence,
 daily KNN resampling of precipitation and temperature anomalies.
@@ -17,7 +17,7 @@ year_start_month != 1: water-year simulation starting in year_start_month.
 low-frequency generator with daily-scale resampling and persistence logic.
 The workflow combines:
 Wavelet Autoregressive Modeling (WARM) on an annual aggregate of
-    warm_var to simulate low-frequency variability,
+warm_var to simulate low-frequency variability,
 annual K-nearest-neighbor (KNN) matching to select historical analogue years,
 a three-state (dry, wet, extreme) daily Markov chain to control spell persistence,
 daily KNN resampling of precipitation and temperature anomalies.
@@ -35,7 +35,7 @@ year_start_month != 1: water-year simulation starting in year_start_month.
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,7 +65,7 @@ year_start_month != 1: water-year simulation starting in year_start_month.
     <p>Generates stochastic gridded daily weather by coupling an annual-scale
 low-frequency generator with daily-scale resampling and persistence logic.
 The workflow combines:</p><ul><li><p>Wavelet Autoregressive Modeling (WARM) on an annual aggregate of
-    <code>warm_var</code> to simulate low-frequency variability,</p></li>
+<code>warm_var</code> to simulate low-frequency variability,</p></li>
 <li><p>annual K-nearest-neighbor (KNN) matching to select historical analogue years,</p></li>
 <li><p>a three-state (dry, wet, extreme) daily Markov chain to control spell persistence,</p></li>
 <li><p>daily KNN resampling of precipitation and temperature anomalies.</p></li>
@@ -163,15 +163,15 @@ Must be present in <code>vars</code>.</p></dd>
 
 <dt id="arg-warm-signif">warm_signif<a class="anchor" aria-label="anchor" href="#arg-warm-signif"></a></dt>
 <dd><p>Numeric in (0,1). Significance level for the wavelet
-  spectrum tests, against a red-noise background.</p>
+spectrum tests, against a red-noise background.</p>
 <p>It does <strong>not</strong> select which wavelet components are simulated: every
-  MODWT MRA component is modelled, significant or not. See the WARM section of
-  <em>Details</em>. Its two live effects are:</p><ul><li><p>the threshold above which an observed spectral peak counts as
-      significant in <code><a href="filter_warm_pool.html">filter_warm_pool</a></code>, and therefore must be
-      reproduced by a candidate trace to pass the <code>wavelet</code> criterion;</p></li>
+MODWT MRA component is modelled, significant or not. See the WARM section of
+<em>Details</em>. Its two live effects are:</p><ul><li><p>the threshold above which an observed spectral peak counts as
+significant in <code><a href="filter_warm_pool.html">filter_warm_pool</a></code>, and therefore must be
+reproduced by a candidate trace to pass the <code>wavelet</code> criterion;</p></li>
 <li><p>raising the MODWT level count when the continuous wavelet transform
-      finds a significant period. On records of 20-40 years this test rarely
-      fires, so in practice the level count is set by series length alone.</p></li>
+finds a significant period. On records of 20-40 years this test rarely
+fires, so in practice the level count is set by series length alone.</p></li>
 </ul></dd>
 
 
@@ -225,13 +225,13 @@ daily Markov chain classification. Must be greater than <code>wet_q</code>.</p><
 
 <dt id="arg-wet-spell-factor">wet_spell_factor<a class="anchor" aria-label="anchor" href="#arg-wet-spell-factor"></a></dt>
 <dd><p>Numeric length-12 vector. The same, for mean wet spell
-  length, where a wet spell is an unbroken run of wet or extreme days.</p>
+length, where a wet spell is an unbroken run of wet or extreme days.</p>
 <p>Note these are not independent of wet-day frequency: in a Markov chain,
-  time spent dry and time spent wet must trade off, so lengthening dry spells
-  alone lowers the wet-day fraction (on the packaged example, a
-  <code>dry_spell_factor</code> of 2 lowers it by about 10 percent). That is a
-  property of the chain rather than an artefact. Adjust both factors together
-  to lengthen spells while holding the wet-day fraction roughly fixed.</p></dd>
+time spent dry and time spent wet must trade off, so lengthening dry spells
+alone lowers the wet-day fraction (on the packaged example, a
+<code>dry_spell_factor</code> of 2 lowers it by about 10 percent). That is a
+property of the chain rather than an artefact. Adjust both factors together
+to lengthen spells while holding the wet-day fraction roughly fixed.</p></dd>
 
 
 <dt id="arg-out-dir">out_dir<a class="anchor" aria-label="anchor" href="#arg-out-dir"></a></dt>
@@ -297,12 +297,12 @@ plot construction when saving is also disabled.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with:</p><dl><dt>resampled</dt>
 <dd><p>Tibble/data.frame with one column per realization. Each
-    column contains historical observation dates (<code>dateo</code>) selected as
-    analogues for each simulated day. Column names are <code>rlz_1</code>, <code>rlz_2</code>, ...</p></dd>
+column contains historical observation dates (<code>dateo</code>) selected as
+analogues for each simulated day. Column names are <code>rlz_1</code>, <code>rlz_2</code>, ...</p></dd>
 
-  <dt>dates</dt>
+<dt>dates</dt>
 <dd><p>Vector of class <code>Date</code> giving the simulated daily time axis
-    (Feb 29 excluded).</p></dd>
+(Feb 29 excluded).</p></dd>
 
 
 </dl></div>
@@ -314,17 +314,17 @@ the function enforces a 365-day calendar by removing Feb 29 from <code>obs_dates
 and dropping the corresponding rows from every element of <code>obs_data</code>.
 All downstream processing and outputs therefore use a 365-day calendar.</p>
 <p><strong>Workflow:</strong></p><ol><li><p><strong>Historical preprocessing:</strong> Enforce a 365-day calendar, compute
-    calendar/water-year indices, and build a historical dates table used for
-    KNN matching and Markov chain sequencing.</p></li>
+calendar/water-year indices, and build a historical dates table used for
+KNN matching and Markov chain sequencing.</p></li>
 <li><p><strong>Annual WARM simulation:</strong> Aggregate historical daily data to annual
-    means (by water year if applicable), run wavelet analysis on the annual
-    series, simulate candidate annual traces via <code><a href="simulate_warm.html">simulate_warm</a></code>,
-    and subset traces using <code><a href="filter_warm_pool.html">filter_warm_pool</a></code>.</p></li>
+means (by water year if applicable), run wavelet analysis on the annual
+series, simulate candidate annual traces via <code><a href="simulate_warm.html">simulate_warm</a></code>,
+and subset traces using <code><a href="filter_warm_pool.html">filter_warm_pool</a></code>.</p></li>
 <li><p><strong>Daily disaggregation:</strong> For each realization, call
-    <code><a href="resample_weather_dates.html">resample_weather_dates</a></code> to generate a simulated sequence of
-    historical analogue dates (in the internal 365-day calendar).</p></li>
+<code><a href="resample_weather_dates.html">resample_weather_dates</a></code> to generate a simulated sequence of
+historical analogue dates (in the internal 365-day calendar).</p></li>
 <li><p><strong>Output construction:</strong> Map resampled internal dates back to
-    historical observation dates (<code>dateo</code>) and return simulated dates.</p></li>
+historical observation dates (<code>dateo</code>) and return simulated dates.</p></li>
 </ol><p><strong>WARM, and how it relates to Steinschneider &amp; Brown (2013):</strong>
 The annual generator follows the wavelet autoregressive model (WARM) of
 Kwon et al. (2007), as adopted by Steinschneider &amp; Brown (2013), but differs
@@ -410,7 +410,7 @@ risk assessments. <em>Water Resources Research</em>, 49(11), 7205-7220.
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 2.2.0. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 2.2.1. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

@@ -6,9 +6,11 @@ annual series and each realization in a simulated ensemble.
 The observed series is analyzed once to obtain a period grid, an
 observed global wavelet spectrum, a significance curve, and a set of
 significant peaks. Each simulated realization is then analyzed on the
-same period grid and is scored using: 1) correlation between log
-transformed spectra, and 2) significant peak match fraction and
-magnitude agreement.
+same period grid and is scored using:
+
+1.  correlation between log transformed spectra, and
+
+2.  significant peak match fraction and magnitude agreement.
 
 If `parallel = TRUE`, the per realization computation can run in
 parallel. Parallel execution uses a PSOCK cluster created by the base

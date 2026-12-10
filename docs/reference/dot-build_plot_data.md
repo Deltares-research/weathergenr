@@ -12,11 +12,13 @@ Build data for plotting
 
 - obs_results:
 
-  Output from \`.summarize_observed_data()\`.
+  Output from
+  [`.summarize_observed_data()`](https://deltares-research.github.io/weathergenr/reference/dot-summarize_observed_data.md).
 
 - sim_results:
 
-  Output from \`.summarize_simulated_data()\`.
+  Output from
+  [`.summarize_simulated_data()`](https://deltares-research.github.io/weathergenr/reference/dot-summarize_simulated_data.md).
 
 - variables:
 

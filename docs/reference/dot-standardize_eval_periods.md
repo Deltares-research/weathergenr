@@ -1,7 +1,7 @@
 # Standardize observed and simulated periods to complete years
 
 Keeps the longest contiguous block of full years on each side after
-leap-day removal. When \`year_start_month \> 1\`, water-year grouping is
+leap-day removal. When `year_start_month > 1`, water-year grouping is
 used.
 
 ## Usage
@@ -35,4 +35,4 @@ used.
 
 ## Value
 
-List with standardized \`daily_obs\`, \`daily_sim\`, and period bounds.
+List with standardized `daily_obs`, `daily_sim`, and period bounds.

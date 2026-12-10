@@ -1,7 +1,8 @@
 # Validate precipitation quantile mapping adjustments
 
-Convenience wrapper around \`diagnose_precip_qm()\` with argument names
-aligned to QM workflows.
+Convenience wrapper around
+[`diagnose_precip_qm()`](https://deltares-research.github.io/weathergenr/reference/diagnose_precip_qm.md)
+with argument names aligned to QM workflows.
 
 ## Usage
 
@@ -27,7 +28,7 @@ validate_quantile_mapping(
 - precip_adjusted:
 
   Numeric vector. Adjusted precipitation values (same length as
-  \`precip_org\`).
+  `precip_org`).
 
 - month:
 
@@ -57,4 +58,5 @@ validate_quantile_mapping(
 
 ## Value
 
-A \`precip_qm_diagnostics\` object (see \`diagnose_precip_qm()\`).
+A `precip_qm_diagnostics` object (see
+[`diagnose_precip_qm()`](https://deltares-research.github.io/weathergenr/reference/diagnose_precip_qm.md)).

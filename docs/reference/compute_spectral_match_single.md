@@ -1,9 +1,12 @@
 # Compute spectral match metrics for one realization
 
 Computes two spectral similarity metrics between an observed and a
-simulated global wavelet spectrum: 1) correlation between log
-transformed spectra, and 2) significant peak match metrics relative to
-significant observed peaks.
+simulated global wavelet spectrum:
+
+1.  correlation between log transformed spectra, and
+
+2.  significant peak match metrics relative to significant observed
+    peaks.
 
 ## Usage
 

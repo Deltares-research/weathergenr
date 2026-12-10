@@ -33,7 +33,7 @@ MODWT-based component extraction.'></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -169,73 +169,73 @@ required to trigger a warning.</p></dd>
     <p>A list. Always includes (at minimum):</p><dl><dt>gws</dt>
 <dd><p>Numeric vector. COI-masked global wavelet spectrum.</p></dd>
 
-  <dt>gws_unmasked</dt>
+<dt>gws_unmasked</dt>
 <dd><p>Numeric vector. Global wavelet spectrum averaged over
-    all times, including scales where the cone of influence warns of edge
-    effects. Use for plotting, and for comparing one spectrum against another
-    computed the same way – <code><a href="filter_warm_pool.html">filter_warm_pool</a></code> matches observed
-    against simulated spectra on this curve, which is like-for-like. Do not
-    use it for inference; <code>gws</code> is the curve for that.</p></dd>
+all times, including scales where the cone of influence warns of edge
+effects. Use for plotting, and for comparing one spectrum against another
+computed the same way – <code><a href="filter_warm_pool.html">filter_warm_pool</a></code> matches observed
+against simulated spectra on this curve, which is like-for-like. Do not
+use it for inference; <code>gws</code> is the curve for that.</p></dd>
 
-  <dt>period</dt>
+<dt>period</dt>
 <dd><p>Numeric vector. Fourier periods corresponding to wavelet scales.</p></dd>
 
-  <dt>gws_signif</dt>
+<dt>gws_signif</dt>
 <dd><p>Numeric vector. COI- and neff-corrected GWS significance threshold (inference).</p></dd>
 
-  <dt>gws_signif_unmasked</dt>
+<dt>gws_signif_unmasked</dt>
 <dd><p>Numeric vector. Significance threshold computed
-    from the full record length with the effective sample size floored at 1,
-    so that it is finite at every scale. <strong>Plotting only, and this one
-    means it</strong>: the floor makes it systematically permissive at long periods,
-    where the record cannot in fact support a test. Never decide significance
-    from it – use <code>gws_signif</code>, which is NA exactly where no test is
-    possible.</p></dd>
+from the full record length with the effective sample size floored at 1,
+so that it is finite at every scale. <strong>Plotting only, and this one
+means it</strong>: the floor makes it systematically permissive at long periods,
+where the record cannot in fact support a test. Never decide significance
+from it – use <code>gws_signif</code>, which is NA exactly where no test is
+possible.</p></dd>
 
-  <dt>has_significance</dt>
+<dt>has_significance</dt>
 <dd><p>Logical. Whether any significant scales were detected.</p></dd>
 
-  <dt>signif_periods</dt>
+<dt>signif_periods</dt>
 <dd><p>Integer vector. Indices of significant scales retained (one per contiguous band).</p></dd>
 
-  <dt>coi</dt>
+<dt>coi</dt>
 <dd><p>Numeric vector. Cone of influence in time units.</p></dd>
 
-  <dt>power</dt>
+<dt>power</dt>
 <dd><p>Numeric matrix. Wavelet power spectrum (scales x time).</p></dd>
 
 
 </dl><p>In <code>mode = "complete"</code>, additional fields may include:</p><dl><dt>power_coi</dt>
 <dd><p>Numeric matrix. COI-masked wavelet power.</p></dd>
 
-  <dt>sigm</dt>
+<dt>sigm</dt>
 <dd><p>Numeric matrix. Pointwise significance ratio.</p></dd>
 
-  <dt>sigm_coi</dt>
+<dt>sigm_coi</dt>
 <dd><p>Numeric matrix. COI-masked pointwise significance ratio.</p></dd>
 
-  <dt>power_signif_coi</dt>
+<dt>power_signif_coi</dt>
 <dd><p>Logical matrix. COI-masked pointwise significance mask.</p></dd>
 
-  <dt>wave</dt>
+<dt>wave</dt>
 <dd><p>Complex matrix. Wavelet coefficients (scales x time).</p></dd>
 
-  <dt>comps</dt>
+<dt>comps</dt>
 <dd><p>Numeric matrix. Reconstructed significant-scale components plus residual (if computed).</p></dd>
 
-  <dt>comps_names</dt>
+<dt>comps_names</dt>
 <dd><p>Character vector. Component names.</p></dd>
 
-  <dt>gws_n_coi</dt>
+<dt>gws_n_coi</dt>
 <dd><p>Numeric vector. Number of time points inside COI per scale.</p></dd>
 
-  <dt>neff</dt>
+<dt>neff</dt>
 <dd><p>Numeric vector. Effective sample size per scale (masked).</p></dd>
 
-  <dt>neff_unmasked</dt>
+<dt>neff_unmasked</dt>
 <dd><p>Numeric vector. Effective sample size per scale (unmasked).</p></dd>
 
-  <dt>diagnostics</dt>
+<dt>diagnostics</dt>
 <dd><p>List. Returned only when <code>diagnostics = TRUE</code>.</p></dd>
 
 
@@ -248,8 +248,8 @@ required to trigger a warning.</p></dd>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="morlet_wavelet.html">morlet_wavelet</a></code>, <code><a href="extract_wavelet_components.html">extract_wavelet_components</a></code>,
-  <code><a href="analyze_wavelet_additive.html">analyze_wavelet_additive</a></code>,
-  <code><a href="plot_wavelet_power.html">plot_wavelet_power</a></code>, <code><a href="plot_wavelet_global_spectrum.html">plot_wavelet_global_spectrum</a></code></p></div>
+<code><a href="analyze_wavelet_additive.html">analyze_wavelet_additive</a></code>,
+<code><a href="plot_wavelet_power.html">plot_wavelet_power</a></code>, <code><a href="plot_wavelet_global_spectrum.html">plot_wavelet_global_spectrum</a></code></p></div>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
@@ -257,7 +257,7 @@ required to trigger a warning.</p></dd>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 2.2.0. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 2.2.1. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

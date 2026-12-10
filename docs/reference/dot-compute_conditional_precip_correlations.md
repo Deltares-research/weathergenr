@@ -21,20 +21,20 @@ Conditional precip-X correlations within each grid
 
 - data:
 
-  Data frame with daily values and \`date\`/\`id\` columns.
+  Data frame with daily values and `date`/`id` columns.
 
 - variables:
 
-  Character vector of variable names (must include \`"precip"\`).
+  Character vector of variable names (must include `"precip"`).
 
 - mc_thresholds:
 
-  Optional wet-day thresholds (required for \`wet_def =
-  "monthly_quantile"\`).
+  Optional wet-day thresholds (required for
+  `wet_def = "monthly_quantile"`).
 
 - wet_def:
 
-  Wet-day definition: \`"gt0"\` or \`"monthly_quantile"\`.
+  Wet-day definition: `"gt0"` or `"monthly_quantile"`.
 
 - use_anom:
 
@@ -42,11 +42,12 @@ Conditional precip-X correlations within each grid
 
 - use_log_precip_on_wet:
 
-  Logical; apply \`log1p\` to precip on wet days.
+  Logical; apply `log1p` to precip on wet days.
 
 - method:
 
-  Correlation method passed to \`stats::cor\`.
+  Correlation method passed to
+  [`stats::cor`](https://rdrr.io/r/stats/cor.html).
 
 - min_pairs:
 

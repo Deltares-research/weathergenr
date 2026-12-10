@@ -43,7 +43,7 @@ month."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -80,7 +80,7 @@ A Dirichlet-type smoothing is applied to avoid zero-probability transitions,
 with the effective smoothing strength decreasing automatically with the
 number of observed transitions per month.</p>
 <p>The function supports both calendar-year and water-year simulations.
-The regime is inferred from month_order: if month_order[1] == 1,
+The regime is inferred from month_order: if <code>month_order[1] == 1</code>,
 calendar-year logic is used; otherwise, water-year logic is assumed.</p>
 <p>Optional spell-persistence modifiers are applied to dry and wet states to
 influence transition persistence. After these adjustments, transition
@@ -241,11 +241,11 @@ representing time-varying transition probabilities:</p><ul><li><p>p00_final: P(d
     <p>Precipitation occurrence states are defined as:</p><dl><dt>Dry</dt>
 <dd><p>Precipitation less than or equal to the monthly wet threshold</p></dd>
 
-  <dt>Wet</dt>
+<dt>Wet</dt>
 <dd><p>Precipitation greater than the wet threshold and less than or
-             equal to the extreme threshold</p></dd>
+equal to the extreme threshold</p></dd>
 
-  <dt>Very wet</dt>
+<dt>Very wet</dt>
 <dd><p>Precipitation greater than the extreme threshold</p></dd>
 
 
@@ -258,7 +258,7 @@ spell adjustments to ensure valid Markov-chain behavior.</p>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 2.2.0. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 2.2.1. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

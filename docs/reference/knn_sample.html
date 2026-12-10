@@ -15,7 +15,7 @@ set for reproducibility."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -132,13 +132,13 @@ identified.</p>
 <p>Sampling modes:</p><dl><dt>prob = FALSE</dt>
 <dd><p>All k neighbors sampled with equal probability (uniform)</p></dd>
 
-  <dt>prob = TRUE, sampling = "rank"</dt>
+<dt>prob = TRUE, sampling = "rank"</dt>
 <dd><p>Probability = 1/rank, normalized.
-        Closest neighbor has highest probability.</p></dd>
+Closest neighbor has highest probability.</p></dd>
 
-  <dt>prob = TRUE, sampling = "distance"</dt>
+<dt>prob = TRUE, sampling = "distance"</dt>
 <dd><p>Probability based on Gaussian
-        kernel: exp(-distance^2 / (2 * bandwidth^2))</p></dd>
+kernel: exp(-distance^2 / (2 * bandwidth^2))</p></dd>
 
 
 </dl><p>Sampling is with replacement. If <code>seed</code> is set, the random seed will be
@@ -174,7 +174,7 @@ temporarily changed and restored on exit.</p>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 2.2.0. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 2.2.1. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

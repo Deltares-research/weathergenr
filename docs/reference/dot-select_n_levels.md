@@ -25,4 +25,4 @@ Choose n_levels given requested and recommended maximum
 
 ## Value
 
-Integer scalar. Selected n_levels in \[1, max_levels\].
+Integer scalar. Selected n_levels in `[1, max_levels]`.

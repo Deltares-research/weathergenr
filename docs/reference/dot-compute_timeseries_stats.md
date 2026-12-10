@@ -12,7 +12,7 @@ Compute time series statistics
 
 - data:
 
-  Data frame with daily values and a \`date\` column.
+  Data frame with daily values and a `date` column.
 
 - variables:
 

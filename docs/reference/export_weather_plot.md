@@ -77,8 +77,8 @@ Plotting entry points accept `plot_style = NULL` or a named list with:
 
   Color vector interpolated across realization IDs in the evaluation
   monthly-cycle plot, or used for the scenarios in
-  \[plot_perturbation_ensemble()\]. Omitted roles use each plot's
-  default colors.
+  [`plot_perturbation_ensemble()`](https://deltares-research.github.io/weathergenr/reference/plot_perturbation_ensemble.md).
+  Omitted roles use each plot's default colors.
 
 - power_palette:
 
