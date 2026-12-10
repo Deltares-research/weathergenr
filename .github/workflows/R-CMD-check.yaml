@@ -1,12 +1,11 @@
-# Workflow derived from https://github.com/r-lib/actions/tree/v2/examples
-# Need help debugging build failures? Start at https://github.com/r-lib/actions#where-to-find-help
-# Workflow derived from https://github.com/r-lib/actions/tree/v2/examples
-
+# Uses only actions on the organization's approved list. See
+# .github/actions/setup-r/action.yml before adding another one.
 on:
   push:
-    branches: [main, master]
+    branches: [main]
   pull_request:
-    branches: [main, master]
+    branches: [main]
+  workflow_dispatch:
 
 name: R-CMD-check
 
@@ -16,7 +15,9 @@ permissions:
 jobs:
   R-CMD-check:
     runs-on: ${{ matrix.config.os }}
+    container: ${{ matrix.config.container }}
     name: ${{ matrix.config.os }} (${{ matrix.config.r }})
+    timeout-minutes: 90
 
     strategy:
       fail-fast: false
@@ -24,9 +25,9 @@ jobs:
         config:
           - {os: macos-latest,   r: 'release'}
           - {os: windows-latest, r: 'release'}
-          - {os: ubuntu-latest,  r: 'devel', http-user-agent: 'release'}
-          - {os: ubuntu-latest,  r: 'release'}
-          - {os: ubuntu-latest,  r: 'oldrel-1'}
+          - {os: ubuntu-latest,  r: 'devel',    container: 'rocker/r-ver:devel'}
+          - {os: ubuntu-latest,  r: 'release',  container: 'rocker/r-ver:latest'}
+          - {os: ubuntu-latest,  r: 'oldrel-1', container: 'rocker/r-ver:4.5'}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -35,31 +36,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: r-lib/actions/setup-pandoc@v2
-
-      # Install Quarto (needed for VignetteBuilder: quarto)
-      - uses: quarto-dev/quarto-actions/setup@v2
-
-      - uses: r-lib/actions/setup-r@v2
+      - uses: ./.github/actions/setup-r
         with:
-          r-version: ${{ matrix.config.r }}
-          http-user-agent: ${{ matrix.config.http-user-agent }}
-          use-public-rspm: true
-
-      - uses: r-lib/actions/setup-r-dependencies@v2
-        with:
-          # `local::.` installs weathergenr itself before the check runs.
-          # Required because VignetteBuilder is quarto: the quarto CLI renders
-          # each .qmd in a SEPARATE R session that does not inherit the
-          # temporary library R CMD build/check sets up, so the vignettes'
-          # `library(weathergenr)` fails with "there is no package called
-          # 'weathergenr'" unless the package is in a standard library path.
-          # The pkgdown and lint workflows already do this and both pass while
-          # this one did not.
-          extra-packages: any::rcmdcheck, local::.
           needs: check
 
-      - uses: r-lib/actions/check-r-package@v2
+      - name: Check
+        shell: Rscript {0}
+        run: |
+          rcmdcheck::rcmdcheck(args = c("--no-manual", "--as-cran"), build_args = "--no-manual",
+                               error_on = "warning", check_dir = "check")
+
+      - name: Upload check results
+        if: failure()
+        uses: actions/upload-artifact@v4
         with:
-          upload-snapshots: true
-          build_args: 'c("--no-manual","--compact-vignettes=gs+qpdf")'
+          name: check-${{ matrix.config.os }}-${{ matrix.config.r }}
+          path: check

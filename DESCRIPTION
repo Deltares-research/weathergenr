@@ -49,6 +49,7 @@ Language: en-US
 URL: https://deltares-research.github.io/weathergenr, https://github.com/Deltares-research/weathergenr
 BugReports: https://github.com/Deltares-research/weathergenr/issues
 Config/testthat/edition: 3
+Config/Needs/check: rcmdcheck
 Config/Needs/website: pkgdown
 Config/Needs/lint: lintr
 VignetteBuilder: quarto

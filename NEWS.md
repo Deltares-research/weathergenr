@@ -1,3 +1,7 @@
+# weathergenr (development version)
+
+* `arrange_weather_panels()` and `style_weather_plot()` now work on a Mac without XQuartz. They previously measured panels on the wrong graphics device and could stop with a text conversion or device error.
+
 # weathergenr 2.2.0
 
 * `run_climate_perturbations()` perturbs an ensemble under named scenarios and saves seasonal and annual comparison figures by default. For the baseline and each scenario, a line shows the median realization and a band shows the minimum to maximum across all realizations. The baseline is a heavy dark line above the scenarios, and scenario colors stay distinct for up to eight scenarios. With at least 10 complete years, a third figure shows return levels of the wettest and hottest day of the year for the basin average, from GEV distributions fitted to each realization.
