@@ -44,6 +44,11 @@ runs:
         # The prebuilt pak needs no system libraries, also on R-devel.
         install.packages("pak", repos = sprintf("https://r-lib.github.io/p/pak/stable/%s/%s/%s",
           .Platform$pkgType, R.Version()$os, R.Version()$arch))
+        # CRAN publishes Mac and Windows binaries days after the source. Take the
+        # latest binary instead of compiling, which needs tools the runner lacks.
+        if (Sys.info()[["sysname"]] != "Linux") {
+          Sys.setenv(PKG_PLATFORMS = pak::system_r_platform())
+        }
         pak::local_install_deps(dependencies = c("all", paste0("Config/Needs/", Sys.getenv("NEEDS"))))
         pak::local_install(upgrade = FALSE, dependencies = FALSE)
         print(R.version.string)
