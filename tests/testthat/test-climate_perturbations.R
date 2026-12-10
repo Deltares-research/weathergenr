@@ -595,23 +595,37 @@ test_that("ensemble perturbation saves the approved comparisons by default", {
   expect_true(all(file.info(file.path(out_dir, "plots", paste0(names(result$plots), ".png")))$size > 0))
 
   annual <- result$plots$perturbation_annual_series
-  expect_s3_class(annual, "patchwork")
-  precip <- annual[[1L]][[1L]]
-  temp <- annual[[1L]][[2L]]
-  expect_identical(precip$theme$legend.position, "inside")
-  expect_identical(temp$theme$legend.position, "none")
-  expect_identical(levels(precip$data$realization), c("R1", "R2", "R4"))
-  expect_identical(levels(precip$data$series), c("Baseline", names(configs)))
-  expect_equal(subset(temp$data, realization == "R4" & period == 1)$value, c(14, 16, 18))
-  expect_equal(subset(precip$data, realization == "R1" & period == 1)$value,
-               mean(cell$precip[1:365]) * c(1, 0.85, 1.15))
-  expect_equal(attr(annual, "weathergenr_geometry")$size * 25.4, c(180, 153))
+  expect_identical(levels(annual$data$series), c("Baseline", names(configs)))
+  # Precipitation ties across members, so the lower central realization is drawn.
+  expect_identical(unique(annual$data$realization), 2L)
+  first_temp <- subset(annual$data, variable == "temp" & period == 1)
+  expect_equal(first_temp$value, c(12, 14, 16))
+  expect_equal(first_temp$lower, c(11, 13, 15))
+  expect_equal(first_temp$upper, c(14, 16, 18))
+  first_precip <- subset(annual$data, variable == "precip" & period == 1)
+  expect_equal(first_precip$value, mean(cell$precip[1:365]) * c(1, 0.85, 1.15))
+  expect_equal(attr(annual, "weathergenr_geometry")$size * 25.4, c(180, 90))
+  restyled <- style_weather_plot(annual, "perturbation_annual_series")
+  expect_identical(restyled$scales$get_scales("colour")$palette(3),
+                   annual$scales$get_scales("colour")$palette(3))
   expect_error(run_climate_perturbations(baseline, inputs$grid, inputs$date, configs),
                "out_dir must be supplied")
   in_memory <- run_climate_perturbations(baseline, inputs$grid, inputs$date, configs,
-                                         save_plots = FALSE, realizations = 2L)
+                                         save_plots = FALSE, realization = 4L)
   expect_identical(in_memory$data, result$data)
-  expect_identical(levels(in_memory$plots$perturbation_seasonal_cycle[[1L]][[1L]]$data$realization), "R2")
+  expect_identical(unique(in_memory$plots$perturbation_seasonal_cycle$data$realization), 4L)
+  expect_error(plot_perturbation_ensemble(baseline, result$data, inputs$date, realization = 5),
+               "realization must be a single valid")
+})
+
+test_that("the median realization is an actual central member with typical variability", {
+  summaries <- lapply(list(c(1, 3), c(4, 6), c(2, 8), c(9, 11)), function(values) {
+    list(annual = data.frame(variable = "precip", series = "Baseline", value = values))
+  })
+  # Members 2 and 3 tie at the centre; member 2 has the ensemble's typical spread.
+  expect_identical(.median_realization(summaries), 2L)
+  expect_identical(.median_realization(summaries[c(1, 3, 4)]), 2L)
+  expect_identical(.median_realization(summaries[1]), 1L)
 })
 
 test_that("precipitation variance follows the year-specific mean and variance factors", {

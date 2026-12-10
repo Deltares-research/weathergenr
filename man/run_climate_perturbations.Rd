@@ -10,7 +10,7 @@ run_climate_perturbations(
   date,
   scenarios,
   out_dir = NULL,
-  realizations = NULL,
+  realization = NULL,
   save_plots = TRUE,
   plot_dpi = 300,
   plot_style = NULL
@@ -30,9 +30,8 @@ a named list of arguments for [apply_climate_perturbations()], including
 
 \item{out_dir}{Run output directory. Required when `save_plots = TRUE`.}
 
-\item{realizations}{Optional vector of realization indices for the plots.
-By default, use up to three evenly spaced realizations, as in
-[plot_perturbation_ensemble()]. All members are perturbed.}
+\item{realization}{Optional index of the realization drawn as a line. By
+default, the median realization, as defined in [plot_perturbation_ensemble()].}
 
 \item{save_plots}{Logical. If TRUE (default), write the two comparison PNGs.}
 
@@ -48,8 +47,9 @@ A list with `data` (named perturbed ensembles) and `plots` (the two
 \description{
 Applies each named scenario to every baseline realization. The seasonal-cycle
 and annual-series comparisons are saved by default under `out_dir/plots/`.
-They include all supplied scenarios, with precipitation and temperature in
-separate columns and a shared scenario legend inside the upper-left panel.
+They show precipitation and temperature in separate panels, with the median
+realization as a line and the range across all realizations as a band for the
+baseline and each scenario.
 }
 \seealso{
 [plot_perturbation_ensemble()], [run_weather_generator()]

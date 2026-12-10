@@ -2,13 +2,13 @@
 % Please edit documentation in R/climate_perturbations_plots.R
 \name{plot_perturbation_ensemble}
 \alias{plot_perturbation_ensemble}
-\title{Compare baseline and perturbed realizations}
+\title{Compare baseline and perturbed ensembles}
 \usage{
 plot_perturbation_ensemble(
   baseline,
   scenarios,
   date,
-  realizations = NULL,
+  realization = NULL,
   plot_style = NULL
 )
 }
@@ -21,21 +21,23 @@ cell and day order as `baseline`. Names appear in the scenario legend.}
 
 \item{date}{Common daily Date vector.}
 
-\item{realizations}{Optional vector of realization indices in plotting order.
-By default, select up to three evenly spaced indices, rounding down.}
+\item{realization}{Optional index of the realization drawn as a line. By
+default, the median realization of the baseline. See Details.}
 
 \item{plot_style}{Optional partial theme, `baseline` color and
 `ensemble_palette` for the scenarios. See [export_weather_plot()].}
 }
 \value{
-Named list of two patchwork plots, `perturbation_seasonal_cycle` and
-  `perturbation_annual_series`, for use with [export_weather_plot()].
+Named list of two ggplots, `perturbation_seasonal_cycle` and
+  `perturbation_annual_series`, for use with [export_weather_plot()]. The plot
+  data hold the line (`value`), the band (`lower`, `upper`) and the index of
+  the drawn `realization`.
 }
 \description{
-Draws seasonal-cycle and annual-series comparisons with one row per
-realization and columns for precipitation and temperature. Each row
-shows the baseline and every supplied scenario on the same axes. A shared
-scenario legend sits inside the upper-left panel.
+Draws seasonal-cycle and annual-series comparisons with precipitation and
+temperature in separate panels. Each panel shows the baseline and every
+supplied scenario. Lines follow one realization, and bands span the minimum
+to maximum across all realizations.
 }
 \details{
 Both figures average daily amounts or temperatures across grid cells. They
@@ -43,6 +45,17 @@ compare series on the same finite daily support across all supplied
 scenarios for each variable. The seasonal cycle averages by calendar month.
 The annual plot uses complete 365-day simulation years starting from the first
 input month and shows incomplete years as gaps.
+
+The median realization ranks in the middle by mean annual baseline
+precipitation. With an even number of realizations, it is the one of the two
+central members whose interannual standard deviation is closest to the
+ensemble median. Without a complete year, the ranking uses mean monthly
+precipitation. The same realization is drawn for both variables and all
+scenarios, so the lines are paired and keep their interannual variability. It
+is not the median value at each time step.
+
+The bands describe the spread across realizations and widen with ensemble
+size. They do not represent total climate uncertainty.
 }
 \seealso{
 [apply_climate_perturbations()]

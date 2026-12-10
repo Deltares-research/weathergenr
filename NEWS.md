@@ -1,6 +1,6 @@
 # weathergenr (development version)
 
-* `run_climate_perturbations()` perturbs an ensemble under named scenarios and saves seasonal and annual comparison figures by default. Each figure shows up to three realizations on separate rows, with all scenarios and their baseline overlaid within each panel.
+* `run_climate_perturbations()` perturbs an ensemble under named scenarios and saves seasonal and annual comparison figures by default. For the baseline and each scenario, a line shows the median realization and a band shows the minimum to maximum across all realizations.
 * `apply_climate_perturbations(return_plots = TRUE)` adds paired seasonal-cycle and annual-series comparisons for precipitation and temperature, styled for CST review and export.
 * Precipitation perturbations now correct wet-day means once per calendar month and grid cell over the full simulation period, retaining differences between wetter and drier years. The `enforce_target_mean` argument has been removed from `apply_climate_perturbations()` and `adjust_precipitation_qm()`.
 * With `scale_var_with_mean = TRUE`, `apply_climate_perturbations()` now uses the supplied variance factor as a multiplier on the squared mean factor for each year. This keeps the fitted Gamma shape fixed throughout a pure mean ramp.

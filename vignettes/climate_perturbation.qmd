@@ -309,7 +309,7 @@ rlz_future$plots$perturbation_annual_series
 
 The two figures compare the same realization before and after perturbation. Precipitation uses mean daily amounts so both figures use mm/day. Use `export_weather_plot()` to save either figure.
 
-Use `run_climate_perturbations()` for an ensemble and several named scenarios. It saves the seasonal cycle and annual series to the run's `plots/` directory, with all scenarios compared against the paired baseline. Each figure shows up to three realizations by default. Supply `realizations` to choose which rows to show.
+Use `run_climate_perturbations()` for an ensemble and several named scenarios. It saves the seasonal cycle and annual series to the run's `plots/` directory, with all scenarios compared against the paired baseline. Lines show the median realization, ranked by mean annual baseline precipitation, so they keep the year-to-year variability of a single simulated sequence. Bands show the minimum to maximum across all realizations. Supply `realization` to draw a different member.
 
 ```{r}
 #| label: ensemble-perturbation-figures

@@ -639,8 +639,9 @@ apply_climate_perturbations <- function(
 #'
 #' Applies each named scenario to every baseline realization. The seasonal-cycle
 #' and annual-series comparisons are saved by default under `out_dir/plots/`.
-#' They include all supplied scenarios, with precipitation and temperature in
-#' separate columns and a shared scenario legend inside the upper-left panel.
+#' They show precipitation and temperature in separate panels, with the median
+#' realization as a line and the range across all realizations as a band for the
+#' baseline and each scenario.
 #'
 #' @param baseline List of baseline realizations, such as `sim_data` returned by
 #'   [prepare_evaluation_data()]. Each realization is a list of grid-cell data frames.
@@ -650,9 +651,8 @@ apply_climate_perturbations <- function(
 #'   a named list of arguments for [apply_climate_perturbations()], including
 #'   `precip_mean_factor` and `temp_delta`.
 #' @param out_dir Run output directory. Required when `save_plots = TRUE`.
-#' @param realizations Optional vector of realization indices for the plots.
-#'   By default, use up to three evenly spaced realizations, as in
-#'   [plot_perturbation_ensemble()]. All members are perturbed.
+#' @param realization Optional index of the realization drawn as a line. By
+#'   default, the median realization, as defined in [plot_perturbation_ensemble()].
 #' @param save_plots Logical. If TRUE (default), write the two comparison PNGs.
 #' @param plot_dpi Raster resolution in DPI (default 300).
 #' @param plot_style Optional partial theme and color settings. See
@@ -663,7 +663,7 @@ apply_climate_perturbations <- function(
 #' @seealso [plot_perturbation_ensemble()], [run_weather_generator()]
 #' @export
 run_climate_perturbations <- function(baseline, grid, date, scenarios, out_dir = NULL,
-                                     realizations = NULL, save_plots = TRUE,
+                                     realization = NULL, save_plots = TRUE,
                                      plot_dpi = 300, plot_style = NULL) {
   .validate_perturbation_scenarios(scenarios)
   .validate_plot_style(plot_style)
@@ -690,7 +690,7 @@ run_climate_perturbations <- function(baseline, grid, date, scenarios, out_dir =
                                                 diagnostic = FALSE), args))
     })
   })
-  plots <- plot_perturbation_ensemble(baseline, perturbed, date, realizations, plot_style)
+  plots <- plot_perturbation_ensemble(baseline, perturbed, date, realization, plot_style)
   if (isTRUE(save_plots)) {
     path <- file.path(out_dir, "plots")
     if (!dir.exists(path)) dir.create(path, recursive = TRUE)
