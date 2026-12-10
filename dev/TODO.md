@@ -7,11 +7,13 @@ cssclasses: [todo-board]
 
 | #   | ID                 | Item                                                              | Area    | Status        |
 | --- | ------------------ | ----------------------------------------------------------------- | ------- | ------------- |
+|     | [t006][]           | Simulated daily precipitation cannot exceed the observed record   | code    | backlog (0/5) |
 |     | [t005][]           | Evaluation compares against a random slice of the observed record | code    | active (4/4)  |
 |     | [t004][]           | Journal figures for the perturbed climate                         | figures | active (6/7)  |
 |     | [t003][]           | Internal helpers use three competing naming conventions           | code    | active (2/3)  |
 |     | [t001][]           | warm_filtering.R and evaluate_generator.R are god modules         | code    | backlog (0/1) |
 
+[t006]: tasks/t006/t006-simulated-daily-precipitation-cannot.md
 [t005]: tasks/t005/t005-evaluation-compares-against-a-random.md
 [t004]: tasks/t004/t004-perturbed-climate-journal-figures.md
 [t003]: tasks/t003/t003-internal-helpers-use-three-competing-naming-conventions.md
