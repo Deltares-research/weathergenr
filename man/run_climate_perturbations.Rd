@@ -17,40 +17,40 @@ run_climate_perturbations(
 )
 }
 \arguments{
-\item{baseline}{List of baseline realizations, such as `sim_data` returned by
-[prepare_evaluation_data()]. Each realization is a list of grid-cell data frames.}
+\item{baseline}{List of baseline realizations, such as \code{sim_data} returned by
+\code{\link[=prepare_evaluation_data]{prepare_evaluation_data()}}. Each realization is a list of grid-cell data frames.}
 
-\item{grid}{Grid metadata shared by all realizations. See [apply_climate_perturbations()].}
+\item{grid}{Grid metadata shared by all realizations. See \code{\link[=apply_climate_perturbations]{apply_climate_perturbations()}}.}
 
 \item{date}{Common daily Date vector.}
 
 \item{scenarios}{Named list of scenario specifications. Each specification is
-a named list of arguments for [apply_climate_perturbations()], including
-`precip_mean_factor` and `temp_delta`.}
+a named list of arguments for \code{\link[=apply_climate_perturbations]{apply_climate_perturbations()}}, including
+\code{precip_mean_factor} and \code{temp_delta}.}
 
-\item{out_dir}{Run output directory. Required when `save_plots = TRUE`.}
+\item{out_dir}{Run output directory. Required when \code{save_plots = TRUE}.}
 
 \item{realization}{Optional index of the realization drawn as a line. By
-default, the median realization, as defined in [plot_perturbation_ensemble()].}
+default, the median realization, as defined in \code{\link[=plot_perturbation_ensemble]{plot_perturbation_ensemble()}}.}
 
 \item{save_plots}{Logical. If TRUE (default), write the comparison PNGs.}
 
 \item{plot_dpi}{Raster resolution in DPI (default 300).}
 
 \item{plot_style}{Optional partial theme and color settings. See
-[export_weather_plot()].}
+\code{\link[=export_weather_plot]{export_weather_plot()}}.}
 }
 \value{
-A list with `data` (named perturbed ensembles) and `plots` (the
-  comparison figures).
+A list with \code{data} (named perturbed ensembles) and \code{plots} (the
+comparison figures).
 }
 \description{
 Applies each named scenario to every baseline realization. The seasonal-cycle,
 annual-series and return-level comparisons are saved by default under
-`out_dir/plots/`. They show precipitation and temperature in separate panels,
+\verb{out_dir/plots/}. They show precipitation and temperature in separate panels,
 with a line and the range across all realizations as a band for the baseline
-and each scenario. See [plot_perturbation_ensemble()] for what the lines show.
+and each scenario. See \code{\link[=plot_perturbation_ensemble]{plot_perturbation_ensemble()}} for what the lines show.
 }
 \seealso{
-[plot_perturbation_ensemble()], [run_weather_generator()]
+\code{\link[=plot_perturbation_ensemble]{plot_perturbation_ensemble()}}, \code{\link[=run_weather_generator]{run_weather_generator()}}
 }

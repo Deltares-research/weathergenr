@@ -14,26 +14,26 @@ plot_perturbation_ensemble(
 }
 \arguments{
 \item{baseline}{List of realizations. Each realization is a list of grid-cell
-data frames with numeric `precip` (mm/day) and `temp` (degC) columns. When
-every data frame also has `temp_max`, the return levels use it.}
+data frames with numeric \code{precip} (mm/day) and \code{temp} (degC) columns. When
+every data frame also has \code{temp_max}, the return levels use it.}
 
 \item{scenarios}{Named list of perturbed ensembles with the same realization,
-cell and day order as `baseline`. Names appear in the scenario legend.}
+cell and day order as \code{baseline}. Names appear in the scenario legend.}
 
 \item{date}{Common daily Date vector.}
 
 \item{realization}{Optional index of the realization drawn as a line. By
 default, the median realization of the baseline. See Details.}
 
-\item{plot_style}{Optional partial theme, `baseline` color and
-`ensemble_palette` for the scenarios. See [export_weather_plot()].}
+\item{plot_style}{Optional partial theme, \code{baseline} color and
+\code{ensemble_palette} for the scenarios. See \code{\link[=export_weather_plot]{export_weather_plot()}}.}
 }
 \value{
-Named list of ggplots, `perturbation_seasonal_cycle`,
-  `perturbation_annual_series` and `perturbation_return_levels`, for use with
-  [export_weather_plot()]. The plot data hold the line (`value`) and the band
-  (`lower`, `upper`). The first two also hold the index of the drawn
-  `realization`.
+Named list of ggplots, \code{perturbation_seasonal_cycle},
+\code{perturbation_annual_series} and \code{perturbation_return_levels}, for use with
+\code{\link[=export_weather_plot]{export_weather_plot()}}. The plot data hold the line (\code{value}) and the band
+(\code{lower}, \code{upper}). The first two also hold the index of the drawn
+\code{realization}.
 }
 \description{
 Draws seasonal-cycle, annual-series and return-level comparisons with
@@ -58,9 +58,9 @@ scenarios, so the lines are paired and keep their interannual variability. It
 is not the median value at each time step.
 
 The baseline is the heavy dark line above the scenarios. Scenario colors follow
-the order of `scenarios` and do not change when more scenarios are appended.
+the order of \code{scenarios} and do not change when more scenarios are appended.
 The default palette has eight colors. Further scenarios repeat them with dashed
-and then dotted lines. An `ensemble_palette` with fewer colors than scenarios
+and then dotted lines. An \code{ensemble_palette} with fewer colors than scenarios
 is interpolated instead. Scenario bands become lighter as scenarios are added.
 The legend sits in a left corner of the precipitation panel, whose axis is
 extended when the legend would otherwise cover data.
@@ -85,9 +85,9 @@ many realizations are supplied.
 }
 \references{
 Hosking, J. R. M. (1990). L-moments: Analysis and estimation of distributions
-using linear combinations of order statistics. *Journal of the Royal Statistical
-Society: Series B*, 52(1), 105-124.
+using linear combinations of order statistics. \emph{Journal of the Royal Statistical
+Society: Series B}, 52(1), 105-124.
 }
 \seealso{
-[apply_climate_perturbations()]
+\code{\link[=apply_climate_perturbations]{apply_climate_perturbations()}}
 }

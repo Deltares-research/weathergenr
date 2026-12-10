@@ -662,6 +662,7 @@ apply_climate_perturbations <- function(
 #'   comparison figures).
 #' @seealso [plot_perturbation_ensemble()], [run_weather_generator()]
 #' @export
+#' @md
 run_climate_perturbations <- function(baseline, grid, date, scenarios, out_dir = NULL,
                                      realization = NULL, save_plots = TRUE,
                                      plot_dpi = 300, plot_style = NULL) {

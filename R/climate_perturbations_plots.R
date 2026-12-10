@@ -254,6 +254,7 @@
 #' Society: Series B*, 52(1), 105-124.
 #' @seealso [apply_climate_perturbations()]
 #' @export
+#' @md
 plot_perturbation_ensemble <- function(baseline, scenarios, date, realization = NULL,
                                        plot_style = NULL) {
   .validate_plot_style(plot_style)
