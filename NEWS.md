@@ -1,4 +1,4 @@
-# weathergenr (development version)
+# weathergenr 2.2.0
 
 * `run_climate_perturbations()` perturbs an ensemble under named scenarios and saves seasonal and annual comparison figures by default. For the baseline and each scenario, a line shows the median realization and a band shows the minimum to maximum across all realizations. The baseline is a heavy dark line above the scenarios, and scenario colors stay distinct for up to eight scenarios. With at least 10 complete years, a third figure shows return levels of the wettest and hottest day of the year for the basin average, from GEV distributions fitted to each realization.
 * `apply_climate_perturbations(return_plots = TRUE)` adds paired seasonal-cycle and annual-series comparisons for precipitation and temperature, styled for CST review and export.
