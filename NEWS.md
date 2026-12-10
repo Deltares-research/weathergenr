@@ -1,4 +1,4 @@
-# weathergenr (development version)
+# weathergenr 2.2.1
 
 * `arrange_weather_panels()` and `style_weather_plot()` now work on a Mac without XQuartz. They previously measured panels on the wrong graphics device and could stop with a text conversion or device error.
 * Help pages now show code formatting and links instead of raw Markdown.
