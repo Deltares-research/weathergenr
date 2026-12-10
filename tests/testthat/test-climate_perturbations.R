@@ -556,7 +556,7 @@ test_that("optional comparison plots compare the same realization before and aft
   styled <- style_weather_plot(annual, "perturbation_annual_series",
                                plot_style = list(colors = c(perturbed = "#2274AE")))
   expect_identical(styled$data, annual$data)
-  expect_equal(styled$scales$get_scales("colour")$palette(2), c(Baseline = "#777777", Perturbed = "#2274AE"))
+  expect_equal(styled$scales$get_scales("colour")$palette(2), c(Baseline = "#333333", Perturbed = "#2274AE"))
 })
 
 test_that("comparison plots use paired days and show gaps for incomplete years", {
@@ -616,6 +616,38 @@ test_that("ensemble perturbation saves the approved comparisons by default", {
   expect_identical(unique(in_memory$plots$perturbation_seasonal_cycle$data$realization), 4L)
   expect_error(plot_perturbation_ensemble(baseline, result$data, inputs$date, realization = 5),
                "realization must be a single valid")
+})
+
+test_that("ensemble figures emphasize the baseline and keep scenario styles stable", {
+  figure <- function(n, plot_style = NULL) {
+    series <- c("Baseline", paste("Scenario", seq_len(n)))
+    data <- expand.grid(period = 1:3, series = series, variable = c("precip", "temp"))
+    data$series <- factor(data$series, levels = series)
+    data$value <- data$period
+    data$lower <- data$value - 1
+    data$upper <- data$value + 1
+    .perturbation_ensemble_plot(data, FALSE, plot_style)
+  }
+  styles <- function(plot, n) {
+    values <- function(aesthetic) unname(plot$scales$get_scales(aesthetic)$palette(n + 1L))[-1L]
+    data.frame(colour = values("colour"), linetype = values("linetype"))
+  }
+
+  plot <- figure(10)
+  top <- ggplot2::layer_data(plot, 5L)
+  expect_identical(unique(top$colour), "#333333")
+  expect_gt(unique(top$linewidth), unique(ggplot2::layer_data(plot, 3L)$linewidth))
+  expect_identical(plot$scales$get_scales("colour")$limits[[1L]], "Baseline")
+
+  # Appending scenarios leaves earlier ones unchanged, and no two look the same.
+  many <- styles(plot, 10L)
+  expect_equal(styles(figure(2), 2L), many[1:2, ])
+  expect_identical(anyDuplicated(many), 0L)
+  expect_identical(anyDuplicated(many$colour[1:8]), 0L)
+
+  custom <- styles(figure(3, list(ensemble_palette = c("#FF0000", "#0000FF"))), 3L)
+  expect_identical(custom$colour[c(1, 3)], c("#FF0000", "#0000FF"))
+  expect_identical(unique(custom$linetype), "solid")
 })
 
 test_that("the median realization is an actual central member with typical variability", {

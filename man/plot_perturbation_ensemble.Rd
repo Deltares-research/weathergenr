@@ -54,6 +54,12 @@ precipitation. The same realization is drawn for both variables and all
 scenarios, so the lines are paired and keep their interannual variability. It
 is not the median value at each time step.
 
+The baseline is the heavy dark line above the scenarios. Scenario colors follow
+the order of `scenarios` and do not change when more scenarios are appended.
+The default palette has eight colors. Further scenarios repeat them with dashed
+and then dotted lines. An `ensemble_palette` with fewer colors than scenarios
+is interpolated instead. Scenario bands become lighter as scenarios are added.
+
 The bands describe the spread across realizations and widen with ensemble
 size. They do not represent total climate uncertainty.
 }

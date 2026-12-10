@@ -1,3 +1,11 @@
+# Dark neutral reserved for the baseline, so no scenario color reads as gray.
+.perturbation_baseline_color <- "#333333"
+
+# Ordered so that every leading subset stays distinct from the baseline and from
+# each other, including under simulated color vision deficiency.
+.perturbation_scenario_colors <- c("#0083E0", "#FD6324", "#9F0F80", "#566609",
+                                   "#13C097", "#BC98F9", "#4838BF", "#C66295")
+
 # Summarize all scenarios on their common finite grid and day support.
 .summarize_perturbation_series <- function(series, date, month) {
   variables <- c("precip", "temp")
@@ -106,7 +114,7 @@
 }
 
 .style_perturbation_comparison <- function(plot, plot_style) {
-  colors <- c(Baseline = .plot_color(plot_style, "baseline", "#777777"),
+  colors <- c(Baseline = .plot_color(plot_style, "baseline", .perturbation_baseline_color),
               Perturbed = .plot_color(plot_style, "perturbed", "#CC593D"))
   partial <- ggplot2::theme(text = ggplot2::element_text(size = 7))
   if (!is.null(plot_style$theme)) partial <- partial + plot_style$theme
@@ -149,6 +157,12 @@
 #' precipitation. The same realization is drawn for both variables and all
 #' scenarios, so the lines are paired and keep their interannual variability. It
 #' is not the median value at each time step.
+#'
+#' The baseline is the heavy dark line above the scenarios. Scenario colors follow
+#' the order of `scenarios` and do not change when more scenarios are appended.
+#' The default palette has eight colors. Further scenarios repeat them with dashed
+#' and then dotted lines. An `ensemble_palette` with fewer colors than scenarios
+#' is interpolated instead. Scenario bands become lighter as scenarios are added.
 #'
 #' The bands describe the spread across realizations and widen with ensemble
 #' size. They do not represent total climate uncertainty.
@@ -239,14 +253,20 @@ plot_perturbation_ensemble <- function(baseline, scenarios, date, realization = 
 .perturbation_ensemble_plot <- function(data, seasonal, plot_style) {
   series <- levels(data$series)
   n <- length(series) - 1L
-  default <- c("#0D38E0", "#CC593D", "#8054B3", "#00B389", "#66768A", "#D99A19")
   palette <- plot_style$ensemble_palette
+  linetypes <- rep("solid", n)
   if (is.null(palette)) {
-    palette <- if (n <= length(default)) default else grDevices::hcl.colors(n, "Dark 3")
+    # Repeat the colors with a new line type instead of adding similar hues.
+    block <- (seq_len(n) - 1L) %/% length(.perturbation_scenario_colors)
+    linetypes <- c("solid", "42", "12")[block %% 3L + 1L]
+    palette <- rep_len(.perturbation_scenario_colors, n)
+  } else if (length(palette) < n) {
+    palette <- grDevices::colorRampPalette(palette)(n)
   }
-  if (length(palette) < n) palette <- grDevices::colorRampPalette(palette)(n)
-  colors <- stats::setNames(c(.plot_color(plot_style, "baseline", "#777777"), palette[seq_len(n)]),
-                            series)
+  colors <- stats::setNames(
+    c(.plot_color(plot_style, "baseline", .perturbation_baseline_color), palette[seq_len(n)]),
+    series)
+  linetypes <- stats::setNames(c("solid", linetypes), series)
   labels <- c(precip = "a) Precipitation (mm day\u207B\u00B9)",
               temp = "b) Temperature (\u00B0C)")
   x_axis <- if (seasonal) {
@@ -256,17 +276,28 @@ plot_perturbation_ensemble <- function(baseline, scenarios, date, realization = 
   }
   # Lines and bands need two finite periods; mark a lone period with a point.
   drawable <- stats::ave(is.finite(data$value), data$variable, data$series, FUN = sum) >= 2L
+  # The baseline has its own layers so its line lies above every scenario.
+  is_baseline <- data$series == series[[1L]]
+  reference <- data[drawable & is_baseline, ]
+  perturbed <- data[drawable & !is_baseline, ]
+  band <- ggplot2::aes(ymin = .data$lower, ymax = .data$upper)
 
   plot <- ggplot2::ggplot(data, ggplot2::aes(.data$period, .data$value, colour = .data$series,
-                                             fill = .data$series)) +
-    ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$lower, ymax = .data$upper),
-                         data = data[drawable, ], alpha = 0.2, colour = NA) +
-    ggplot2::geom_line(data = data[drawable, ], linewidth = 0.5, na.rm = TRUE) +
+                                             fill = .data$series, linetype = .data$series)) +
+    # Lighter scenario bands keep many overlapping ranges from hiding the lines.
+    ggplot2::geom_ribbon(band, data = perturbed, alpha = min(0.2, 0.5 / n), colour = NA) +
+    ggplot2::geom_ribbon(band, data = reference, alpha = 0.2, colour = NA) +
+    ggplot2::geom_line(data = perturbed, linewidth = 0.5, na.rm = TRUE) +
+    # A white edge separates the baseline from the scenario lines it crosses.
+    ggplot2::geom_line(data = reference, colour = "white", linewidth = 1.15, na.rm = TRUE,
+                       show.legend = FALSE) +
+    ggplot2::geom_line(data = reference, linewidth = 0.8, na.rm = TRUE) +
     ggplot2::geom_point(data = data[!drawable, ], size = 0.9, na.rm = TRUE, show.legend = FALSE) +
     ggplot2::facet_wrap(ggplot2::vars(.data$variable), nrow = 1L, scales = "free_y",
                         labeller = ggplot2::as_labeller(labels)) +
-    ggplot2::scale_colour_manual(values = colors, name = NULL) +
-    ggplot2::scale_fill_manual(values = colors, name = NULL) +
+    ggplot2::scale_colour_manual(values = colors, limits = series, name = NULL) +
+    ggplot2::scale_fill_manual(values = colors, limits = series, name = NULL) +
+    ggplot2::scale_linetype_manual(values = linetypes, limits = series, name = NULL) +
     x_axis +
     ggplot2::labs(x = if (seasonal) "Month" else "Serial year", y = NULL) +
     .perturbation_time_series_theme() +

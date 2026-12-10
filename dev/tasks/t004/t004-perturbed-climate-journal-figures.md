@@ -9,7 +9,7 @@ area: figures
 queue:
 doc: dev/tasks/t004/brief.md
 created: 2026-11-16
-updated: 2026-11-28
+updated: 2026-12-10
 ---
 
 > [!note] Overview
@@ -75,6 +75,8 @@ The latest design has separate rows for realizations 1, 10 and 20 and overlays S
 `run_climate_perturbations()` now saves the seasonal cycle and annual series to the run's `plots/` directory by default. The Ntoum run perturbed all 20 members under both scenarios, produced both PNGs, and reproduced the saved annual precipitation and temperature values for the three displayed realizations.
 
 On 2026-12-10 the owner replaced the three-row layout with one row of two panels. For the baseline and each scenario, a line shows the median realization and a band shows the minimum to maximum across all realizations. On the regenerated Ntoum ensemble the line is realization 9, with an interannual precipitation standard deviation of 0.74 mm/day against 0.73 observed. The package figures match the reviewed values.
+
+On 2026-12-10 the owner also approved the trace styling: a heavy near-black baseline drawn above the scenarios, and an eight-color scenario palette whose pairs stay distinct from each other and from the baseline under simulated color vision deficiency.
 
 ## Refs
 
