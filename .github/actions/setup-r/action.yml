@@ -41,7 +41,9 @@ runs:
       run: |
         options(repos = c(CRAN = if (.Platform$OS.type == "unix" && Sys.info()[["sysname"]] == "Linux")
           getOption("repos")[["CRAN"]] else "https://cloud.r-project.org"))
-        install.packages("pak")
+        # The prebuilt pak needs no system libraries, also on R-devel.
+        install.packages("pak", repos = sprintf("https://r-lib.github.io/p/pak/stable/%s/%s/%s",
+          .Platform$pkgType, R.Version()$os, R.Version()$arch))
         pak::local_install_deps(dependencies = c("all", paste0("Config/Needs/", Sys.getenv("NEEDS"))))
         pak::local_install(upgrade = FALSE, dependencies = FALSE)
         print(R.version.string)
