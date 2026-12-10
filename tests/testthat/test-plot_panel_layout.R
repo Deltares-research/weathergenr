@@ -35,6 +35,18 @@ test_that("physical panel layouts preserve size, type and input plots", {
   expect_error(arrange_weather_panels(list(p), preferred_columns = 1), "at least two")
 })
 
+test_that("panel measurement falls back when a bitmap device does not open", {
+  path <- tempfile(fileext = ".png")
+  on.exit(unlink(path), add = TRUE)
+  opened <- length(grDevices::dev.list())
+  working <- c(if (capabilities("cairo")) "cairo", getOption("bitmapType"), "quartz")
+  device <- .open_measuring_device(path, 100, 72, types = c("unavailable", working))
+  expect_length(grDevices::dev.list(), opened + 1L)
+  grDevices::dev.off(device)
+  expect_error(.open_measuring_device(path, 100, 72, types = "unavailable"), "bitmap device")
+  expect_length(grDevices::dev.list(), opened)
+})
+
 test_that("compact style is opt-in and preserves annual values, RNG and defaults", {
   sim <- expand.grid(year = 1:6, rlz = 1:2)
   sim$stat <- "mean"

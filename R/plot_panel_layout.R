@@ -67,11 +67,9 @@ arrange_weather_panels <- function(plots, panel_width_mm = 70,
   }
   # Measure on a private device, restoring the caller's device on exit.
   path <- tempfile(fileext = ".png")
-  grDevices::png(path, width = max_width_mm, height = 300,
-                units = "mm", res = dpi,
-                type = if (capabilities("cairo")) "cairo" else getOption("bitmapType"))
+  device <- .open_measuring_device(path, max_width_mm, dpi)
   on.exit({
-    grDevices::dev.off()
+    grDevices::dev.off(device)
     unlink(path)
   }, add = TRUE)
   candidates <- if (count == 1L) 1L else
@@ -126,6 +124,21 @@ arrange_weather_panels <- function(plots, panel_width_mm = 70,
   }
   stop("Panels do not fit max_width_mm. Increase the width limit or explicitly reduce panel dimensions; multiple panels never fall back to one column.",
        call. = FALSE)
+}
+
+# A Mac without XQuartz reports cairo support but only warns when the device fails
+# to open. Check that a device opened, or text is measured on R's default one.
+.open_measuring_device <- function(path, width_mm, dpi,
+                                   types = c(if (capabilities("cairo")) "cairo",
+                                             getOption("bitmapType"), "quartz")) {
+  opened <- length(grDevices::dev.list())
+  for (type in unique(types)) {
+    suppressWarnings(tryCatch(
+      grDevices::png(path, width = width_mm, height = 300, units = "mm", res = dpi, type = type),
+      error = function(e) NULL))
+    if (length(grDevices::dev.list()) > opened) return(grDevices::dev.cur())
+  }
+  stop("Can't open a bitmap device to measure the panels.", call. = FALSE)
 }
 
 # The planner accepts renderer measurements, so both language adapters can
