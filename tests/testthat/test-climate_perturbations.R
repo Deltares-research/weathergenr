@@ -586,7 +586,9 @@ test_that("ensemble perturbation saves the approved comparisons by default", {
   }
   configs <- list("Warm-dry" = specification(2, 0.85), "Hot-wet" = specification(4, 1.15))
   out_dir <- tempfile("perturbation-output-")
-  result <- run_climate_perturbations(baseline, inputs$grid, inputs$date, configs, out_dir)
+  expect_message(
+    result <- run_climate_perturbations(baseline, inputs$grid, inputs$date, configs, out_dir),
+    "at least 10 complete years")
 
   expect_named(result$data, names(configs))
   expect_length(result$data[[1L]], length(baseline))
@@ -610,8 +612,8 @@ test_that("ensemble perturbation saves the approved comparisons by default", {
                    annual$scales$get_scales("colour")$palette(3))
   expect_error(run_climate_perturbations(baseline, inputs$grid, inputs$date, configs),
                "out_dir must be supplied")
-  in_memory <- run_climate_perturbations(baseline, inputs$grid, inputs$date, configs,
-                                         save_plots = FALSE, realization = 4L)
+  in_memory <- suppressMessages(run_climate_perturbations(
+    baseline, inputs$grid, inputs$date, configs, save_plots = FALSE, realization = 4L))
   expect_identical(in_memory$data, result$data)
   expect_identical(unique(in_memory$plots$perturbation_seasonal_cycle$data$realization), 4L)
   expect_error(plot_perturbation_ensemble(baseline, result$data, inputs$date, realization = 5),
@@ -626,7 +628,7 @@ test_that("ensemble figures emphasize the baseline and keep scenario styles stab
     data$value <- data$period
     data$lower <- data$value - 1
     data$upper <- data$value + 1
-    .perturbation_ensemble_plot(data, FALSE, plot_style)
+    .perturbation_ensemble_plot(data, "annual", plot_style)
   }
   styles <- function(plot, n) {
     values <- function(aesthetic) unname(plot$scales$get_scales(aesthetic)$palette(n + 1L))[-1L]
@@ -657,7 +659,7 @@ test_that("the perturbation legend stays inside the precipitation panel and clea
                         variable = c("precip", "temp"))
     data$series <- factor(data$series, levels = series)
     data$value <- data$lower <- data$upper <- values[data$period]
-    plot <- .perturbation_ensemble_plot(data, FALSE, NULL)
+    plot <- .perturbation_ensemble_plot(data, "annual", NULL)
     ranges <- ggplot2::ggplot_build(plot)$layout$panel_params
     list(position = plot$theme$legend.position, corner = plot$theme$legend.justification.inside,
          top = vapply(ranges, function(panel) panel$y.range[[2L]], numeric(1)))
@@ -676,6 +678,80 @@ test_that("the perturbation legend stays inside the precipitation panel and clea
   expect_gt(crowded$top[[1L]], 11.5)
   expect_equal(crowded$top[[2L]], 11.5)
   expect_gt(legend(rep(c(1, 11), 15), n = 6L)$top[[1L]], crowded$top[[1L]])
+})
+
+test_that("GEV return levels recover a known distribution", {
+  truth <- c(location = 60, scale = 15, shape = 0.1)
+  x <- .gev_return_level(truth, 1 / (1 - stats::ppoints(5000)))
+  fit <- .fit_gev(x)
+  expect_equal(fit, truth, tolerance = 0.03)
+  expect_equal(.gev_return_level(fit, 20), .gev_return_level(truth, 20), tolerance = 0.01)
+
+  gumbel <- c(location = 60, scale = 15, shape = 0)
+  expect_equal(.gev_return_level(gumbel, 10), 60 - 15 * log(-log(0.9)))
+  expect_equal(.gev_return_level(.fit_gev(rep(5, 12)), c(2, 20)), c(5, 5))
+})
+
+test_that("return levels describe the average change of a transient scenario", {
+  n_years <- 30L
+  set.seed(1)
+  wettest <- matrix(stats::rgamma(n_years * 4L, 4, 0.1), n_years)
+  hottest <- matrix(stats::rnorm(n_years * 4L, 30, 0.5), n_years)
+  ramp <- seq(0, 2, length.out = n_years)
+  summaries <- lapply(1:4, function(i) {
+    data <- expand.grid(period = seq_len(n_years), series = c("Baseline", "Step", "Ramp"),
+                        variable = c("precip", "temp"))
+    data$value <- c(wettest[, i], wettest[, i] * 1.15, wettest[, i] * (1 + 0.15 * ramp),
+                    hottest[, i], hottest[, i] + 4, hottest[, i] + 4 * ramp)
+    list(maxima = data)
+  })
+  levels <- .perturbation_return_levels(summaries)
+  of <- function(variable, series) levels[levels$variable == variable & levels$series == series, ]
+
+  expect_equal(range(levels$period), c(2, 30))
+  expect_true(all(levels$lower <= levels$value & levels$value <= levels$upper))
+  expect_equal(of("precip", "Step")$value, 1.15 * of("precip", "Baseline")$value)
+  expect_equal(of("temp", "Step")$upper, of("temp", "Baseline")$upper + 4)
+  columns <- c("value", "lower", "upper")
+  expect_equal(of("precip", "Ramp")[columns], of("precip", "Step")[columns], ignore_attr = TRUE)
+  expect_equal(of("temp", "Ramp")[columns], of("temp", "Step")[columns], ignore_attr = TRUE)
+
+  # Incomplete years are dropped, and too few complete years give no fit.
+  summaries[[2L]]$maxima$value[summaries[[2L]]$maxima$period > 9L] <- NA
+  expect_null(.perturbation_return_levels(summaries))
+})
+
+test_that("the return-level figure uses basin-average annual maxima", {
+  n_years <- 12L
+  date <- seq(as.Date("2001-01-01"), as.Date("2012-12-31"), by = "day")
+  date <- date[format(date, "%m-%d") != "02-29"]
+  set.seed(2)
+  cell <- function() data.frame(precip = stats::rexp(length(date), 0.2),
+                                temp = stats::rnorm(length(date), 20),
+                                temp_max = stats::rnorm(length(date), 28))
+  baseline <- lapply(1:3, function(i) list(cell(), cell()))
+  wetter <- lapply(baseline, lapply, transform, precip = precip * 2, temp_max = temp_max + 3)
+  plots <- plot_perturbation_ensemble(baseline, list(Wetter = wetter), date)
+  expect_named(plots, c("perturbation_seasonal_cycle", "perturbation_annual_series",
+                        "perturbation_return_levels"))
+
+  maxima <- function(column) {
+    vapply(baseline, function(member) {
+      basin <- (member[[1L]][[column]] + member[[2L]][[column]]) / 2
+      annual <- as.numeric(tapply(basin, format(date, "%Y"), max))
+      .gev_return_level(.fit_gev(annual), 2)
+    }, numeric(1))
+  }
+  data <- plots$perturbation_return_levels$data
+  first <- data[data$period == 2 & data$series == "Baseline", ]
+  expect_equal(first$value, c(stats::median(maxima("precip")), stats::median(maxima("temp_max"))))
+  expect_s3_class(style_weather_plot(plots$perturbation_return_levels,
+                                     "perturbation_return_levels"), "ggplot")
+
+  # Without temp_max in every cell, the hottest day uses the daily mean.
+  baseline[[1L]][[1L]]$temp_max <- NULL
+  data <- plot_perturbation_ensemble(baseline, list(Wetter = wetter), date)$perturbation_return_levels$data
+  expect_lt(max(data$value[data$variable == "temp" & data$series == "Baseline"]), 26)
 })
 
 test_that("the median realization is an actual central member with typical variability", {

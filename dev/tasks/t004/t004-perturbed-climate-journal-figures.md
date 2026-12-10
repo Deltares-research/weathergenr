@@ -78,6 +78,8 @@ On 2026-12-10 the owner replaced the three-row layout with one row of two panels
 
 On 2026-12-10 the owner also approved the trace styling: a heavy near-black baseline drawn above the scenarios, and an eight-color scenario palette whose pairs stay distinct from each other and from the baseline under simulated color vision deficiency.
 
+On 2026-12-10 the owner approved a third default figure, the return levels of the wettest and hottest day of the year for the basin average. A GEV distribution is fitted to each realization after removing the scenario trend. On the Ntoum ensemble the median 10- and 20-year precipitation levels are 84.6 and 106.3 mm, against 94.8 and 119.9 mm fitted to the 21 observed years, and lie within the 90% bootstrap interval of the observed fit. The cap that resampling puts on daily extremes is tracked in t006.
+
 ## Refs
 
 - `dev/tasks/t004/brief.md` — the implementation brief: experiment design, per-figure

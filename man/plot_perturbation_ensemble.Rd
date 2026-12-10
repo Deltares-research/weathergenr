@@ -14,7 +14,8 @@ plot_perturbation_ensemble(
 }
 \arguments{
 \item{baseline}{List of realizations. Each realization is a list of grid-cell
-data frames with numeric `precip` (mm/day) and `temp` (degC) columns.}
+data frames with numeric `precip` (mm/day) and `temp` (degC) columns. When
+every data frame also has `temp_max`, the return levels use it.}
 
 \item{scenarios}{Named list of perturbed ensembles with the same realization,
 cell and day order as `baseline`. Names appear in the scenario legend.}
@@ -28,19 +29,21 @@ default, the median realization of the baseline. See Details.}
 `ensemble_palette` for the scenarios. See [export_weather_plot()].}
 }
 \value{
-Named list of two ggplots, `perturbation_seasonal_cycle` and
-  `perturbation_annual_series`, for use with [export_weather_plot()]. The plot
-  data hold the line (`value`), the band (`lower`, `upper`) and the index of
-  the drawn `realization`.
+Named list of ggplots, `perturbation_seasonal_cycle`,
+  `perturbation_annual_series` and `perturbation_return_levels`, for use with
+  [export_weather_plot()]. The plot data hold the line (`value`) and the band
+  (`lower`, `upper`). The first two also hold the index of the drawn
+  `realization`.
 }
 \description{
-Draws seasonal-cycle and annual-series comparisons with precipitation and
-temperature in separate panels. Each panel shows the baseline and every
-supplied scenario. Lines follow one realization, and bands span the minimum
-to maximum across all realizations.
+Draws seasonal-cycle, annual-series and return-level comparisons with
+precipitation and temperature in separate panels. Each panel shows the baseline
+and every supplied scenario. Bands span the minimum to maximum across all
+realizations. Lines follow one realization in the first two figures and the
+median across realizations in the return-level figure.
 }
 \details{
-Both figures average daily amounts or temperatures across grid cells. They
+All figures average daily amounts or temperatures across grid cells first. They
 compare series on the same finite daily support across all supplied
 scenarios for each variable. The seasonal cycle averages by calendar month.
 The annual plot uses complete 365-day simulation years starting from the first
@@ -64,6 +67,26 @@ extended when the legend would otherwise cover data.
 
 The bands describe the spread across realizations and widen with ensemble
 size. They do not represent total climate uncertainty.
+
+The return levels describe the wettest and hottest day of the year for the
+basin average, so single grid cells can be more extreme. A generalized extreme
+value (GEV) distribution is fitted by L-moments to the annual maxima of each
+realization. The line is the median and the band the range of these fits.
+Return periods run from 2 years to the number of complete years, at most 50.
+The figure requires at least 10 complete years and is otherwise left out with
+a message.
+
+A GEV fit assumes a steady climate. Under a transient scenario, the linear trend
+in the change of the annual maxima relative to the baseline is therefore
+removed first. The return levels then represent the average change over the
+simulation, as the seasonal cycle does. Daily values come from resampled
+observed days, so long return periods rest on few independent events, however
+many realizations are supplied.
+}
+\references{
+Hosking, J. R. M. (1990). L-moments: Analysis and estimation of distributions
+using linear combinations of order statistics. *Journal of the Royal Statistical
+Society: Series B*, 52(1), 105-124.
 }
 \seealso{
 [apply_climate_perturbations()]

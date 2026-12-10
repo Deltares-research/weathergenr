@@ -637,11 +637,11 @@ apply_climate_perturbations <- function(
 
 #' Perturb a weather ensemble and export its comparison figures
 #'
-#' Applies each named scenario to every baseline realization. The seasonal-cycle
-#' and annual-series comparisons are saved by default under `out_dir/plots/`.
-#' They show precipitation and temperature in separate panels, with the median
-#' realization as a line and the range across all realizations as a band for the
-#' baseline and each scenario.
+#' Applies each named scenario to every baseline realization. The seasonal-cycle,
+#' annual-series and return-level comparisons are saved by default under
+#' `out_dir/plots/`. They show precipitation and temperature in separate panels,
+#' with a line and the range across all realizations as a band for the baseline
+#' and each scenario. See [plot_perturbation_ensemble()] for what the lines show.
 #'
 #' @param baseline List of baseline realizations, such as `sim_data` returned by
 #'   [prepare_evaluation_data()]. Each realization is a list of grid-cell data frames.
@@ -653,12 +653,12 @@ apply_climate_perturbations <- function(
 #' @param out_dir Run output directory. Required when `save_plots = TRUE`.
 #' @param realization Optional index of the realization drawn as a line. By
 #'   default, the median realization, as defined in [plot_perturbation_ensemble()].
-#' @param save_plots Logical. If TRUE (default), write the two comparison PNGs.
+#' @param save_plots Logical. If TRUE (default), write the comparison PNGs.
 #' @param plot_dpi Raster resolution in DPI (default 300).
 #' @param plot_style Optional partial theme and color settings. See
 #'   [export_weather_plot()].
 #'
-#' @return A list with `data` (named perturbed ensembles) and `plots` (the two
+#' @return A list with `data` (named perturbed ensembles) and `plots` (the
 #'   comparison figures).
 #' @seealso [plot_perturbation_ensemble()], [run_weather_generator()]
 #' @export

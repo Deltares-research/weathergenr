@@ -33,7 +33,7 @@ a named list of arguments for [apply_climate_perturbations()], including
 \item{realization}{Optional index of the realization drawn as a line. By
 default, the median realization, as defined in [plot_perturbation_ensemble()].}
 
-\item{save_plots}{Logical. If TRUE (default), write the two comparison PNGs.}
+\item{save_plots}{Logical. If TRUE (default), write the comparison PNGs.}
 
 \item{plot_dpi}{Raster resolution in DPI (default 300).}
 
@@ -41,15 +41,15 @@ default, the median realization, as defined in [plot_perturbation_ensemble()].}
 [export_weather_plot()].}
 }
 \value{
-A list with `data` (named perturbed ensembles) and `plots` (the two
+A list with `data` (named perturbed ensembles) and `plots` (the
   comparison figures).
 }
 \description{
-Applies each named scenario to every baseline realization. The seasonal-cycle
-and annual-series comparisons are saved by default under `out_dir/plots/`.
-They show precipitation and temperature in separate panels, with the median
-realization as a line and the range across all realizations as a band for the
-baseline and each scenario.
+Applies each named scenario to every baseline realization. The seasonal-cycle,
+annual-series and return-level comparisons are saved by default under
+`out_dir/plots/`. They show precipitation and temperature in separate panels,
+with a line and the range across all realizations as a band for the baseline
+and each scenario. See [plot_perturbation_ensemble()] for what the lines show.
 }
 \seealso{
 [plot_perturbation_ensemble()], [run_weather_generator()]

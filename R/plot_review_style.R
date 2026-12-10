@@ -40,7 +40,8 @@ style_weather_plot <- function(plot, id, plot_style = NULL, panel_layout = NULL)
     "warm_annual_wavelet", "daily_mean", "daily_sd", "spell_length",
     "wetdry_days_count", "crossgrid", "intergrid", "precip_cond_cor",
     "annual_pattern_precip", "annual_pattern_temp", "monthly_cycle",
-    "annual_precip", "perturbation_seasonal_cycle", "perturbation_annual_series")
+    "annual_precip", "perturbation_seasonal_cycle", "perturbation_annual_series",
+    "perturbation_return_levels")
   if (!inherits(plot, "ggplot") || !is.character(id) || length(id) != 1L ||
       is.na(id) || (!id %in% ids &&
         !grepl("^annual_pattern_.+$", id))) {
@@ -58,7 +59,7 @@ style_weather_plot <- function(plot, id, plot_style = NULL, panel_layout = NULL)
     stop("panel_layout must contain named arrange_weather_panels arguments.",
          call. = FALSE)
   }
-  if (id %in% c("perturbation_seasonal_cycle", "perturbation_annual_series")) {
+  if (startsWith(id, "perturbation_")) {
     return(.style_perturbation_comparison(plot, plot_style))
   }
   # Clone layers before editing: ggproto objects have reference semantics.

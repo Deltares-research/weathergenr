@@ -309,7 +309,9 @@ rlz_future$plots$perturbation_annual_series
 
 The two figures compare the same realization before and after perturbation. Precipitation uses mean daily amounts so both figures use mm/day. Use `export_weather_plot()` to save either figure.
 
-Use `run_climate_perturbations()` for an ensemble and several named scenarios. It saves the seasonal cycle and annual series to the run's `plots/` directory, with all scenarios compared against the paired baseline. Lines show the median realization, ranked by mean annual baseline precipitation, so they keep the year-to-year variability of a single simulated sequence. Bands show the minimum to maximum across all realizations. Supply `realization` to draw a different member.
+Use `run_climate_perturbations()` for an ensemble and several named scenarios. It saves the seasonal cycle, annual series and return levels to the run's `plots/` directory, with all scenarios compared against the paired baseline. In the first two figures, lines show the median realization, ranked by mean annual baseline precipitation, so they keep the year-to-year variability of a single simulated sequence. Bands show the minimum to maximum across all realizations. Supply `realization` to draw a different member.
+
+The return-level figure shows the wettest and hottest day of the year for the basin average and needs at least 10 complete years. A generalized extreme value distribution is fitted to each realization, and the line is the median of those fits. Simulated days are resampled from observed days, so the longer return periods rest on the few largest observed events. Adding realizations does not add new extremes.
 
 ```{r}
 #| label: ensemble-perturbation-figures

@@ -7,10 +7,11 @@
                                    "#13C097", "#BC98F9", "#4838BF", "#C66295")
 
 # Summarize all scenarios on their common finite grid and day support.
-.summarize_perturbation_series <- function(series, date, month) {
+.summarize_perturbation_series <- function(series, date, month, hottest = "temp") {
   variables <- c("precip", "temp")
+  columns <- union(variables, hottest)
   daily_mean <- function(cells) {
-    do.call(cbind, lapply(variables, function(variable) {
+    do.call(cbind, lapply(columns, function(variable) {
       values <- vapply(cells, `[[`, numeric(length(date)), variable)
       rowMeans(matrix(values, nrow = length(date)))
     }))
@@ -28,11 +29,13 @@
   complete <- tapply(date, serial, function(days) length(days) == 365L && !anyDuplicated(days))
   full_year <- serial %in% as.integer(names(complete)[complete])
 
-  aggregate_pair <- function(period, positions, keep, drop_missing) {
+  aggregate_pair <- function(period, positions, keep, drop_missing, statistic = mean,
+                             source = 1:2) {
     rows <- lapply(names(daily), function(series) {
       do.call(rbind, lapply(seq_along(variables), function(i) {
-        by_period <- tapply(daily[[series]][keep, i], factor(period[keep], levels = positions),
-                           mean, na.rm = drop_missing)
+        by_period <- tapply(daily[[series]][keep, source[[i]]],
+                            factor(period[keep], levels = positions),
+                            statistic, na.rm = drop_missing)
         data.frame(period = positions, variable = variables[i], series = series,
                    value = as.numeric(by_period))
       }))
@@ -46,7 +49,9 @@
 
   list(
     seasonal = aggregate_pair(month, 1:12, rep(TRUE, length(date)), drop_missing = TRUE),
-    annual = aggregate_pair(serial, years, full_year, drop_missing = FALSE)
+    annual = aggregate_pair(serial, years, full_year, drop_missing = FALSE),
+    maxima = aggregate_pair(serial, years, full_year, drop_missing = FALSE, statistic = max,
+                            source = c(1L, match(hottest, columns)))
   )
 }
 
@@ -57,7 +62,7 @@
 
 # Put the legend in the top-left corner of the precipitation panel, or the bottom
 # left when only that corner is free. Extend the precipitation axis if neither is.
-.perturbation_inside_legend <- function(data, height_mm) {
+.perturbation_inside_legend <- function(data, height_mm, log_x = FALSE) {
   entries <- levels(data$series)
   columns <- if (length(entries) > 6L) 2L else 1L
   # Approximate sizes at the fixed 180 mm export width.
@@ -73,10 +78,11 @@
   headroom <- NULL
   if (any(finite)) {
     # Scales expand each side by 5%, so a panel spans 1.1 times the data range.
-    period <- range(data$period)
+    position <- if (log_x) log10(rows$period) else rows$period
+    period <- range(position)
     edge <- period[[1L]] + (1.1 * share[["width"]] - 0.05) * diff(period)
-    beyond <- rows$period[rows$period >= edge]
-    under <- finite & rows$period <= if (length(beyond)) min(beyond) else period[[2L]]
+    beyond <- position[position >= edge]
+    under <- finite & position <= if (length(beyond)) min(beyond) else period[[2L]]
     if (!any(under)) under <- finite
     low <- min(lower[finite])
     high <- max(upper[finite])
@@ -179,13 +185,15 @@
 
 #' Compare baseline and perturbed ensembles
 #'
-#' Draws seasonal-cycle and annual-series comparisons with precipitation and
-#' temperature in separate panels. Each panel shows the baseline and every
-#' supplied scenario. Lines follow one realization, and bands span the minimum
-#' to maximum across all realizations.
+#' Draws seasonal-cycle, annual-series and return-level comparisons with
+#' precipitation and temperature in separate panels. Each panel shows the baseline
+#' and every supplied scenario. Bands span the minimum to maximum across all
+#' realizations. Lines follow one realization in the first two figures and the
+#' median across realizations in the return-level figure.
 #'
 #' @param baseline List of realizations. Each realization is a list of grid-cell
-#'   data frames with numeric `precip` (mm/day) and `temp` (degC) columns.
+#'   data frames with numeric `precip` (mm/day) and `temp` (degC) columns. When
+#'   every data frame also has `temp_max`, the return levels use it.
 #' @param scenarios Named list of perturbed ensembles with the same realization,
 #'   cell and day order as `baseline`. Names appear in the scenario legend.
 #' @param date Common daily Date vector.
@@ -195,7 +203,7 @@
 #'   `ensemble_palette` for the scenarios. See [export_weather_plot()].
 #'
 #' @details
-#' Both figures average daily amounts or temperatures across grid cells. They
+#' All figures average daily amounts or temperatures across grid cells first. They
 #' compare series on the same finite daily support across all supplied
 #' scenarios for each variable. The seasonal cycle averages by calendar month.
 #' The annual plot uses complete 365-day simulation years starting from the first
@@ -220,10 +228,30 @@
 #' The bands describe the spread across realizations and widen with ensemble
 #' size. They do not represent total climate uncertainty.
 #'
-#' @return Named list of two ggplots, `perturbation_seasonal_cycle` and
-#'   `perturbation_annual_series`, for use with [export_weather_plot()]. The plot
-#'   data hold the line (`value`), the band (`lower`, `upper`) and the index of
-#'   the drawn `realization`.
+#' The return levels describe the wettest and hottest day of the year for the
+#' basin average, so single grid cells can be more extreme. A generalized extreme
+#' value (GEV) distribution is fitted by L-moments to the annual maxima of each
+#' realization. The line is the median and the band the range of these fits.
+#' Return periods run from 2 years to the number of complete years, at most 50.
+#' The figure requires at least 10 complete years and is otherwise left out with
+#' a message.
+#'
+#' A GEV fit assumes a steady climate. Under a transient scenario, the linear trend
+#' in the change of the annual maxima relative to the baseline is therefore
+#' removed first. The return levels then represent the average change over the
+#' simulation, as the seasonal cycle does. Daily values come from resampled
+#' observed days, so long return periods rest on few independent events, however
+#' many realizations are supplied.
+#'
+#' @return Named list of ggplots, `perturbation_seasonal_cycle`,
+#'   `perturbation_annual_series` and `perturbation_return_levels`, for use with
+#'   [export_weather_plot()]. The plot data hold the line (`value`) and the band
+#'   (`lower`, `upper`). The first two also hold the index of the drawn
+#'   `realization`.
+#' @references
+#' Hosking, J. R. M. (1990). L-moments: Analysis and estimation of distributions
+#' using linear combinations of order statistics. *Journal of the Royal Statistical
+#' Society: Series B*, 52(1), 105-124.
 #' @seealso [apply_climate_perturbations()]
 #' @export
 plot_perturbation_ensemble <- function(baseline, scenarios, date, realization = NULL,
@@ -248,6 +276,10 @@ plot_perturbation_ensemble <- function(baseline, scenarios, date, realization = 
   }
 
   month <- .date_parts(date)$month
+  has_maximum <- function(cell) is.data.frame(cell) && is.numeric(cell$temp_max)
+  ensembles <- c(list(baseline), scenarios)
+  hottest <- if (all(vapply(unlist(unlist(ensembles, recursive = FALSE), recursive = FALSE),
+                            has_maximum, logical(1)))) "temp_max" else "temp"
   valid_cell <- function(cell) {
     is.data.frame(cell) && nrow(cell) == length(date) &&
       is.numeric(cell$precip) && is.numeric(cell$temp)
@@ -261,16 +293,109 @@ plot_perturbation_ensemble <- function(baseline, scenarios, date, realization = 
         stop("Invalid grid-cell series for realization ", i, " in ", name, ".", call. = FALSE)
       }
     }
-    .summarize_perturbation_series(paired, date, month)
+    .summarize_perturbation_series(paired, date, month, hottest)
   })
   if (is.null(realization)) realization <- .median_realization(summaries)
 
-  list(
+  plots <- list(
     perturbation_seasonal_cycle = .perturbation_ensemble_plot(
-      .perturbation_ensemble_range(summaries, "seasonal", realization), TRUE, plot_style),
+      .perturbation_ensemble_range(summaries, "seasonal", realization), "seasonal", plot_style),
     perturbation_annual_series = .perturbation_ensemble_plot(
-      .perturbation_ensemble_range(summaries, "annual", realization), FALSE, plot_style)
+      .perturbation_ensemble_range(summaries, "annual", realization), "annual", plot_style)
   )
+  levels <- .perturbation_return_levels(summaries)
+  if (is.null(levels)) {
+    message("Return levels need at least 10 complete years and were left out.")
+  } else {
+    labels <- c(precip = "a) Wettest day of the year, basin average (mm)",
+                temp = if (hottest == "temp_max") {
+                  "b) Hottest day of the year, basin-average maximum (\u00B0C)"
+                } else {
+                  "b) Hottest day of the year, basin-average mean (\u00B0C)"
+                })
+    plots$perturbation_return_levels <- .perturbation_ensemble_plot(
+      levels, "return_level", plot_style, labels)
+  }
+  plots
+}
+
+# Fit a GEV distribution from sample L-moments (Hosking, 1990). L-moments stay
+# stable for the short series of a single realization.
+.fit_gev <- function(x) {
+  x <- sort(x)
+  n <- length(x)
+  i <- seq_len(n)
+  b0 <- mean(x)
+  b1 <- sum((i - 1) * x) / (n * (n - 1))
+  b2 <- sum((i - 1) * (i - 2) * x) / (n * (n - 1) * (n - 2))
+  l2 <- 2 * b1 - b0
+  if (l2 <= 1e-8 * max(1, abs(b0))) return(c(location = b0, scale = 0, shape = 0))
+  offset <- 2 / (3 + (6 * b2 - 6 * b1 + b0) / l2) - log(2) / log(3)
+  k <- 7.8590 * offset + 2.9554 * offset^2
+  if (abs(k) < 1e-6) {
+    scale <- l2 / log(2)
+    return(c(location = b0 + digamma(1) * scale, scale = scale, shape = 0))
+  }
+  scale <- l2 * k / ((1 - 2^-k) * gamma(1 + k))
+  c(location = b0 - scale * (1 - gamma(1 + k)) / k, scale = scale, shape = -k)
+}
+
+.gev_return_level <- function(fit, return_period) {
+  y <- -log1p(-1 / return_period)
+  growth <- if (fit[["shape"]] == 0) -log(y) else (y^-fit[["shape"]] - 1) / fit[["shape"]]
+  fit[["location"]] + fit[["scale"]] * growth
+}
+
+# Return levels of annual maxima by realization, as a median and a range.
+.perturbation_return_levels <- function(summaries, min_years = 10L) {
+  index <- summaries[[1L]]$maxima
+  values <- do.call(cbind, lapply(summaries, function(summary) summary$maxima$value))
+  series <- levels(index$series)
+  maxima <- function(variable, name) {
+    values[index$variable == variable & index$series == name, , drop = FALSE]
+  }
+  complete <- lapply(levels(index$variable), function(variable) {
+    Reduce(`&`, lapply(series, function(name) rowSums(!is.finite(maxima(variable, name))) == 0))
+  })
+  years <- vapply(complete, sum, integer(1))
+  if (min(years) < min_years) return(NULL)
+  return_period <- exp(seq(log(2), log(min(years, 50)), length.out = 40L))
+
+  rows <- lapply(seq_along(complete), function(v) {
+    variable <- levels(index$variable)[[v]]
+    time <- which(complete[[v]])
+    baseline <- maxima(variable, series[[1L]])[time, , drop = FALSE]
+    do.call(rbind, lapply(series, function(name) {
+      annual <- .remove_change_trend(maxima(variable, name)[time, , drop = FALSE], baseline,
+                                     time, relative = variable == "precip")
+      fitted <- matrix(apply(annual, 2L, function(x) .gev_return_level(.fit_gev(x), return_period)),
+                       nrow = length(return_period))
+      # A fitted curve can fall below zero only outside the physical range.
+      if (variable == "precip") fitted <- pmax(fitted, 0)
+      data.frame(period = return_period, variable = variable, series = name,
+                 value = apply(fitted, 1L, stats::median), lower = apply(fitted, 1L, min),
+                 upper = apply(fitted, 1L, max))
+    }))
+  })
+  data <- do.call(rbind, rows)
+  data$series <- factor(data$series, levels = series)
+  data$variable <- factor(data$variable, levels = levels(index$variable))
+  data
+}
+
+# Rescale each year from its point on a transient ramp to the average change. The
+# paired change is nearly free of weather noise, unlike a trend in the maxima.
+.remove_change_trend <- function(annual, baseline, time, relative) {
+  change <- if (relative) {
+    rowMeans(annual) / rowMeans(baseline)
+  } else {
+    rowMeans(annual) - rowMeans(baseline)
+  }
+  if (!all(is.finite(change))) return(annual)
+  trend <- stats::fitted(stats::lm(change ~ time))
+  if (!relative) return(annual - trend + mean(trend))
+  if (min(trend) <= 0) return(annual)
+  annual * mean(trend) / trend
 }
 
 # Pick an actual member: a pointwise median would remove interannual variability.
@@ -303,7 +428,7 @@ plot_perturbation_ensemble <- function(baseline, scenarios, date, realization = 
   data
 }
 
-.perturbation_ensemble_plot <- function(data, seasonal, plot_style) {
+.perturbation_ensemble_plot <- function(data, figure, plot_style, labels = NULL) {
   series <- levels(data$series)
   n <- length(series) - 1L
   palette <- plot_style$ensemble_palette
@@ -320,13 +445,18 @@ plot_perturbation_ensemble <- function(baseline, scenarios, date, realization = 
     c(.plot_color(plot_style, "baseline", .perturbation_baseline_color), palette[seq_len(n)]),
     series)
   linetypes <- stats::setNames(c("solid", linetypes), series)
-  labels <- c(precip = "a) Precipitation (mm day\u207B\u00B9)",
-              temp = "b) Temperature (\u00B0C)")
-  x_axis <- if (seasonal) {
-    ggplot2::scale_x_continuous(breaks = 1:12, labels = month.abb, minor_breaks = NULL)
-  } else {
-    .perturbation_annual_axis(unique(data$period))
+  if (is.null(labels)) {
+    labels <- c(precip = "a) Precipitation (mm day\u207B\u00B9)",
+                temp = "b) Temperature (\u00B0C)")
   }
+  x_axis <- switch(figure,
+    seasonal = ggplot2::scale_x_continuous(breaks = 1:12, labels = month.abb,
+                                           minor_breaks = NULL),
+    annual = .perturbation_annual_axis(unique(data$period)),
+    return_level = ggplot2::scale_x_log10(breaks = c(2, 5, 10, 20, 50), minor_breaks = NULL)
+  )
+  x_label <- c(seasonal = "Month", annual = "Serial year",
+               return_level = "Return period (years)")[[figure]]
   # Lines and bands need two finite periods; mark a lone period with a point.
   drawable <- stats::ave(is.finite(data$value), data$variable, data$series, FUN = sum) >= 2L
   # The baseline has its own layers so its line lies above every scenario.
@@ -354,9 +484,9 @@ plot_perturbation_ensemble <- function(baseline, scenarios, date, realization = 
     ggplot2::scale_fill_manual(values = colors, limits = series, guide = "none") +
     ggplot2::scale_linetype_manual(values = linetypes, limits = series, name = NULL) +
     x_axis +
-    ggplot2::labs(x = if (seasonal) "Month" else "Serial year", y = NULL) +
+    ggplot2::labs(x = x_label, y = NULL) +
     .perturbation_time_series_theme() +
-    .perturbation_inside_legend(data, 90)
+    .perturbation_inside_legend(data, 90, log_x = figure == "return_level")
   attr(plot, "weathergenr_geometry") <- list(size = c(180, 90) / 25.4)
   partial <- ggplot2::theme(text = ggplot2::element_text(size = 7))
   if (!is.null(plot_style$theme)) partial <- partial + plot_style$theme
