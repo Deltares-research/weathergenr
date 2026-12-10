@@ -3,7 +3,7 @@ title: Release and publish a version
 type: workflow
 area: release
 created: 2026-08-15
-updated: 2026-08-15
+updated: 2026-12-10
 ---
 
 # Release and publish a version
@@ -12,7 +12,7 @@ updated: 2026-08-15
 > `v1.3.1` was tagged and pushed to `origin` but never appeared on the
 > [releases page](https://github.com/Deltares-research/weathergenr/releases) —
 > the tag was there, the GitHub **Release** was not. `git push` creates tags;
-> it never creates Releases. That last step (7) is the one that gets forgotten,
+> it never creates Releases. That last step (8) is the one that gets forgotten,
 > and it is the reason this sequence is written down.
 
 ## Scope
@@ -52,7 +52,19 @@ two.
    section of `AGENTS.md`. It is opt-in and local; CI skips it, so a green CI
    does not mean it was checked.
 
-5. **Commit and tag.** Tags in this repo are **annotated** (`git cat-file -t`
+5. **Refresh the article results and the site.** The articles reuse results saved
+   in `vignettes/_freeze/`, so a plain site build shows old text and numbers
+   under the new version. Remove the saved results first, then rebuild:
+
+   ```powershell
+   recycle vignettes/_freeze
+   Rscript -e "source('tools/build_site_tools.R'); quick_site(open = FALSE)"
+   ```
+
+   Commit `docs/` and `vignettes/_freeze/` together. GitHub Pages serves the
+   committed `docs/`, and nothing rebuilds it later.
+
+6. **Commit and tag.** Tags in this repo are **annotated** (`git cat-file -t`
    returns `tag`, not `commit`) — keep them that way; `remotes` and the releases
    UI both read the tag message.
 
@@ -61,7 +73,7 @@ two.
    git tag -a v<X.Y.Z> -m "weathergenr <X.Y.Z>"
    ```
 
-6. **Push the branch, then the tag.** Two separate pushes — `git push` alone
+7. **Push the branch, then the tag.** Two separate pushes — `git push` alone
    does not carry tags.
 
    ```powershell
@@ -72,7 +84,7 @@ two.
    At this point the tag is consumable: `remotes::install_github()` resolves
    against tags, not Releases, so downstream can already pin the new version.
 
-7. **Create the GitHub Release.** *The step that was missing for 1.3.1.*
+8. **Create the GitHub Release.** *The step that was missing for 1.3.1.*
    A Release is a GitHub-side artifact created separately from the tag; without
    it the version is invisible on `/releases` and shows only under `/tags`.
 
@@ -104,4 +116,4 @@ two.
   the same boundary.
 - A release is **not** delivered at the commit. With `auto_push: false` the push
   and the Release are owner-run final steps; never report a release complete
-  before step 7.
+  before step 8.
