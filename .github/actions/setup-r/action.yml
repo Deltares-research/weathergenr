@@ -1,0 +1,47 @@
+# R, Quarto and package dependencies for the CI jobs.
+#
+# The organization allows only actions on its approved list, which excludes
+# r-lib/actions: a workflow that names one fails at startup without running.
+# Linux jobs therefore run in a rocker/r-ver container, Windows uses the R on the
+# runner image, and macOS installs R with Homebrew.
+name: Set up R
+description: Install Quarto, system tools, package dependencies and weathergenr itself
+inputs:
+  needs:
+    description: Config/Needs/<name> field in DESCRIPTION to install as well
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Install system tools and Quarto (Linux)
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        apt-get update -qq
+        apt-get install -y -qq git qpdf pandoc
+        /rocker_scripts/install_quarto.sh
+        git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+    - name: Install R (macOS)
+      if: runner.os == 'macOS'
+      shell: bash
+      run: brew install --cask r-app && brew install qpdf pandoc
+
+    - name: Install Quarto (Windows and macOS)
+      if: runner.os != 'Linux'
+      uses: quarto-dev/quarto-actions/setup@v2
+
+    # weathergenr itself must be in a standard library path. The Quarto CLI
+    # renders each vignette in a separate R session that does not see the
+    # temporary library R CMD check sets up.
+    - name: Install dependencies and weathergenr
+      shell: Rscript {0}
+      env:
+        NEEDS: ${{ inputs.needs }}
+      run: |
+        options(repos = c(CRAN = if (.Platform$OS.type == "unix" && Sys.info()[["sysname"]] == "Linux")
+          getOption("repos")[["CRAN"]] else "https://cloud.r-project.org"))
+        install.packages("pak")
+        pak::local_install_deps(dependencies = c("all", paste0("Config/Needs/", Sys.getenv("NEEDS"))))
+        pak::local_install(upgrade = FALSE, dependencies = FALSE)
+        print(R.version.string)
