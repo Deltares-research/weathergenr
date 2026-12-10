@@ -235,10 +235,8 @@ generate_weather(
 
   Optional graphics device passed to
   [`ggsave`](https://ggplot2.tidyverse.org/reference/ggsave.html).
-  `NULL` (the default) lets
-  [`ggsave()`](https://ggplot2.tidyverse.org/reference/ggsave.html)
-  infer it from the file extension. Supplying a faster device, for
-  example
+  `NULL` (the default) lets `ggsave()` infer it from the file extension.
+  Supplying a faster device, for example
   [`ragg::agg_png`](https://ragg.r-lib.org/reference/agg_png.html),
   typically halves the render cost. `ragg` is not a dependency of this
   package; pass the function only if you have it installed.

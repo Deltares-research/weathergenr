@@ -39,7 +39,7 @@ If you need changes in wet/dry spell structure, apply a separate occurrence pert
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -92,7 +92,6 @@ If you need changes in wet/dry spell structure, apply a separate occurrence pert
 <span>  exaggerate_extremes <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  extreme_prob_threshold <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  extreme_k <span class="op">=</span> <span class="fl">1.2</span>,</span>
-<span>  enforce_target_mean <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  month <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  year <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  intensity_threshold <span class="op">=</span> <span class="fl">0</span>,</span>
@@ -118,7 +117,10 @@ If you need changes in wet/dry spell structure, apply a separate occurrence pert
 <dd><p>Numeric matrix with dimensions <code>(n_years x 12)</code>.
 Monthly multiplicative factors applied to the <strong>baseline wet-day mean</strong>
 for each month. Entry <code>mean_factor[y, m]</code> is used for simulation year index
-<code>y</code> and calendar month <code>m</code>.</p></dd>
+<code>y</code> and calendar month <code>m</code> during quantile mapping. After mapping,
+one multiplier per fitted calendar month matches the pooled wet-day mean
+to the input wet-day mean times the arithmetic mean of the monthly factors
+across years. Wet days for this correction are identified in the input.</p></dd>
 
 
 <dt id="arg-var-factor">var_factor<a class="anchor" aria-label="anchor" href="#arg-var-factor"></a></dt>
@@ -133,14 +135,15 @@ for each month. Entry <code>var_factor[y, m]</code> is used for simulation year 
 used to build target distributions is:
 $$var\_factor\_use = var\_factor \times mean\_factor^2$$
 This tends to keep the coefficient of variation (CV) more stable when mean changes
-are applied. Default is <code>FALSE</code>.</p></dd>
+are applied. Default is <code>TRUE</code>.</p></dd>
 
 
 <dt id="arg-exaggerate-extremes">exaggerate_extremes<a class="anchor" aria-label="anchor" href="#arg-exaggerate-extremes"></a></dt>
 <dd><p>Logical scalar. If <code>TRUE</code>, applies a tail-exponent
 transform in probability space above <code>extreme_prob_threshold</code> before mapping
-into the target distribution. This amplifies relative changes in the upper tail while
-keeping the Gamma-to-Gamma mapping structure. Default is <code>FALSE</code>.</p></dd>
+into the target distribution. The transform joins continuously at the threshold
+and preserves rank within each month and year. The subsequent pooled mean
+correction can also change amounts below the threshold. Default is <code>FALSE</code>.</p></dd>
 
 
 <dt id="arg-extreme-prob-threshold">extreme_prob_threshold<a class="anchor" aria-label="anchor" href="#arg-extreme-prob-threshold"></a></dt>
@@ -153,15 +156,8 @@ Used only when <code>exaggerate_extremes = TRUE</code>. Default is <code>0.95</c
 <dt id="arg-extreme-k">extreme_k<a class="anchor" aria-label="anchor" href="#arg-extreme-k"></a></dt>
 <dd><p>Numeric scalar <code>&gt; 0</code>. Tail exponent controlling tail amplification
 when <code>exaggerate_extremes = TRUE</code>. Values <code>&gt; 1</code> amplify extremes; values in
-<code>(0, 1)</code> dampen them. Default is <code>1.2</code>.</p></dd>
-
-
-<dt id="arg-enforce-target-mean">enforce_target_mean<a class="anchor" aria-label="anchor" href="#arg-enforce-target-mean"></a></dt>
-<dd><p>Logical scalar. If <code>TRUE</code>, rescales mapped wet-day values
-within each <code>(year index, month)</code> group so that the wet-day mean matches the
-intended target mean <code>baseline_mean(month) * mean_factor[y, m]</code>.
-This is most relevant when <code>exaggerate_extremes = TRUE</code> because tail amplification
-can shift the mean away from the intended target. Default is <code>TRUE</code>.</p></dd>
+<code>(0, 1)</code> dampen them. A value of <code>1</code> leaves probabilities unchanged.
+Default is <code>1.2</code>.</p></dd>
 
 
 <dt id="arg-month">month<a class="anchor" aria-label="anchor" href="#arg-month"></a></dt>
@@ -249,7 +245,7 @@ amounts when changing wet-day frequency.</p>
 
 
     <footer><div class="pkgdown-footer-left">
-
+  <p>This documentation describes weathergenr version 2.2.0. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

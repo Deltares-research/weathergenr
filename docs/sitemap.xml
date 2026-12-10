@@ -87,6 +87,7 @@
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-safe_cor.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-select_n_levels.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-simulate_arma_matrix.html</loc></url>
+<url><loc>https://deltares-research.github.io/weathergenr/reference/dot-standardize_eval_periods.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-summarize_grouped_stats.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-summarize_observed_data.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-summarize_realization_fit.html</loc></url>
@@ -132,6 +133,7 @@
 <url><loc>https://deltares-research.github.io/weathergenr/reference/normalize_calendar.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/normalize_probs.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/plot_filter_diagnostics.html</loc></url>
+<url><loc>https://deltares-research.github.io/weathergenr/reference/plot_perturbation_ensemble.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/plot_wavelet_global_spectrum.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/plot_wavelet_power.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/prepare_evaluation_data.html</loc></url>
@@ -140,6 +142,7 @@
 <url><loc>https://deltares-research.github.io/weathergenr/reference/read_netcdf.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/relax_bounds_one_filter.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/resample_weather_dates.html</loc></url>
+<url><loc>https://deltares-research.github.io/weathergenr/reference/run_climate_perturbations.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/run_weather_generator.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/simulate_warm.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/style_weather_plot.html</loc></url>

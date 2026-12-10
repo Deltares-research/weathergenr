@@ -65,18 +65,20 @@ Plotting entry points accept `plot_style = NULL` or a named list with:
 - colors:
 
   A named character vector, with any of `observed`, `simulated`,
-  `reference`. Observed covers measured series; simulated covers
-  ensemble summaries, monochrome members and ribbons; reference covers
-  identity/zero guides, significance thresholds, contours and
-  cone-of-influence lines. Omitted roles retain each plot's original
-  colors, which can differ between figures. Invisible layout points do
-  not carry semantic colors.
+  `reference`, `baseline`, or `perturbed`. Observed covers measured
+  series; simulated covers ensemble summaries, monochrome members and
+  ribbons; reference covers identity/zero guides, significance
+  thresholds, contours and cone-of-influence lines. Baseline and
+  perturbed apply to the paired climate perturbation plots. Omitted
+  roles retain each plot's original colors, which can differ between
+  figures. Invisible layout points do not carry semantic colors.
 
 - ensemble_palette:
 
   Color vector interpolated across realization IDs in the evaluation
-  monthly-cycle plot. Other ensemble plots use the simulated color.
-  Omitted: retain the existing hue scale.
+  monthly-cycle plot, or used for the scenarios in
+  \[plot_perturbation_ensemble()\]. Omitted roles use each plot's
+  default colors.
 
 - power_palette:
 

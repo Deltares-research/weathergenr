@@ -5,7 +5,9 @@ precipitation series. Reports moment changes, quantiles, tail metrics,
 dry/wet-day frequencies, spell lengths, and optional temporal/monthly
 patterns. When \`mean_factor\`/\`var_factor\` are provided together with
 \`month\` and \`year\`, moment and monthly diagnostics are compared
-against the intended perturbations (scenario-aware null hypothesis).
+against the intended perturbations. The overall mean target combines the
+pooled calendar-month mean factors, weighted by reference precipitation
+amounts on the days compared.
 
 ## Usage
 

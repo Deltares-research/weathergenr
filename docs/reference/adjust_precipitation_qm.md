@@ -36,7 +36,6 @@ adjust_precipitation_qm(
   exaggerate_extremes = FALSE,
   extreme_prob_threshold = 0.95,
   extreme_k = 1.2,
-  enforce_target_mean = TRUE,
   month = NULL,
   year = NULL,
   intensity_threshold = 0,
@@ -61,7 +60,11 @@ adjust_precipitation_qm(
   Numeric matrix with dimensions `(n_years x 12)`. Monthly
   multiplicative factors applied to the **baseline wet-day mean** for
   each month. Entry `mean_factor[y, m]` is used for simulation year
-  index `y` and calendar month `m`.
+  index `y` and calendar month `m` during quantile mapping. After
+  mapping, one multiplier per fitted calendar month matches the pooled
+  wet-day mean to the input wet-day mean times the arithmetic mean of
+  the monthly factors across years. Wet days for this correction are
+  identified in the input.
 
 - var_factor:
 
@@ -76,15 +79,16 @@ adjust_precipitation_qm(
   target distributions is: \$\$var\\factor\\use = var\\factor \times
   mean\\factor^2\$\$ This tends to keep the coefficient of
   variation (CV) more stable when mean changes are applied. Default is
-  `FALSE`.
+  `TRUE`.
 
 - exaggerate_extremes:
 
   Logical scalar. If `TRUE`, applies a tail-exponent transform in
   probability space above `extreme_prob_threshold` before mapping into
-  the target distribution. This amplifies relative changes in the upper
-  tail while keeping the Gamma-to-Gamma mapping structure. Default is
-  `FALSE`.
+  the target distribution. The transform joins continuously at the
+  threshold and preserves rank within each month and year. The
+  subsequent pooled mean correction can also change amounts below the
+  threshold. Default is `FALSE`.
 
 - extreme_prob_threshold:
 
@@ -97,16 +101,8 @@ adjust_precipitation_qm(
 
   Numeric scalar `> 0`. Tail exponent controlling tail amplification
   when `exaggerate_extremes = TRUE`. Values `> 1` amplify extremes;
-  values in `(0, 1)` dampen them. Default is `1.2`.
-
-- enforce_target_mean:
-
-  Logical scalar. If `TRUE`, rescales mapped wet-day values within each
-  `(year index, month)` group so that the wet-day mean matches the
-  intended target mean `baseline_mean(month) * mean_factor[y, m]`. This
-  is most relevant when `exaggerate_extremes = TRUE` because tail
-  amplification can shift the mean away from the intended target.
-  Default is `TRUE`.
+  values in `(0, 1)` dampen them. A value of `1` leaves probabilities
+  unchanged. Default is `1.2`.
 
 - month:
 

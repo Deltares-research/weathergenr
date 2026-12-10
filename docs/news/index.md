@@ -1,5 +1,42 @@
 # Changelog
 
+## weathergenr 2.2.0
+
+- [`run_climate_perturbations()`](https://deltares-research.github.io/weathergenr/reference/run_climate_perturbations.md)
+  perturbs an ensemble under named scenarios and saves seasonal and
+  annual comparison figures by default. For the baseline and each
+  scenario, a line shows the median realization and a band shows the
+  minimum to maximum across all realizations. The baseline is a heavy
+  dark line above the scenarios, and scenario colors stay distinct for
+  up to eight scenarios. With at least 10 complete years, a third figure
+  shows return levels of the wettest and hottest day of the year for the
+  basin average, from GEV distributions fitted to each realization.
+- `apply_climate_perturbations(return_plots = TRUE)` adds paired
+  seasonal-cycle and annual-series comparisons for precipitation and
+  temperature, styled for CST review and export.
+- Precipitation perturbations now correct wet-day means once per
+  calendar month and grid cell over the full simulation period,
+  retaining differences between wetter and drier years. The
+  `enforce_target_mean` argument has been removed from
+  [`apply_climate_perturbations()`](https://deltares-research.github.io/weathergenr/reference/apply_climate_perturbations.md)
+  and
+  [`adjust_precipitation_qm()`](https://deltares-research.github.io/weathergenr/reference/adjust_precipitation_qm.md).
+- With `scale_var_with_mean = TRUE`,
+  [`apply_climate_perturbations()`](https://deltares-research.github.io/weathergenr/reference/apply_climate_perturbations.md)
+  now uses the supplied variance factor as a multiplier on the squared
+  mean factor for each year. This keeps the fitted Gamma shape fixed
+  throughout a pure mean ramp.
+- Precipitation tail amplification and damping now join continuously at
+  `extreme_prob_threshold` and preserve wet-day ranks within each
+  calendar month and simulation year.
+- [`evaluate_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/evaluate_weather_generator.md)
+  uses the full contiguous conditioning period for observed diagnostics
+  and the complete simulated period, even when their lengths differ. The
+  annual precipitation plot shows both periods on the serial-year axis.
+- Explicit seeds now use Mersenne-Twister for the uniform RNG throughout
+  the package. Seeded results can change for callers who previously used
+  another uniform RNG kind.
+
 ## weathergenr 2.1.0
 
 - [`style_weather_plot()`](https://deltares-research.github.io/weathergenr/reference/style_weather_plot.md)
@@ -709,9 +746,8 @@
   was built from `annual_knn_n` order-dependent draws with replacement,
   so it never hit, while retaining every subset for the lifetime of the
   call in each parallel worker.
-- [`.align_obs_sim_periods()`](https://deltares-research.github.io/weathergenr/reference/dot-align_obs_sim_periods.md)
-  derives the year-filter row index once per side rather than once per
-  grid per realization.
+- `.align_obs_sim_periods()` derives the year-filter row index once per
+  side rather than once per grid per realization.
 - `generate_weather(parallel = TRUE)` no longer starts more workers than
   there are realizations. Realizations are the only unit of parallelism
   in the daily resampling — it carries state across days and years, so

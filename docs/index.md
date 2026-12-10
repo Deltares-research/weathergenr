@@ -62,9 +62,12 @@ A typical workflow is:
     matter for your application, including seasonality, spell lengths
     and spatial relationships.
 4.  **Build climate change scenarios.** Use
+    [`run_climate_perturbations()`](https://deltares-research.github.io/weathergenr/reference/run_climate_perturbations.md)
+    to perturb an ensemble and save the seasonal, annual and
+    return-level comparison figures. Use
     [`apply_climate_perturbations()`](https://deltares-research.github.io/weathergenr/reference/apply_climate_perturbations.md)
-    to change the generated climate, then run your impact model to
-    assess system performance.
+    for a single realization, then run your impact model on the
+    resulting weather.
 
 The quality of the historical data and the generator’s fit to your
 catchment matter. Review the diagnostics before using an ensemble for

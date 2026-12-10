@@ -62,9 +62,12 @@ A typical workflow is:
     matter for your application, including seasonality, spell lengths
     and spatial relationships.
 4.  **Build climate change scenarios.** Use
+    [`run_climate_perturbations()`](https://deltares-research.github.io/weathergenr/reference/run_climate_perturbations.md)
+    to perturb an ensemble and save the seasonal, annual and
+    return-level comparison figures. Use
     [`apply_climate_perturbations()`](https://deltares-research.github.io/weathergenr/reference/apply_climate_perturbations.md)
-    to change the generated climate, then run your impact model to
-    assess system performance.
+    for a single realization, then run your impact model on the
+    resulting weather.
 
 The quality of the historical data and the generator’s fit to your
 catchment matter. Review the diagnostics before using an ensemble for
@@ -148,6 +151,8 @@ License](https://deltares-research.github.io/weathergenr/LICENSE.md).
   : MODWT multiresolution analysis (MRA)
 - [`normalize_calendar()`](https://deltares-research.github.io/weathergenr/reference/normalize_calendar.md)
   : Normalize Calendar to 365 Days
+- [`plot_perturbation_ensemble()`](https://deltares-research.github.io/weathergenr/reference/plot_perturbation_ensemble.md)
+  : Compare baseline and perturbed ensembles
 - [`plot_wavelet_global_spectrum()`](https://deltares-research.github.io/weathergenr/reference/plot_wavelet_global_spectrum.md)
   : Plot Global Wavelet Spectrum
 - [`plot_wavelet_power()`](https://deltares-research.github.io/weathergenr/reference/plot_wavelet_power.md)
@@ -162,6 +167,8 @@ License](https://deltares-research.github.io/weathergenr/LICENSE.md).
   : Read NetCDF variables into tidy data frames
 - [`resample_weather_dates()`](https://deltares-research.github.io/weathergenr/reference/resample_weather_dates.md)
   : Resample Daily Weather Dates Using Annual KNN and Markov Chain Logic
+- [`run_climate_perturbations()`](https://deltares-research.github.io/weathergenr/reference/run_climate_perturbations.md)
+  : Perturb a weather ensemble and export its comparison figures
 - [`run_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/run_weather_generator.md)
   : Run weathergenr end-to-end (generate and evaluate)
 - [`simulate_warm()`](https://deltares-research.github.io/weathergenr/reference/simulate_warm.md)

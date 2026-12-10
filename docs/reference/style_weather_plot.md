@@ -31,7 +31,8 @@ style_weather_plot(plot, id, plot_style = NULL, panel_layout = NULL)
   Optional named arguments for
   [`arrange_weather_panels`](https://deltares-research.github.io/weathergenr/reference/arrange_weather_panels.md),
   excluding `plots`. NULL uses its defaults for faceted diagnostics.
-  Local wavelet and WARM summary layouts are preserved.
+  Local wavelet, WARM summary and paired perturbation layouts are
+  preserved.
 
 ## Value
 

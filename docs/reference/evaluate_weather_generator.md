@@ -65,7 +65,7 @@ evaluate_weather_generator(
   Integer in 1:12. First month of the simulation year. Use 1 for
   calendar-year simulations (default), or another month for water-year
   simulations (e.g., 10 for October). Used to correctly identify
-  complete years and align observation/simulation periods.
+  complete observed and simulated years.
 
 - wet_q:
 
@@ -114,8 +114,9 @@ evaluate_weather_generator(
 
 - seed:
 
-  Optional integer. Random seed for reproducible grid subsampling and
-  year window selection. If NULL, results will vary between runs.
+  Optional integer. Random seed for reproducible grid subsampling. If
+  NULL and grids are subsampled, the selected grids can vary between
+  runs.
 
 - plot_dpi:
 
@@ -158,18 +159,21 @@ A named list of \`ggplot2\` plot objects with class
 
 ## Details
 
-The function standardizes simulated and observed series to full-year
-windows (after leap-day removal), optionally subsamples grid cells to
-manage memory, and returns diagnostic plots alongside a summarized fit
-table. Missing values are ignored in summary statistics (\`na.rm =
-TRUE\`), and correlations use pairwise complete observations. If
-\`parallel = TRUE\`, per-realization summaries run on a cluster via
-\`parallel::makeCluster()\`; \`n_cores\` defaults to available physical
-cores and is capped at \`n_realizations\`. For small/medium workloads,
-cluster startup overhead can outweigh gains; parallelization is most
-beneficial with many realizations and/or large grid counts. Use \`seed\`
-for reproducible subsampling and window selection; the original RNG
-state is restored on exit.
+After leap-day removal, the function uses the longest contiguous block
+of complete years in each series. This retains the full conditioning
+period for observations and allows the observed and simulated periods to
+differ in length. The annual precipitation plot shows both periods from
+their respective first years on a serial-year axis. The function
+optionally subsamples grid cells to manage memory and returns diagnostic
+plots alongside a fit table. Missing values are ignored in summary
+statistics (\`na.rm = TRUE\`), and correlations use pairwise complete
+observations. If \`parallel = TRUE\`, per-realization summaries run on a
+cluster via \`parallel::makeCluster()\`; \`n_cores\` defaults to
+available physical cores and is capped at \`n_realizations\`. For
+small/medium workloads, cluster startup overhead can outweigh gains;
+parallelization is most beneficial with many realizations and/or large
+grid counts. Use \`seed\` for reproducible grid subsampling; the
+original RNG state is restored on exit.
 
 ## Examples
 
@@ -196,5 +200,55 @@ out <- evaluate_weather_generator(
   save_plots = FALSE,
   show_title = FALSE
 )
+#> 16:02:31 - eval - Evaluation Started: Variables = precip,temp
+#> 16:02:31 - eval - Parameters: wet.q = 0.2 | extreme.q = 0.8
+#> 16:02:31 - eval - Standardizing observed and simulated periods to full years
+#> 16:02:31 - eval - Standardized period | Obs = 2001-2001 | Sim = 2001-2001
+#> 16:02:31 - eval - Processing observed data
+#> 16:02:31 - eval - Processing simulated data (1 realizations)
+#> 16:02:31 - eval - Generating diagnostic plots
+#> Warning: There were 2 warnings in `dplyr::summarise()`.
+#> The first warning was:
+#> ℹ In argument: `.min = min(c(.data[["Observed"]], .data[["Simulated"]]), na.rm
+#>   = TRUE)`.
+#> Caused by warning in `min()`:
+#> ! no non-missing arguments to min; returning Inf
+#> ℹ Run `dplyr::last_dplyr_warnings()` to see the 1 remaining warning.
+#> 16:02:32 - eval - Computing fit metrics for all realizations
+#> Warning: There were 2 warnings in `dplyr::mutate()`.
+#> The first warning was:
+#> ℹ In argument: `dplyr::across(...)`.
+#> Caused by warning in `min()`:
+#> ! no non-missing arguments to min; returning Inf
+#> ℹ Run `dplyr::last_dplyr_warnings()` to see the 1 remaining warning.
+#> 16:02:32 - eval - Displaying fit assessment summary
+#> 
+#> =============================================================================================== 
+#>  FIT ASSESSMENT SUMMARY - ALL REALIZATIONS
+#> =============================================================================================== 
+#> 
+#>  Metrics shown (Mean Absolute Error, lower is better):
+#>   MAE measures average magnitude of errors between simulated and observed
+#> 
+#>   - Mean.precip   : MAE of monthly means
+#>   - SD.precip     : MAE of monthly standard deviations
+#>   - Days.Wet   : MAE of wet/dry day counts
+#>   - Spell.Wet  : MAE of wet/dry spell lengths (days)
+#>   - Cor.Cross   : MAE of cross-grid correlations
+#>   - Cor.Inter   : MAE of inter-variable correlations
+#>   - Score       : Normalized overall score across all metrics
+#> 
+#>    Rlz   Rank   Mean.precip   SD.precip   Days.Wet   Spell.Wet   Cor.Cross   Cor.Inter    Score 
+#> ----------------------------------------------------------------------------------------------- 
+#>      1      1        0.6260      0.5144     2.8333      2.5618          NA      0.0479   0.0000 
+#> =============================================================================================== 
+#> 
+#>  Summary:
+#>   - Best realization  : 1 (score = 0.0000)
+#>   - Worst realization : 1 (score = 0.0000)
+#>   - Median score      : 0.0000
+#> 
+#> 16:02:32 - eval - Completed in 1.5 seconds
 class(out)
+#> [1] "weather_assessment" "list"              
 ```

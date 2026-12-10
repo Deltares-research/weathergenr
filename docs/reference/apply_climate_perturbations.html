@@ -33,7 +33,7 @@ preserving realistic daily structure."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -98,13 +98,14 @@ preserving realistic daily structure.</p>
 <span>  exaggerate_extremes <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  extreme_prob_threshold <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  extreme_k <span class="op">=</span> <span class="fl">1.2</span>,</span>
-<span>  enforce_target_mean <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  precip_cap_mm_day <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  precip_floor_mm_day <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  precip_cap_quantile <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  diagnostic <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  diagnostic <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  return_plots <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  plot_style <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -130,12 +131,18 @@ Used to derive month and simulation-year indices.</p></dd>
 
 <dt id="arg-precip-mean-factor">precip_mean_factor<a class="anchor" aria-label="anchor" href="#arg-precip-mean-factor"></a></dt>
 <dd><p>Numeric vector of length 12 or numeric matrix `(n_years x 12)`. Monthly
-multiplicative factors applied to wet-day precipitation mean during intensity perturbation.</p></dd>
+multiplicative factors applied to wet-day precipitation mean during intensity perturbation.
+Wet-day means from intensity mapping are matched for each calendar month and grid cell over
+the full simulation period. For year-varying factors, the period target uses their arithmetic
+mean for that month after the lower bound of 0.01 is applied. Subsequent occurrence changes or
+precipitation bounds can change the mean.</p></dd>
 
 
 <dt id="arg-precip-var-factor">precip_var_factor<a class="anchor" aria-label="anchor" href="#arg-precip-var-factor"></a></dt>
 <dd><p>Numeric vector of length 12 or numeric matrix `(n_years x 12)`. Monthly
-multiplicative factors applied to wet-day precipitation variance.</p></dd>
+variance factors for the fitted wet-day Gamma distribution. With
+`scale_var_with_mean = TRUE`, they multiply the squared mean factors and
+default to 1. The realized variance can differ after the pooled mean correction.</p></dd>
 
 
 <dt id="arg-precip-occurrence-factor">precip_occurrence_factor<a class="anchor" aria-label="anchor" href="#arg-precip-occurrence-factor"></a></dt>
@@ -179,10 +186,10 @@ across simulation years, preserving the same mean change. Also governs
 
 
 <dt id="arg-precip-transient">precip_transient<a class="anchor" aria-label="anchor" href="#arg-precip-transient"></a></dt>
-<dd><p>Logical. If TRUE, precipitation mean and variance factors ramp linearly across
-simulation years using the same transient logic: from 1 to `2f - 1`, so the
-ramp averages to `f` over the period. See the note below on what may be
-supplied alongside it.</p></dd>
+<dd><p>Logical. If TRUE, each supplied precipitation mean and variance
+factor ramps from 1 to `2f - 1`, averaging to `f` before lower-bound clipping.
+When `scale_var_with_mean = TRUE`, the effective variance factor is computed
+from the two factors for each year after constructing the ramps.</p></dd>
 
 
 <dt id="arg-precip-occurrence-transient">precip_occurrence_transient<a class="anchor" aria-label="anchor" href="#arg-precip-occurrence-transient"></a></dt>
@@ -225,11 +232,6 @@ region for amplification in [adjust_precipitation_qm()].</p></dd>
 [adjust_precipitation_qm()]. Values &gt; 1 amplify extremes; values in (0, 1) dampen.</p></dd>
 
 
-<dt id="arg-enforce-target-mean">enforce_target_mean<a class="anchor" aria-label="anchor" href="#arg-enforce-target-mean"></a></dt>
-<dd><p>Logical. If TRUE, rescale mapped wet-day values within each (year index, month)
-group so the wet-day mean matches the intended target mean after tail amplification.</p></dd>
-
-
 <dt id="arg-precip-cap-mm-day">precip_cap_mm_day<a class="anchor" aria-label="anchor" href="#arg-precip-cap-mm-day"></a></dt>
 <dd><p>Optional numeric scalar. Absolute upper cap (mm/day) applied to precipitation after
 all perturbations.</p></dd>
@@ -258,14 +260,29 @@ and any stochastic components.</p></dd>
 <dd><p>Logical. If TRUE (default), return precipitation quantile-mapping diagnostics from
 [adjust_precipitation_qm()] alongside the perturbed data.</p></dd>
 
+
+<dt id="arg-return-plots">return_plots<a class="anchor" aria-label="anchor" href="#arg-return-plots"></a></dt>
+<dd><p>Logical. If TRUE, return two ggplot comparisons for the
+supplied realization. `perturbation_seasonal_cycle` shows calendar-month
+means and `perturbation_annual_series` shows means for complete simulation
+365-day years, numbered from the first input month. Both show mean daily
+precipitation (mm/day) and mean temperature (degC), averaged across grid
+cells on paired days. Years with incomplete dates or paired values appear as gaps.</p></dd>
+
+
+<dt id="arg-plot-style">plot_style<a class="anchor" aria-label="anchor" href="#arg-plot-style"></a></dt>
+<dd><p>Optional partial theme and colors for the baseline and
+perturbed series. See the Plot styles section of [export_weather_plot()].</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>If `diagnostic = TRUE` (default), a list with:
+    <p>If `diagnostic = TRUE` (default) or `return_plots = TRUE`, a list with:
 * `data`: list of data.frames (one per grid cell)
-* `diagnostic`: list of per-grid diagnostic objects returned by [adjust_precipitation_qm()], with the large
-  `adjusted` vector removed</p>
-<p>If `diagnostic = FALSE`, only the list of data.frames is returned.</p>
+* `diagnostic`, when requested: per-grid results returned by [adjust_precipitation_qm()], with the large
+  `adjusted` vector removed
+* `plots`, when requested: named list of the seasonal and annual comparisons</p>
+<p>Otherwise, the list of per-grid data.frames is returned directly.</p>
     </div>
     <div class="section level2">
     <h2 id="year-indexing-convention-critical-">Year indexing convention (critical)<a class="anchor" aria-label="anchor" href="#year-indexing-convention-critical-"></a></h2>
@@ -287,10 +304,9 @@ a matrix sidesteps the question entirely, since it applies to every year.</p>
     <h2 id="transient-factors-and-year-varying-matrices">Transient factors and year-varying matrices<a class="anchor" aria-label="anchor" href="#transient-factors-and-year-varying-matrices"></a></h2>
 
 
-<p>A transient factor is specified by its **end state**, not by a per-year path.
-`transient = TRUE` ramps linearly from 1 to `2f - 1`, so the ramp averages to
-`f` over the period, and only the first row of the factor is read – in
-transient mode one number per month is the entire specification.</p>
+<p>A transient factor `f` specifies the average of a linear ramp from 1 to
+`2f - 1` before lower-bound clipping. The ramp uses one number per month
+from the first row of the factor matrix.</p>
 <p>Supplying a year-varying `n_years x 12` matrix *and* setting the matching
 transient flag is therefore a contradiction, and it is now an error. Rows
 `2:n_years` would otherwise be discarded silently, which is how a matrix
@@ -309,7 +325,7 @@ rows are all identical is equivalent to a vector and remains accepted.</p>
 
 
     <footer><div class="pkgdown-footer-left">
-
+  <p>This documentation describes weathergenr version 2.2.0. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

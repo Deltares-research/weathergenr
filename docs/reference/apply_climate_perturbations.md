@@ -41,13 +41,14 @@ apply_climate_perturbations(
   exaggerate_extremes = FALSE,
   extreme_prob_threshold = 0.95,
   extreme_k = 1.2,
-  enforce_target_mean = TRUE,
   precip_cap_mm_day = NULL,
   precip_floor_mm_day = NULL,
   precip_cap_quantile = NULL,
   seed = NULL,
   verbose = FALSE,
-  diagnostic = TRUE
+  diagnostic = TRUE,
+  return_plots = FALSE,
+  plot_style = NULL
 )
 ```
 
@@ -73,13 +74,20 @@ apply_climate_perturbations(
 
   Numeric vector of length 12 or numeric matrix \`(n_years x 12)\`.
   Monthly multiplicative factors applied to wet-day precipitation mean
-  during intensity perturbation.
+  during intensity perturbation. Wet-day means from intensity mapping
+  are matched for each calendar month and grid cell over the full
+  simulation period. For year-varying factors, the period target uses
+  their arithmetic mean for that month after the lower bound of 0.01 is
+  applied. Subsequent occurrence changes or precipitation bounds can
+  change the mean.
 
 - precip_var_factor:
 
   Numeric vector of length 12 or numeric matrix \`(n_years x 12)\`.
-  Monthly multiplicative factors applied to wet-day precipitation
-  variance.
+  Monthly variance factors for the fitted wet-day Gamma distribution.
+  With \`scale_var_with_mean = TRUE\`, they multiply the squared mean
+  factors and default to 1. The realized variance can differ after the
+  pooled mean correction.
 
 - precip_occurrence_factor:
 
@@ -130,10 +138,11 @@ apply_climate_perturbations(
 
 - precip_transient:
 
-  Logical. If TRUE, precipitation mean and variance factors ramp
-  linearly across simulation years using the same transient logic: from
-  1 to \`2f - 1\`, so the ramp averages to \`f\` over the period. See
-  the note below on what may be supplied alongside it.
+  Logical. If TRUE, each supplied precipitation mean and variance factor
+  ramps from 1 to \`2f - 1\`, averaging to \`f\` before lower-bound
+  clipping. When \`scale_var_with_mean = TRUE\`, the effective variance
+  factor is computed from the two factors for each year after
+  constructing the ramps.
 
 - precip_occurrence_transient:
 
@@ -177,12 +186,6 @@ apply_climate_perturbations(
   in \[adjust_precipitation_qm()\]. Values \> 1 amplify extremes; values
   in (0, 1) dampen.
 
-- enforce_target_mean:
-
-  Logical. If TRUE, rescale mapped wet-day values within each (year
-  index, month) group so the wet-day mean matches the intended target
-  mean after tail amplification.
-
 - precip_cap_mm_day:
 
   Optional numeric scalar. Absolute upper cap (mm/day) applied to
@@ -214,14 +217,31 @@ apply_climate_perturbations(
   diagnostics from \[adjust_precipitation_qm()\] alongside the perturbed
   data.
 
+- return_plots:
+
+  Logical. If TRUE, return two ggplot comparisons for the supplied
+  realization. \`perturbation_seasonal_cycle\` shows calendar-month
+  means and \`perturbation_annual_series\` shows means for complete
+  simulation 365-day years, numbered from the first input month. Both
+  show mean daily precipitation (mm/day) and mean temperature (degC),
+  averaged across grid cells on paired days. Years with incomplete dates
+  or paired values appear as gaps.
+
+- plot_style:
+
+  Optional partial theme and colors for the baseline and perturbed
+  series. See the Plot styles section of \[export_weather_plot()\].
+
 ## Value
 
-If \`diagnostic = TRUE\` (default), a list with: \* \`data\`: list of
-data.frames (one per grid cell) \* \`diagnostic\`: list of per-grid
-diagnostic objects returned by \[adjust_precipitation_qm()\], with the
-large \`adjusted\` vector removed
+If \`diagnostic = TRUE\` (default) or \`return_plots = TRUE\`, a list
+with: \* \`data\`: list of data.frames (one per grid cell) \*
+\`diagnostic\`, when requested: per-grid results returned by
+\[adjust_precipitation_qm()\], with the large \`adjusted\` vector
+removed \* \`plots\`, when requested: named list of the seasonal and
+annual comparisons
 
-If \`diagnostic = FALSE\`, only the list of data.frames is returned.
+Otherwise, the list of per-grid data.frames is returned directly.
 
 ## Year indexing convention (critical)
 
@@ -242,11 +262,9 @@ applies to every year.
 
 ## Transient factors and year-varying matrices
 
-A transient factor is specified by its \*\*end state\*\*, not by a
-per-year path. \`transient = TRUE\` ramps linearly from 1 to \`2f - 1\`,
-so the ramp averages to \`f\` over the period, and only the first row of
-the factor is read – in transient mode one number per month is the
-entire specification.
+A transient factor \`f\` specifies the average of a linear ramp from 1
+to \`2f - 1\` before lower-bound clipping. The ramp uses one number per
+month from the first row of the factor matrix.
 
 Supplying a year-varying \`n_years x 12\` matrix \*and\* setting the
 matching transient flag is therefore a contradiction, and it is now an

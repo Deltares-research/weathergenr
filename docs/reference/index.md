@@ -48,6 +48,8 @@
   : MODWT multiresolution analysis (MRA)
 - [`normalize_calendar()`](https://deltares-research.github.io/weathergenr/reference/normalize_calendar.md)
   : Normalize Calendar to 365 Days
+- [`plot_perturbation_ensemble()`](https://deltares-research.github.io/weathergenr/reference/plot_perturbation_ensemble.md)
+  : Compare baseline and perturbed ensembles
 - [`plot_wavelet_global_spectrum()`](https://deltares-research.github.io/weathergenr/reference/plot_wavelet_global_spectrum.md)
   : Plot Global Wavelet Spectrum
 - [`plot_wavelet_power()`](https://deltares-research.github.io/weathergenr/reference/plot_wavelet_power.md)
@@ -62,6 +64,8 @@
   : Read NetCDF variables into tidy data frames
 - [`resample_weather_dates()`](https://deltares-research.github.io/weathergenr/reference/resample_weather_dates.md)
   : Resample Daily Weather Dates Using Annual KNN and Markov Chain Logic
+- [`run_climate_perturbations()`](https://deltares-research.github.io/weathergenr/reference/run_climate_perturbations.md)
+  : Perturb a weather ensemble and export its comparison figures
 - [`run_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/run_weather_generator.md)
   : Run weathergenr end-to-end (generate and evaluate)
 - [`simulate_warm()`](https://deltares-research.github.io/weathergenr/reference/simulate_warm.md)
