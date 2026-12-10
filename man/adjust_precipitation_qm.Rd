@@ -101,19 +101,19 @@ months and failed fits. Default is \code{FALSE}.}
 If \code{diagnostics = FALSE}, returns a numeric vector of the same length as \code{precip}.
 The returned vector has attributes:
 \itemize{
-  \item \code{perturbed_months}: months (1--12) successfully fitted and perturbed
-  \item \code{skipped_months}: months (1--12) skipped due to insufficient data or failed fits
-  \item \code{n_failed_fits}: number of monthly Gamma fits that failed
+\item \code{perturbed_months}: months (1--12) successfully fitted and perturbed
+\item \code{skipped_months}: months (1--12) skipped due to insufficient data or failed fits
+\item \code{n_failed_fits}: number of monthly Gamma fits that failed
 }
 
 If \code{diagnostics = TRUE}, returns a list:
 \itemize{
-  \item \code{adjusted}: numeric vector as above (with the same attributes)
-  \item \code{diagnostics}: output of \code{validate_quantile_mapping()}
-  \item \code{base_gamma}: fitted monthly Gamma parameters for the observed
-    wet-day series, as returned by \code{fit_monthly_distributions()}
-  \item \code{target_gamma}: perturbed monthly Gamma parameters by
-    (month, year), as returned by \code{compute_target_parameters()}
+\item \code{adjusted}: numeric vector as above (with the same attributes)
+\item \code{diagnostics}: output of \code{validate_quantile_mapping()}
+\item \code{base_gamma}: fitted monthly Gamma parameters for the observed
+wet-day series, as returned by \code{fit_monthly_distributions()}
+\item \code{target_gamma}: perturbed monthly Gamma parameters by
+(month, year), as returned by \code{compute_target_parameters()}
 }
 
 The two Gamma components are what a caller needs in order to place further
@@ -121,20 +121,20 @@ values on the same fitted distributions -- for example drawing new wet-day
 amounts when changing wet-day frequency.
 }
 \description{
-Applies a month-wise **Gamma quantile mapping (QM)** to daily precipitation to impose
-prescribed changes in **wet-day intensity** (monthly wet-day mean and variance).
+Applies a month-wise \strong{Gamma quantile mapping (QM)} to daily precipitation to impose
+prescribed changes in \strong{wet-day intensity} (monthly wet-day mean and variance).
 
 The workflow is:
 \enumerate{
-  \item Identify "wet-day intensities" as \code{precip > intensity_threshold}.
-  \item For each calendar month, fit a **baseline Gamma distribution** to wet-day
-    intensities using \code{fitdistrplus::fitdist()}.
-  \item For each \strong{simulation year index} \code{y} and month \code{m}, construct a
-    **target Gamma distribution** by scaling baseline moments using
-    \code{mean_factor[y, m]} and \code{var_factor[y, m]} (and optionally
-    \code{scale_var_with_mean}).
-  \item Map each wet-day intensity through the baseline CDF (\code{pgamma}) and then through
-    the target inverse CDF (\code{qgamma}).
+\item Identify "wet-day intensities" as \code{precip > intensity_threshold}.
+\item For each calendar month, fit a \strong{baseline Gamma distribution} to wet-day
+intensities using \code{fitdistrplus::fitdist()}.
+\item For each \strong{simulation year index} \code{y} and month \code{m}, construct a
+\strong{target Gamma distribution} by scaling baseline moments using
+\code{mean_factor[y, m]} and \code{var_factor[y, m]} (and optionally
+\code{scale_var_with_mean}).
+\item Map each wet-day intensity through the baseline CDF (\code{pgamma}) and then through
+the target inverse CDF (\code{qgamma}).
 }
 
 Values \code{<= intensity_threshold} are treated as "dry" for this function and are
@@ -144,8 +144,8 @@ If you need changes in wet/dry spell structure, apply a separate occurrence pert
 \details{
 \strong{Interpretation of mean/variance factors}
 \itemize{
-  \item Factors apply to wet-day intensities only (\code{precip > intensity_threshold}).
-  \item They do not control wet-day frequency; apply a separate occurrence model if required.
+\item Factors apply to wet-day intensities only (\code{precip > intensity_threshold}).
+\item They do not control wet-day frequency; apply a separate occurrence model if required.
 }
 }
 \seealso{

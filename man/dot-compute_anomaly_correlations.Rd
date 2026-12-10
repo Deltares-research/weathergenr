@@ -7,7 +7,7 @@
 .compute_anomaly_correlations(data, variables)
 }
 \arguments{
-\item{data}{Data frame with `date`, `id`, and variables.}
+\item{data}{Data frame with \code{date}, \code{id}, and variables.}
 
 \item{variables}{Character vector of variable names to correlate.}
 }

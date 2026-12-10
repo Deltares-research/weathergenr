@@ -58,21 +58,21 @@ NULL and simulated spectra are not retained.}
 \value{
 Named list with:
 \describe{
-  \item{active}{Logical scalar. TRUE when wavelet metrics were computed.}
-  \item{period}{Numeric vector. Period grid used for all spectra.}
-  \item{gws_obs}{Numeric vector. Observed global wavelet spectrum on \code{period}.}
-  \item{gws_signif}{Numeric vector or NULL. COI-masked significance curve on
-  \code{period}, used for inference. NA at scales the cone of influence cannot
-  test.}
-  \item{gws_signif_display}{Numeric vector or NULL. Unmasked significance curve
-  on \code{period}, finite at every scale. For plotting only -- never for
-  inference; see \code{\link{plot_filter_diagnostics}}.}
-  \item{gws_cache}{Numeric matrix or NULL. Simulated spectra on \code{period}
-  for each realization when \code{cache_gws = TRUE}; otherwise NULL.}
-  \item{metrics}{List with numeric vectors \code{spectral_cor},
-  \code{peak_match_frac}, and \code{peak_mag_mean_abs_log_ratio}.}
-  \item{diagnostics}{List. Summary information including significant peaks
-  and observed spectrum summary statistics.}
+\item{active}{Logical scalar. TRUE when wavelet metrics were computed.}
+\item{period}{Numeric vector. Period grid used for all spectra.}
+\item{gws_obs}{Numeric vector. Observed global wavelet spectrum on \code{period}.}
+\item{gws_signif}{Numeric vector or NULL. COI-masked significance curve on
+\code{period}, used for inference. NA at scales the cone of influence cannot
+test.}
+\item{gws_signif_display}{Numeric vector or NULL. Unmasked significance curve
+on \code{period}, finite at every scale. For plotting only -- never for
+inference; see \code{\link{plot_filter_diagnostics}}.}
+\item{gws_cache}{Numeric matrix or NULL. Simulated spectra on \code{period}
+for each realization when \code{cache_gws = TRUE}; otherwise NULL.}
+\item{metrics}{List with numeric vectors \code{spectral_cor},
+\code{peak_match_frac}, and \code{peak_mag_mean_abs_log_ratio}.}
+\item{diagnostics}{List. Summary information including significant peaks
+and observed spectrum summary statistics.}
 }
 }
 \description{
@@ -83,8 +83,10 @@ The observed series is analyzed once to obtain a period grid, an observed
 global wavelet spectrum, a significance curve, and a set of significant peaks.
 Each simulated realization is then analyzed on the same period grid and is
 scored using:
-1) correlation between log transformed spectra, and
-2) significant peak match fraction and magnitude agreement.
+\enumerate{
+\item correlation between log transformed spectra, and
+\item significant peak match fraction and magnitude agreement.
+}
 
 If \code{parallel = TRUE}, the per realization computation can run in parallel.
 Parallel execution uses a PSOCK cluster created by the base parallel package,

@@ -66,11 +66,11 @@ identified.
 
 Sampling modes:
 \describe{
-  \item{prob = FALSE}{All k neighbors sampled with equal probability (uniform)}
-  \item{prob = TRUE, sampling = "rank"}{Probability = 1/rank, normalized.
-        Closest neighbor has highest probability.}
-  \item{prob = TRUE, sampling = "distance"}{Probability based on Gaussian
-        kernel: exp(-distance^2 / (2 * bandwidth^2))}
+\item{prob = FALSE}{All k neighbors sampled with equal probability (uniform)}
+\item{prob = TRUE, sampling = "rank"}{Probability = 1/rank, normalized.
+Closest neighbor has highest probability.}
+\item{prob = TRUE, sampling = "distance"}{Probability based on Gaussian
+kernel: exp(-distance^2 / (2 * bandwidth^2))}
 }
 
 Sampling is with replacement. If \code{seed} is set, the random seed will be

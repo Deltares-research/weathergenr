@@ -64,41 +64,41 @@ required to trigger a warning.}
 \value{
 A list. Always includes (at minimum):
 \describe{
-  \item{gws}{Numeric vector. COI-masked global wavelet spectrum.}
-  \item{gws_unmasked}{Numeric vector. Global wavelet spectrum averaged over
-    all times, including scales where the cone of influence warns of edge
-    effects. Use for plotting, and for comparing one spectrum against another
-    computed the same way -- \code{\link{filter_warm_pool}} matches observed
-    against simulated spectra on this curve, which is like-for-like. Do not
-    use it for inference; \code{gws} is the curve for that.}
-  \item{period}{Numeric vector. Fourier periods corresponding to wavelet scales.}
-  \item{gws_signif}{Numeric vector. COI- and neff-corrected GWS significance threshold (inference).}
-  \item{gws_signif_unmasked}{Numeric vector. Significance threshold computed
-    from the full record length with the effective sample size floored at 1,
-    so that it is finite at every scale. \strong{Plotting only, and this one
-    means it}: the floor makes it systematically permissive at long periods,
-    where the record cannot in fact support a test. Never decide significance
-    from it -- use \code{gws_signif}, which is NA exactly where no test is
-    possible.}
-  \item{has_significance}{Logical. Whether any significant scales were detected.}
-  \item{signif_periods}{Integer vector. Indices of significant scales retained (one per contiguous band).}
-  \item{coi}{Numeric vector. Cone of influence in time units.}
-  \item{power}{Numeric matrix. Wavelet power spectrum (scales x time).}
+\item{gws}{Numeric vector. COI-masked global wavelet spectrum.}
+\item{gws_unmasked}{Numeric vector. Global wavelet spectrum averaged over
+all times, including scales where the cone of influence warns of edge
+effects. Use for plotting, and for comparing one spectrum against another
+computed the same way -- \code{\link{filter_warm_pool}} matches observed
+against simulated spectra on this curve, which is like-for-like. Do not
+use it for inference; \code{gws} is the curve for that.}
+\item{period}{Numeric vector. Fourier periods corresponding to wavelet scales.}
+\item{gws_signif}{Numeric vector. COI- and neff-corrected GWS significance threshold (inference).}
+\item{gws_signif_unmasked}{Numeric vector. Significance threshold computed
+from the full record length with the effective sample size floored at 1,
+so that it is finite at every scale. \strong{Plotting only, and this one
+means it}: the floor makes it systematically permissive at long periods,
+where the record cannot in fact support a test. Never decide significance
+from it -- use \code{gws_signif}, which is NA exactly where no test is
+possible.}
+\item{has_significance}{Logical. Whether any significant scales were detected.}
+\item{signif_periods}{Integer vector. Indices of significant scales retained (one per contiguous band).}
+\item{coi}{Numeric vector. Cone of influence in time units.}
+\item{power}{Numeric matrix. Wavelet power spectrum (scales x time).}
 }
 
 In \code{mode = "complete"}, additional fields may include:
 \describe{
-  \item{power_coi}{Numeric matrix. COI-masked wavelet power.}
-  \item{sigm}{Numeric matrix. Pointwise significance ratio.}
-  \item{sigm_coi}{Numeric matrix. COI-masked pointwise significance ratio.}
-  \item{power_signif_coi}{Logical matrix. COI-masked pointwise significance mask.}
-  \item{wave}{Complex matrix. Wavelet coefficients (scales x time).}
-  \item{comps}{Numeric matrix. Reconstructed significant-scale components plus residual (if computed).}
-  \item{comps_names}{Character vector. Component names.}
-  \item{gws_n_coi}{Numeric vector. Number of time points inside COI per scale.}
-  \item{neff}{Numeric vector. Effective sample size per scale (masked).}
-  \item{neff_unmasked}{Numeric vector. Effective sample size per scale (unmasked).}
-  \item{diagnostics}{List. Returned only when \code{diagnostics = TRUE}.}
+\item{power_coi}{Numeric matrix. COI-masked wavelet power.}
+\item{sigm}{Numeric matrix. Pointwise significance ratio.}
+\item{sigm_coi}{Numeric matrix. COI-masked pointwise significance ratio.}
+\item{power_signif_coi}{Logical matrix. COI-masked pointwise significance mask.}
+\item{wave}{Complex matrix. Wavelet coefficients (scales x time).}
+\item{comps}{Numeric matrix. Reconstructed significant-scale components plus residual (if computed).}
+\item{comps_names}{Character vector. Component names.}
+\item{gws_n_coi}{Numeric vector. Number of time points inside COI per scale.}
+\item{neff}{Numeric vector. Effective sample size per scale (masked).}
+\item{neff_unmasked}{Numeric vector. Effective sample size per scale (unmasked).}
+\item{diagnostics}{List. Returned only when \code{diagnostics = TRUE}.}
 }
 }
 \description{
@@ -106,10 +106,10 @@ Performs continuous wavelet transform (CWT) analysis using a Morlet mother wavel
 (Torrence & Compo, 1998) and returns wavelet power, cone of influence (COI),
 global wavelet spectrum (GWS), and significance thresholds. The implementation includes:
 \itemize{
-  \item COI-aware global spectrum estimation,
-  \item effective sample size (\code{neff}) based significance testing,
-  \item AR(1) red-noise background estimation (Yule-Walker),
-  \item optional scale-component reconstruction in \code{mode = "complete"}.
+\item COI-aware global spectrum estimation,
+\item effective sample size (\code{neff}) based significance testing,
+\item AR(1) red-noise background estimation (Yule-Walker),
+\item optional scale-component reconstruction in \code{mode = "complete"}.
 }
 
 This function is intended for detection and diagnostic analysis of dominant
@@ -124,6 +124,6 @@ Torrence, C., & Compo, G. P. (1998). A practical guide to wavelet analysis.
 }
 \seealso{
 \code{\link{morlet_wavelet}}, \code{\link{extract_wavelet_components}},
-  \code{\link{analyze_wavelet_additive}},
-  \code{\link{plot_wavelet_power}}, \code{\link{plot_wavelet_global_spectrum}}
+\code{\link{analyze_wavelet_additive}},
+\code{\link{plot_wavelet_power}}, \code{\link{plot_wavelet_global_spectrum}}
 }

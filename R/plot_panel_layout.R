@@ -19,7 +19,6 @@
 #'   ggplot2::geom_point() + theme_weathergenr(base_size = 7)
 #' panels <- arrange_weather_panels(list(p, p))
 #' @export
-#' @md
 arrange_weather_panels <- function(plots, panel_width_mm = 70,
                                    panel_height_mm = 70,
                                    preferred_columns = c(3L, 2L),

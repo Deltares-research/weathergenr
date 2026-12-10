@@ -40,23 +40,23 @@ or explicit dimensions in millimetres. No scientific data are recomputed.
 
 Plotting entry points accept \code{plot_style = NULL} or a named list with:
 \describe{
-  \item{theme}{A partial \code{ggplot2::theme()}. Applied after local settings,
-    so unspecified layout choices survive. Explicit font sizes win over
-    automatic export scaling. No global theme or options are changed.}
-  \item{colors}{A named character vector, with any of \code{observed},
-    \code{simulated}, \code{reference}, \code{baseline}, or \code{perturbed}. Observed covers measured series;
-    simulated covers ensemble summaries, monochrome members and ribbons;
-    reference covers identity/zero guides, significance thresholds, contours
-    and cone-of-influence lines. Baseline and perturbed apply to the paired
-    climate perturbation plots. Omitted roles retain each plot's original
-    colors, which can differ between figures. Invisible layout points do not
-    carry semantic colors.}
-  \item{ensemble_palette}{Color vector interpolated across realization IDs
-    in the evaluation monthly-cycle plot, or used for the scenarios in
-    [plot_perturbation_ensemble()]. Omitted roles use each plot's default colors.}
-  \item{power_palette}{Color vector interpolated across log2 wavelet power.
-    Existing limits, squishing and white missing-value cells are preserved.
-    Omitted: retain the existing viridis C scale.}
+\item{theme}{A partial \code{ggplot2::theme()}. Applied after local settings,
+so unspecified layout choices survive. Explicit font sizes win over
+automatic export scaling. No global theme or options are changed.}
+\item{colors}{A named character vector, with any of \code{observed},
+\code{simulated}, \code{reference}, \code{baseline}, or \code{perturbed}. Observed covers measured series;
+simulated covers ensemble summaries, monochrome members and ribbons;
+reference covers identity/zero guides, significance thresholds, contours
+and cone-of-influence lines. Baseline and perturbed apply to the paired
+climate perturbation plots. Omitted roles retain each plot's original
+colors, which can differ between figures. Invisible layout points do not
+carry semantic colors.}
+\item{ensemble_palette}{Color vector interpolated across realization IDs
+in the evaluation monthly-cycle plot, or used for the scenarios in
+\code{\link[=plot_perturbation_ensemble]{plot_perturbation_ensemble()}}. Omitted roles use each plot's default colors.}
+\item{power_palette}{Color vector interpolated across log2 wavelet power.
+Existing limits, squishing and white missing-value cells are preserved.
+Omitted: retain the existing viridis C scale.}
 }
 These are presentation settings only. YAML parsing and any consumer-specific
 translation belong to the caller. Unknown fields and color roles are errors.

@@ -40,14 +40,16 @@ efficiency. If NULL, computed internally.}
 }
 \value{
 Named list with:
-  \code{spectral_cor} correlation between log transformed spectra,
-  \code{peak_match_frac} fraction of significant observed peaks matched,
-  \code{peak_mag_mean_abs_log_ratio} mean absolute log ratio for matched peaks.
+\code{spectral_cor} correlation between log transformed spectra,
+\code{peak_match_frac} fraction of significant observed peaks matched,
+\code{peak_mag_mean_abs_log_ratio} mean absolute log ratio for matched peaks.
 }
 \description{
 Computes two spectral similarity metrics between an observed and a simulated
 global wavelet spectrum:
-1) correlation between log transformed spectra, and
-2) significant peak match metrics relative to significant observed peaks.
+\enumerate{
+\item correlation between log transformed spectra, and
+\item significant peak match metrics relative to significant observed peaks.
+}
 }
 \keyword{internal}

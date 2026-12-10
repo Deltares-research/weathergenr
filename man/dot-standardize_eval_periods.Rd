@@ -21,10 +21,10 @@
 \item{year_start_month}{Integer 1-12. First month of the simulation year.}
 }
 \value{
-List with standardized `daily_obs`, `daily_sim`, and period bounds.
+List with standardized \code{daily_obs}, \code{daily_sim}, and period bounds.
 }
 \description{
 Keeps the longest contiguous block of full years on each side after leap-day
-removal. When `year_start_month > 1`, water-year grouping is used.
+removal. When \code{year_start_month > 1}, water-year grouping is used.
 }
 \keyword{internal}

@@ -74,17 +74,17 @@ pass rates, and relaxation actions.}
 \value{
 Named list with the following elements:
 \describe{
-  \item{pool}{Numeric matrix. Candidate pool of realizations that passed the
-  final set of filters. Subset of columns from \code{sim_series}.}
-  \item{selected}{Numeric matrix. The \code{n_select} realizations chosen from
-  the pool. Subset of columns from \code{sim_series}.}
-  \item{summary}{Data frame. Pass counts and pass rates for each filter
-  family, plus the selection mode used.}
-  \item{diagnostics}{List. Window metadata, relaxation log, spectral
-  diagnostics, spectral metrics, and the final bounds used. When
-  \code{cache_gws = TRUE}, includes \code{gws_cache}.}
-  \item{plots}{NULL or a named list of ggplot objects when
-  \code{make_plots = TRUE}.}
+\item{pool}{Numeric matrix. Candidate pool of realizations that passed the
+final set of filters. Subset of columns from \code{sim_series}.}
+\item{selected}{Numeric matrix. The \code{n_select} realizations chosen from
+the pool. Subset of columns from \code{sim_series}.}
+\item{summary}{Data frame. Pass counts and pass rates for each filter
+family, plus the selection mode used.}
+\item{diagnostics}{List. Window metadata, relaxation log, spectral
+diagnostics, spectral metrics, and the final bounds used. When
+\code{cache_gws = TRUE}, includes \code{gws_cache}.}
+\item{plots}{NULL or a named list of ggplot objects when
+\code{make_plots = TRUE}.}
 }
 }
 \description{

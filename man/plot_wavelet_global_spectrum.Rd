@@ -39,9 +39,9 @@ Optionally overlays the ensemble mean of simulated global spectra.
 \details{
 \strong{What this plot is for}
 \itemize{
-  \item Identify dominant variability scales (peaks in global power).
-  \item Compare observed spectral structure to a simulated ensemble.
-  \item Interpret variability relative to a significance threshold.
+\item Identify dominant variability scales (peaks in global power).
+\item Compare observed spectral structure to a simulated ensemble.
+\item Interpret variability relative to a significance threshold.
 }
 
 \strong{Ensemble behavior}

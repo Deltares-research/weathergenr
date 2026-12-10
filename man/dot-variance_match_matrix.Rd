@@ -11,23 +11,23 @@
 
 \item{target_sd}{Numeric scalar. Sample standard deviation to match.}
 
-\item{tol}{Numeric scalar in [0, 1]. Relative tolerance below which a column
+\item{tol}{Numeric scalar in \verb{[0, 1]}. Relative tolerance below which a column
 is left untouched.}
 }
 \value{
 Numeric matrix with the same dimension as sim.
 }
 \description{
-Where a column's sample standard deviation differs from `target_sd` by more
-than `tol`, rescales that column about **its own mean** so the deviation is
+Where a column's sample standard deviation differs from \code{target_sd} by more
+than \code{tol}, rescales that column about \strong{its own mean} so the deviation is
 corrected and the mean is left alone.
 }
 \details{
 This function previously re-centred each corrected column on a scalar
-`target_mean`, which replaced the column's mean rather than preserving it.
-Because roughly half an ensemble typically exceeds `tol`, that put a point
+\code{target_mean}, which replaced the column's mean rather than preserving it.
+Because roughly half an ensemble typically exceeds \code{tol}, that put a point
 mass on the observed mean: those realizations carried no spread in their
-own mean at all, and `filter_warm_pool()`'s mean criterion could not reject
+own mean at all, and \code{filter_warm_pool()}'s mean criterion could not reject
 any of them.
 
 That spread is not noise to be removed. The sampling distribution of a

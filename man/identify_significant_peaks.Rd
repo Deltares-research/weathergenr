@@ -19,12 +19,12 @@ have the same length as \code{gws}.}
 }
 \value{
 Data frame with one row per selected peak and columns:
-  \code{idx} index in the spectrum,
-  \code{period} the period at the peak,
-  \code{power} the peak power,
-  \code{signif} the significance curve value at the peak,
-  \code{snr} signal to noise ratio.
-  Returns a data frame with zero rows if no significant peaks are found.
+\code{idx} index in the spectrum,
+\code{period} the period at the peak,
+\code{power} the peak power,
+\code{signif} the significance curve value at the peak,
+\code{snr} signal to noise ratio.
+Returns a data frame with zero rows if no significant peaks are found.
 }
 \description{
 Detects local maxima in an observed global wavelet spectrum and keeps only

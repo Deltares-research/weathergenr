@@ -19,9 +19,9 @@ Classifies moment changes based on absolute percent change thresholds that diffe
 \details{
 The function applies metric-specific thresholds:
 \itemize{
-  \item mean/variance: excellent < 5, good < 15, else poor
-  \item cv: excellent < 10, good < 20, else poor
-  \item others (sd, skewness, kurtosis): good < 15, acceptable < 30, else poor
+\item mean/variance: excellent < 5, good < 15, else poor
+\item cv: excellent < 10, good < 20, else poor
+\item others (sd, skewness, kurtosis): good < 15, acceptable < 30, else poor
 }
 }
 \keyword{internal}

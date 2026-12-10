@@ -8,7 +8,7 @@ modwt_reconstruct(wt)
 }
 \arguments{
 \item{wt}{Either a \code{"modwt_result"} object returned by \code{\link{modwt_decompose}},
-or a raw \code{waveslim::modwt()} output list containing W* and VJ (or V<level>) entries.}
+or a raw \code{waveslim::modwt()} output list containing W* and VJ (or \verb{V<level>}) entries.}
 }
 \value{
 Numeric vector. Reconstructed time series.

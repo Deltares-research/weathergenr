@@ -16,8 +16,8 @@ normalize_calendar(obs_dates, obs_data, verbose = FALSE)
 \value{
 A list with two elements:
 \describe{
-  \item{dates}{Date vector with leap days removed.}
-  \item{data}{List of data frames with corresponding rows removed.}
+\item{dates}{Date vector with leap days removed.}
+\item{data}{List of data frames with corresponding rows removed.}
 }
 }
 \description{

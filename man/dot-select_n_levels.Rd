@@ -14,7 +14,7 @@
 \item{default_backoff}{Integer scalar. If NULL n_levels, use max(1, max_levels - default_backoff).}
 }
 \value{
-Integer scalar. Selected n_levels in [1, max_levels].
+Integer scalar. Selected n_levels in \verb{[1, max_levels]}.
 }
 \description{
 Choose n_levels given requested and recommended maximum

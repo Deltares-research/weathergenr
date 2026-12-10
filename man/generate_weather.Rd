@@ -69,19 +69,19 @@ Use \code{1} for calendar years; use \code{10} for Oct--Sep water years, etc.}
 Must be present in \code{vars}.}
 
 \item{warm_signif}{Numeric in (0,1). Significance level for the wavelet
-  spectrum tests, against a red-noise background.
+spectrum tests, against a red-noise background.
 
-  It does \strong{not} select which wavelet components are simulated: every
-  MODWT MRA component is modelled, significant or not. See the WARM section of
-  \emph{Details}. Its two live effects are:
-  \itemize{
-    \item the threshold above which an observed spectral peak counts as
-      significant in \code{\link{filter_warm_pool}}, and therefore must be
-      reproduced by a candidate trace to pass the \code{wavelet} criterion;
-    \item raising the MODWT level count when the continuous wavelet transform
-      finds a significant period. On records of 20-40 years this test rarely
-      fires, so in practice the level count is set by series length alone.
-  }}
+It does \strong{not} select which wavelet components are simulated: every
+MODWT MRA component is modelled, significant or not. See the WARM section of
+\emph{Details}. Its two live effects are:
+\itemize{
+\item the threshold above which an observed spectral peak counts as
+significant in \code{\link{filter_warm_pool}}, and therefore must be
+reproduced by a candidate trace to pass the \code{wavelet} criterion;
+\item raising the MODWT level count when the continuous wavelet transform
+finds a significant period. On records of 20-40 years this test rarely
+fires, so in practice the level count is set by series length alone.
+}}
 
 \item{warm_pool_size}{Integer number of candidate annual traces to generate
 before filtering down to \code{n_realizations}.}
@@ -116,14 +116,14 @@ daily Markov chain classification. Must be greater than \code{wet_q}.}
 2 doubles them. 1 (the default) leaves the month untouched.}
 
 \item{wet_spell_factor}{Numeric length-12 vector. The same, for mean wet spell
-  length, where a wet spell is an unbroken run of wet or extreme days.
+length, where a wet spell is an unbroken run of wet or extreme days.
 
-  Note these are not independent of wet-day frequency: in a Markov chain,
-  time spent dry and time spent wet must trade off, so lengthening dry spells
-  alone lowers the wet-day fraction (on the packaged example, a
-  \code{dry_spell_factor} of 2 lowers it by about 10 percent). That is a
-  property of the chain rather than an artefact. Adjust both factors together
-  to lengthen spells while holding the wet-day fraction roughly fixed.}
+Note these are not independent of wet-day frequency: in a Markov chain,
+time spent dry and time spent wet must trade off, so lengthening dry spells
+alone lowers the wet-day fraction (on the packaged example, a
+\code{dry_spell_factor} of 2 lowers it by about 10 percent). That is a
+property of the chain rather than an artefact. Adjust both factors together
+to lengthen spells while holding the wet-day fraction roughly fixed.}
 
 \item{out_dir}{Character directory for diagnostics and CSV outputs. The
 directory is created if it does not exist.}
@@ -167,11 +167,11 @@ plot construction when saving is also disabled.}
 \value{
 A list with:
 \describe{
-  \item{resampled}{Tibble/data.frame with one column per realization. Each
-    column contains historical observation dates (\code{dateo}) selected as
-    analogues for each simulated day. Column names are \code{rlz_1}, \code{rlz_2}, ...}
-  \item{dates}{Vector of class \code{Date} giving the simulated daily time axis
-    (Feb 29 excluded).}
+\item{resampled}{Tibble/data.frame with one column per realization. Each
+column contains historical observation dates (\code{dateo}) selected as
+analogues for each simulated day. Column names are \code{rlz_1}, \code{rlz_2}, ...}
+\item{dates}{Vector of class \code{Date} giving the simulated daily time axis
+(Feb 29 excluded).}
 }
 }
 \description{
@@ -179,17 +179,17 @@ Generates stochastic gridded daily weather by coupling an annual-scale
 low-frequency generator with daily-scale resampling and persistence logic.
 The workflow combines:
 \itemize{
-  \item Wavelet Autoregressive Modeling (WARM) on an annual aggregate of
-    \code{warm_var} to simulate low-frequency variability,
-  \item annual K-nearest-neighbor (KNN) matching to select historical analogue years,
-  \item a three-state (dry, wet, extreme) daily Markov chain to control spell persistence,
-  \item daily KNN resampling of precipitation and temperature anomalies.
+\item Wavelet Autoregressive Modeling (WARM) on an annual aggregate of
+\code{warm_var} to simulate low-frequency variability,
+\item annual K-nearest-neighbor (KNN) matching to select historical analogue years,
+\item a three-state (dry, wet, extreme) daily Markov chain to control spell persistence,
+\item daily KNN resampling of precipitation and temperature anomalies.
 }
 
 The simulation-year definition is inferred from \code{year_start_month}:
 \itemize{
-  \item \code{year_start_month == 1}: calendar-year simulation,
-  \item \code{year_start_month != 1}: water-year simulation starting in \code{year_start_month}.
+\item \code{year_start_month == 1}: calendar-year simulation,
+\item \code{year_start_month != 1}: water-year simulation starting in \code{year_start_month}.
 }
 }
 \details{
@@ -201,18 +201,18 @@ All downstream processing and outputs therefore use a 365-day calendar.
 
 \strong{Workflow:}
 \enumerate{
-  \item \strong{Historical preprocessing:} Enforce a 365-day calendar, compute
-    calendar/water-year indices, and build a historical dates table used for
-    KNN matching and Markov chain sequencing.
-  \item \strong{Annual WARM simulation:} Aggregate historical daily data to annual
-    means (by water year if applicable), run wavelet analysis on the annual
-    series, simulate candidate annual traces via \code{\link{simulate_warm}},
-    and subset traces using \code{\link{filter_warm_pool}}.
-  \item \strong{Daily disaggregation:} For each realization, call
-    \code{\link{resample_weather_dates}} to generate a simulated sequence of
-    historical analogue dates (in the internal 365-day calendar).
-  \item \strong{Output construction:} Map resampled internal dates back to
-    historical observation dates (\code{dateo}) and return simulated dates.
+\item \strong{Historical preprocessing:} Enforce a 365-day calendar, compute
+calendar/water-year indices, and build a historical dates table used for
+KNN matching and Markov chain sequencing.
+\item \strong{Annual WARM simulation:} Aggregate historical daily data to annual
+means (by water year if applicable), run wavelet analysis on the annual
+series, simulate candidate annual traces via \code{\link{simulate_warm}},
+and subset traces using \code{\link{filter_warm_pool}}.
+\item \strong{Daily disaggregation:} For each realization, call
+\code{\link{resample_weather_dates}} to generate a simulated sequence of
+historical analogue dates (in the internal 365-day calendar).
+\item \strong{Output construction:} Map resampled internal dates back to
+historical observation dates (\code{dateo}) and return simulated dates.
 }
 
 \strong{WARM, and how it relates to Steinschneider & Brown (2013):}

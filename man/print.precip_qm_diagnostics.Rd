@@ -7,12 +7,12 @@
 \method{print}{precip_qm_diagnostics}(x, ...)
 }
 \arguments{
-\item{x}{An object of class `precip_qm_diagnostics`.}
+\item{x}{An object of class \code{precip_qm_diagnostics}.}
 
 \item{...}{Not used. Included for S3 method consistency.}
 }
 \value{
-The input `x`, invisibly.
+The input \code{x}, invisibly.
 }
 \description{
 Prints a formatted summary of precipitation quantile mapping diagnostics

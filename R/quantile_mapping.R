@@ -51,7 +51,7 @@
 #'
 #' @param extreme_prob_threshold Numeric scalar in \code{(0, 1)}. Defines the start of the
 #'   "extreme" tail in baseline probability space. For example, \code{0.95} corresponds to
-#'   the top 5\% of wet-day intensities under the baseline month-specific Gamma.
+#'   the top 5% of wet-day intensities under the baseline month-specific Gamma.
 #'   Used only when \code{exaggerate_extremes = TRUE}. Default is \code{0.95}.
 #'
 #' @param extreme_k Numeric scalar \code{> 0}. Tail exponent controlling tail amplification

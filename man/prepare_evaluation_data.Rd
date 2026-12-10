@@ -46,11 +46,11 @@ via the internal \code{.log()} function. Default is \code{TRUE}.}
 \value{
 A list with two elements:
 \describe{
-  \item{sim_data}{List of length \code{n_realizations}. Each element is a
-    list of data frames (one per grid cell) with columns \code{date} followed
-    by the requested \code{variables}.}
-  \item{obs_data}{List of data frames (one per grid cell) with columns
-    \code{date} followed by the requested \code{variables}.}
+\item{sim_data}{List of length \code{n_realizations}. Each element is a
+list of data frames (one per grid cell) with columns \code{date} followed
+by the requested \code{variables}.}
+\item{obs_data}{List of data frames (one per grid cell) with columns
+\code{date} followed by the requested \code{variables}.}
 }
 }
 \description{
@@ -62,10 +62,10 @@ that is typically needed between generation and evaluation steps.
 \details{
 The function performs the following transformations:
 \enumerate{
-  \item Maps resampled dates back to row indices in the original observations
-  \item Filters the simulation period to complete years only (>= 365 days)
-  \item Extracts the specified variables from observed data using resampled indices
-  \item Formats both simulated and observed data as required by the evaluator
+\item Maps resampled dates back to row indices in the original observations
+\item Filters the simulation period to complete years only (>= 365 days)
+\item Extracts the specified variables from observed data using resampled indices
+\item Formats both simulated and observed data as required by the evaluator
 }
 
 Complete years are identified by calendar-year or water-year boundaries

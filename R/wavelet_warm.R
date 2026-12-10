@@ -58,7 +58,7 @@
 #'   than this skip component simulation. Default is 15.
 #' @param match_variance Logical. If TRUE, rescale simulated outputs to match
 #'   observed standard deviation when relative mismatch exceeds var_tol.
-#' @param var_tol Numeric in [0, 1]. Relative standard deviation tolerance.
+#' @param var_tol Numeric in `[0, 1]`. Relative standard deviation tolerance.
 #' @param check_diagnostics Logical. If TRUE, runs a Ljung Box test on ARMA
 #'   residuals and warns when residual autocorrelation remains. In component
 #'   mode, also warns when pre-correction aggregate variance mismatch is large.
@@ -990,7 +990,7 @@ simulate_warm <- function(
 #'
 #' @param sim Numeric matrix, one realization per column.
 #' @param target_sd Numeric scalar. Sample standard deviation to match.
-#' @param tol Numeric scalar in [0, 1]. Relative tolerance below which a column
+#' @param tol Numeric scalar in `[0, 1]`. Relative tolerance below which a column
 #'   is left untouched.
 #' @return Numeric matrix with the same dimension as sim.
 #' @keywords internal

@@ -7,9 +7,9 @@
 .build_plot_data(obs_results, sim_results, variables)
 }
 \arguments{
-\item{obs_results}{Output from `.summarize_observed_data()`.}
+\item{obs_results}{Output from \code{.summarize_observed_data()}.}
 
-\item{sim_results}{Output from `.summarize_simulated_data()`.}
+\item{sim_results}{Output from \code{.summarize_simulated_data()}.}
 
 \item{variables}{Character vector of variable names.}
 }

@@ -59,29 +59,29 @@ Produces a two-panel diagnostic figure for a 1D time series wavelet analysis:
 \details{
 \strong{What this plot is for}
 \itemize{
-  \item Identify when specific periodicities are active in time (power field).
-  \item Summarize dominant variability scales across the full record (global spectrum).
-  \item Check edge effects and statistical significance (COI and contour).
+\item Identify when specific periodicities are active in time (power field).
+\item Summarize dominant variability scales across the full record (global spectrum).
+\item Check edge effects and statistical significance (COI and contour).
 }
 
 \strong{Key plotting choices}
 \itemize{
-  \item Power is shown on a \eqn{\log_2} scale after discarding non-finite values and
-  non-positive power.
-  \item The power field is drawn on the native wavelet grid (no interpolation) using
-  explicit cell boundaries, which avoids smoothing artifacts.
-  \item Color limits are set using robust quantiles (5th-95th percentile) to avoid
-  low-contrast fields when dynamic range is large.
+\item Power is shown on a \eqn{\log_2} scale after discarding non-finite values and
+non-positive power.
+\item The power field is drawn on the native wavelet grid (no interpolation) using
+explicit cell boundaries, which avoids smoothing artifacts.
+\item Color limits are set using robust quantiles (5th-95th percentile) to avoid
+low-contrast fields when dynamic range is large.
 }
 
 \strong{Inputs must be consistent}
 \itemize{
-  \item \code{n_time = length(series)} and \code{n_period = length(period)}.
-  \item \code{power} and \code{signif_mask} must have dimensions
-  \code{n_period x n_time}.
-  \item \code{coi} must have length \code{n_time}.
-  \item \code{period} must be strictly increasing.
-  \item If supplied, \code{time} must be strictly increasing and have length \code{n_time}.
+\item \code{n_time = length(series)} and \code{n_period = length(period)}.
+\item \code{power} and \code{signif_mask} must have dimensions
+\code{n_period x n_time}.
+\item \code{coi} must have length \code{n_time}.
+\item \code{period} must be strictly increasing.
+\item If supplied, \code{time} must be strictly increasing and have length \code{n_time}.
 }
 }
 \examples{

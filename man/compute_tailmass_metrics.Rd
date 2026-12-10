@@ -30,17 +30,17 @@ to avoid log of zero.}
 }
 \value{
 Named list with tail thresholds, scale, observed and simulated tail
-  mass metrics, and log difference vectors:
+mass metrics, and log difference vectors:
 \describe{
-  \item{thr_low}{Lower threshold from the observed series.}
-  \item{thr_high}{Upper threshold from the observed series.}
-  \item{scale_obs}{Robust scale used for normalization.}
-  \item{M_obs_low}{Observed low tail deficit mass.}
-  \item{M_obs_high}{Observed high tail excess mass.}
-  \item{M_sim_low}{Vector of simulated low tail deficit masses.}
-  \item{M_sim_high}{Vector of simulated high tail excess masses.}
-  \item{logdiff_low}{Vector of absolute log differences for low tail mass.}
-  \item{logdiff_high}{Vector of absolute log differences for high tail mass.}
+\item{thr_low}{Lower threshold from the observed series.}
+\item{thr_high}{Upper threshold from the observed series.}
+\item{scale_obs}{Robust scale used for normalization.}
+\item{M_obs_low}{Observed low tail deficit mass.}
+\item{M_obs_high}{Observed high tail excess mass.}
+\item{M_sim_low}{Vector of simulated low tail deficit masses.}
+\item{M_sim_high}{Vector of simulated high tail excess masses.}
+\item{logdiff_low}{Vector of absolute log differences for low tail mass.}
+\item{logdiff_high}{Vector of absolute log differences for high tail mass.}
 }
 }
 \description{
