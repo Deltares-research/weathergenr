@@ -650,6 +650,34 @@ test_that("ensemble figures emphasize the baseline and keep scenario styles stab
   expect_identical(unique(custom$linetype), "solid")
 })
 
+test_that("the perturbation legend stays inside the precipitation panel and clear of data", {
+  legend <- function(values, n = 2L) {
+    series <- c("Baseline", paste("Scenario", seq_len(n)))
+    data <- expand.grid(period = seq_along(values), series = series,
+                        variable = c("precip", "temp"))
+    data$series <- factor(data$series, levels = series)
+    data$value <- data$lower <- data$upper <- values[data$period]
+    plot <- .perturbation_ensemble_plot(data, FALSE, NULL)
+    ranges <- ggplot2::ggplot_build(plot)$layout$panel_params
+    list(position = plot$theme$legend.position, corner = plot$theme$legend.justification.inside,
+         top = vapply(ranges, function(panel) panel$y.range[[2L]], numeric(1)))
+  }
+
+  free_top <- legend(seq(1, 11, length.out = 30))
+  expect_identical(free_top$position, "inside")
+  expect_equal(free_top$corner, c(0, 1))
+  expect_equal(free_top$top, c(11.5, 11.5))
+
+  expect_equal(legend(seq(11, 1, length.out = 30))$corner, c(0, 0))
+
+  # With both corners occupied, only the precipitation axis grows.
+  crowded <- legend(rep(c(1, 11), 15))
+  expect_equal(crowded$corner, c(0, 1))
+  expect_gt(crowded$top[[1L]], 11.5)
+  expect_equal(crowded$top[[2L]], 11.5)
+  expect_gt(legend(rep(c(1, 11), 15), n = 6L)$top[[1L]], crowded$top[[1L]])
+})
+
 test_that("the median realization is an actual central member with typical variability", {
   summaries <- lapply(list(c(1, 3), c(4, 6), c(2, 8), c(9, 11)), function(values) {
     list(annual = data.frame(variable = "precip", series = "Baseline", value = values))

@@ -59,6 +59,8 @@ the order of `scenarios` and do not change when more scenarios are appended.
 The default palette has eight colors. Further scenarios repeat them with dashed
 and then dotted lines. An `ensemble_palette` with fewer colors than scenarios
 is interpolated instead. Scenario bands become lighter as scenarios are added.
+The legend sits in a left corner of the precipitation panel, whose axis is
+extended when the legend would otherwise cover data.
 
 The bands describe the spread across realizations and widen with ensemble
 size. They do not represent total climate uncertainty.

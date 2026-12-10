@@ -52,8 +52,60 @@
 
 .perturbation_annual_axis <- function(years) {
   annual_breaks <- if (length(years) <= 6L) years else years[years %% 5L == 0L | years == 1L]
-  ggplot2::scale_x_continuous(breaks = annual_breaks, minor_breaks = setdiff(years, annual_breaks),
-                              guide = ggplot2::guide_axis(minor.ticks = TRUE))
+  ggplot2::scale_x_continuous(breaks = annual_breaks, minor_breaks = NULL)
+}
+
+# Put the legend in the top-left corner of the precipitation panel, or the bottom
+# left when only that corner is free. Extend the precipitation axis if neither is.
+.perturbation_inside_legend <- function(data, height_mm) {
+  entries <- levels(data$series)
+  columns <- if (length(entries) > 6L) 2L else 1L
+  # Approximate sizes at the fixed 180 mm export width.
+  panel_mm <- c(width = 80, height = height_mm - 18)
+  share <- c(width = columns * (11 + 1.2 * max(nchar(entries))),
+             height = 3 + 3.2 * ceiling(length(entries) / columns)) / panel_mm
+
+  rows <- data[data$variable == "precip", ]
+  lower <- if (is.null(rows$lower)) rows$value else rows$lower
+  upper <- if (is.null(rows$upper)) rows$value else rows$upper
+  finite <- is.finite(lower) & is.finite(upper)
+  corner <- 1
+  headroom <- NULL
+  if (any(finite)) {
+    # Scales expand each side by 5%, so a panel spans 1.1 times the data range.
+    period <- range(data$period)
+    edge <- period[[1L]] + (1.1 * share[["width"]] - 0.05) * diff(period)
+    beyond <- rows$period[rows$period >= edge]
+    under <- finite & rows$period <= if (length(beyond)) min(beyond) else period[[2L]]
+    if (!any(under)) under <- finite
+    low <- min(lower[finite])
+    high <- max(upper[finite])
+    needed <- low + (max(upper[under]) - low) / max(1.05 - 1.1 * share[["height"]], 0.2)
+    bottom_free <- min(lower[under]) >= low + (1.1 * share[["height"]] - 0.05) * (high - low)
+    if (needed > high && bottom_free) {
+      corner <- 0
+    } else if (needed > high) {
+      top <- rows[which(finite)[[1L]], ]
+      top$value <- needed
+      headroom <- ggplot2::geom_blank(data = top)
+    }
+  }
+  list(
+    headroom,
+    ggplot2::guides(colour = ggplot2::guide_legend(ncol = columns)),
+    ggplot2::theme(
+      legend.position = "inside",
+      # The small offset keeps the white background off the panel border.
+      legend.position.inside = c(0.003, abs(corner - 0.007)),
+      legend.justification.inside = c(0, corner),
+      legend.background = ggplot2::element_rect(fill = scales::alpha("white", 0.8), colour = NA),
+      legend.key = ggplot2::element_blank(),
+      legend.key.height = grid::unit(3, "mm"),
+      legend.key.spacing.y = grid::unit(0, "mm"),
+      legend.margin = ggplot2::margin(0.5, 0.5, 0.5, 0.5, unit = "mm"),
+      legend.box.spacing = grid::unit(0, "mm")
+    )
+  )
 }
 
 # Build the paired diagnostics from final daily values on the same grid and dates.
@@ -77,16 +129,17 @@
     ggplot2::geom_line(ggplot2::aes(linewidth = .data$series, alpha = .data$series),
                        data = data[line_rows, ], na.rm = TRUE) +
     ggplot2::geom_point(ggplot2::aes(shape = .data$series, alpha = .data$series),
-                        size = 0.9 * pt_to_mm, na.rm = TRUE) +
+                        size = 0.9 * pt_to_mm, na.rm = TRUE,
+                        show.legend = if (any(line_rows)) FALSE else NA) +
     ggplot2::facet_wrap(ggplot2::vars(.data$variable), nrow = 1L, scales = "free_y",
                         labeller = ggplot2::as_labeller(labels)) +
     ggplot2::scale_linewidth_manual(values = widths, guide = "none") +
     ggplot2::scale_alpha_manual(values = c(Baseline = 1, Perturbed = 0.95), guide = "none") +
-    ggplot2::scale_shape_manual(values = c(Baseline = 16, Perturbed = 18), name = NULL) +
-    ggplot2::guides(colour = ggplot2::guide_legend(
-      override.aes = list(linewidth = unname(widths), size = 1.2))) +
+    ggplot2::scale_shape_manual(values = c(Baseline = 16, Perturbed = 18), guide = "none") +
     ggplot2::labs(x = x_label, y = NULL) +
-    .perturbation_time_series_theme()
+    .perturbation_time_series_theme() +
+    .perturbation_inside_legend(data, 86) +
+    ggplot2::guides(colour = ggplot2::guide_legend(override.aes = list(linewidth = unname(widths))))
   attr(p, "weathergenr_geometry") <- list(size = c(180, 86) / 25.4)
   .style_perturbation_comparison(p, plot_style)
 }
@@ -95,7 +148,6 @@
   pt_to_mm <- 25.4 / 72
   theme_weathergenr(base_size = 7, base_family = "sans") +
     ggplot2::theme(
-      legend.position = "bottom",
       legend.key.width = grid::unit(8, "mm"),
       strip.background = ggplot2::element_rect(fill = "white", colour = NA),
       strip.text = ggplot2::element_text(hjust = 0, colour = "#17303C", size = 7),
@@ -107,7 +159,6 @@
       panel.border = ggplot2::element_rect(fill = NA, colour = "#8FA5B1", linewidth = 0.9 * pt_to_mm),
       axis.ticks = ggplot2::element_line(colour = "#82939B", linewidth = 0.6 * pt_to_mm),
       axis.ticks.length = grid::unit(2.5, "pt"),
-      axis.minor.ticks.length = grid::unit(1.5, "pt"),
       axis.text = ggplot2::element_text(colour = "#536875", size = 6),
       axis.title = ggplot2::element_text(colour = "#17303C", size = 7)
     )
@@ -163,6 +214,8 @@
 #' The default palette has eight colors. Further scenarios repeat them with dashed
 #' and then dotted lines. An `ensemble_palette` with fewer colors than scenarios
 #' is interpolated instead. Scenario bands become lighter as scenarios are added.
+#' The legend sits in a left corner of the precipitation panel, whose axis is
+#' extended when the legend would otherwise cover data.
 #'
 #' The bands describe the spread across realizations and widen with ensemble
 #' size. They do not represent total climate uncertainty.
@@ -285,23 +338,25 @@ plot_perturbation_ensemble <- function(baseline, scenarios, date, realization = 
   plot <- ggplot2::ggplot(data, ggplot2::aes(.data$period, .data$value, colour = .data$series,
                                              fill = .data$series, linetype = .data$series)) +
     # Lighter scenario bands keep many overlapping ranges from hiding the lines.
-    ggplot2::geom_ribbon(band, data = perturbed, alpha = min(0.2, 0.5 / n), colour = NA) +
-    ggplot2::geom_ribbon(band, data = reference, alpha = 0.2, colour = NA) +
+    ggplot2::geom_ribbon(band, data = perturbed, alpha = min(0.2, 0.5 / n), colour = NA,
+                         show.legend = FALSE) +
+    ggplot2::geom_ribbon(band, data = reference, alpha = 0.2, colour = NA, show.legend = FALSE) +
     ggplot2::geom_line(data = perturbed, linewidth = 0.5, na.rm = TRUE) +
     # A white edge separates the baseline from the scenario lines it crosses.
     ggplot2::geom_line(data = reference, colour = "white", linewidth = 1.15, na.rm = TRUE,
                        show.legend = FALSE) +
     ggplot2::geom_line(data = reference, linewidth = 0.8, na.rm = TRUE) +
-    ggplot2::geom_point(data = data[!drawable, ], size = 0.9, na.rm = TRUE, show.legend = FALSE) +
+    ggplot2::geom_point(data = data[!drawable, ], size = 0.9, na.rm = TRUE,
+                        show.legend = if (any(drawable)) FALSE else NA) +
     ggplot2::facet_wrap(ggplot2::vars(.data$variable), nrow = 1L, scales = "free_y",
                         labeller = ggplot2::as_labeller(labels)) +
     ggplot2::scale_colour_manual(values = colors, limits = series, name = NULL) +
-    ggplot2::scale_fill_manual(values = colors, limits = series, name = NULL) +
+    ggplot2::scale_fill_manual(values = colors, limits = series, guide = "none") +
     ggplot2::scale_linetype_manual(values = linetypes, limits = series, name = NULL) +
     x_axis +
     ggplot2::labs(x = if (seasonal) "Month" else "Serial year", y = NULL) +
     .perturbation_time_series_theme() +
-    ggplot2::theme(legend.key.height = grid::unit(3, "mm"))
+    .perturbation_inside_legend(data, 90)
   attr(plot, "weathergenr_geometry") <- list(size = c(180, 90) / 25.4)
   partial <- ggplot2::theme(text = ggplot2::element_text(size = 7))
   if (!is.null(plot_style$theme)) partial <- partial + plot_style$theme
