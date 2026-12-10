@@ -65,7 +65,7 @@ two.
    does not carry tags.
 
    ```powershell
-   git push origin master
+   git push origin main
    git push origin v<X.Y.Z>
    ```
 

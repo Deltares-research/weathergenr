@@ -3,7 +3,7 @@ title: Evaluation compares against a random slice of the observed record
 type: todo-item
 sequence: 5
 status: active
-branch: master
+branch: main
 area: code
 origin: BlueEarth CST WF3 consistency check, 2026-12-08
 queue:
@@ -29,7 +29,7 @@ Next: Review the local implementation and verification before landing the fix an
 
 ## Work location
 
-Current: primary checkout, master.
+Current: primary checkout, main.
 
 ## Evidence
 

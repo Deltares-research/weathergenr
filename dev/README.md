@@ -145,7 +145,7 @@ Both views show the same lean columns: `ID` · `Item` · `Area` · `#` · `State
   note's `doc:` field -- not inlined into the task note.
 - **Closing = `todoboard done <id> --result "..."`** -- records the result and
   moves the task folder to `tasks/_completed/<id>/`, keeping its evidence. Board
-  edits are committed on `master`; implementation branches never carry them.
+  edits are committed on `main`; implementation branches never carry them.
 - **Handoffs are self-contained.** A note handed to another session or runtime
   states objective, state, decisions, location, validation, next action, and
   blockers.

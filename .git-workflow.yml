@@ -4,7 +4,7 @@
 # before this file existed (an absent file already resolves to `full`), so
 # adding versioning changes no Git behavior on its own.
 mode: full
-trunk: master
+trunk: main
 # Persistent todo board (2026-11-17): primary may host development; each
 # additional writer works in its own worktree, and board edits stay on trunk.
 worktree_policy: concurrent
