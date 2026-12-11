@@ -14,7 +14,7 @@ print(x, ...)
 
 - x:
 
-  An object of class \`precip_qm_diagnostics\`.
+  An object of class `precip_qm_diagnostics`.
 
 - ...:
 
@@ -22,4 +22,4 @@ print(x, ...)
 
 ## Value
 
-The input \`x\`, invisibly.
+The input `x`, invisibly.

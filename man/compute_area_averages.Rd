@@ -18,9 +18,9 @@ compute_area_averages(obs_data, wyear_idx, wyear, vars)
 \value{
 A list with two elements:
 \describe{
-  \item{daily}{Data frame of area-averaged daily values with columns for
-    each variable plus wyear.}
-  \item{annual}{Tibble of annual means with columns wyear plus each variable.}
+\item{daily}{Data frame of area-averaged daily values with columns for
+each variable plus wyear.}
+\item{annual}{Tibble of annual means with columns wyear plus each variable.}
 }
 }
 \description{

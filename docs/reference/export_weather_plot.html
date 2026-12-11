@@ -9,7 +9,7 @@ or explicit dimensions in millimetres. No scientific data are recomputed."></hea
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -93,28 +93,28 @@ their figure family and explicit canvas size; other plots use square panels.</p>
 
 <p>Plotting entry points accept <code>plot_style = NULL</code> or a named list with:</p><dl><dt>theme</dt>
 <dd><p>A partial <code><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">ggplot2::theme()</a></code>. Applied after local settings,
-    so unspecified layout choices survive. Explicit font sizes win over
-    automatic export scaling. No global theme or options are changed.</p></dd>
+so unspecified layout choices survive. Explicit font sizes win over
+automatic export scaling. No global theme or options are changed.</p></dd>
 
-  <dt>colors</dt>
+<dt>colors</dt>
 <dd><p>A named character vector, with any of <code>observed</code>,
-    <code>simulated</code>, <code>reference</code>, <code>baseline</code>, or <code>perturbed</code>. Observed covers measured series;
-    simulated covers ensemble summaries, monochrome members and ribbons;
-    reference covers identity/zero guides, significance thresholds, contours
-    and cone-of-influence lines. Baseline and perturbed apply to the paired
-    climate perturbation plots. Omitted roles retain each plot's original
-    colors, which can differ between figures. Invisible layout points do not
-    carry semantic colors.</p></dd>
+<code>simulated</code>, <code>reference</code>, <code>baseline</code>, or <code>perturbed</code>. Observed covers measured series;
+simulated covers ensemble summaries, monochrome members and ribbons;
+reference covers identity/zero guides, significance thresholds, contours
+and cone-of-influence lines. Baseline and perturbed apply to the paired
+climate perturbation plots. Omitted roles retain each plot's original
+colors, which can differ between figures. Invisible layout points do not
+carry semantic colors.</p></dd>
 
-  <dt>ensemble_palette</dt>
+<dt>ensemble_palette</dt>
 <dd><p>Color vector interpolated across realization IDs
-    in the evaluation monthly-cycle plot, or used for the scenarios in
-    [plot_perturbation_ensemble()]. Omitted roles use each plot's default colors.</p></dd>
+in the evaluation monthly-cycle plot, or used for the scenarios in
+<code><a href="plot_perturbation_ensemble.html">plot_perturbation_ensemble()</a></code>. Omitted roles use each plot's default colors.</p></dd>
 
-  <dt>power_palette</dt>
+<dt>power_palette</dt>
 <dd><p>Color vector interpolated across log2 wavelet power.
-    Existing limits, squishing and white missing-value cells are preserved.
-    Omitted: retain the existing viridis C scale.</p></dd>
+Existing limits, squishing and white missing-value cells are preserved.
+Omitted: retain the existing viridis C scale.</p></dd>
 
 
 </dl><p>These are presentation settings only. YAML parsing and any consumer-specific
@@ -132,7 +132,7 @@ translation belong to the caller. Unknown fields and color roles are errors.</p>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 2.2.0. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 2.2.1. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

@@ -16,7 +16,7 @@
 \item{stat_fns}{Named list of summary functions.}
 }
 \value{
-Long-format data frame with `variable`, `stat`, and `value`.
+Long-format data frame with \code{variable}, \code{stat}, and \code{value}.
 }
 \description{
 Summarize grouped statistics

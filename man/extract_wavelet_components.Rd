@@ -40,7 +40,7 @@ extract_wavelet_components(
 }
 \value{
 Numeric matrix with one column per selected component and, if requested,
-  a final \code{"Noise"} residual column.
+a final \code{"Noise"} residual column.
 }
 \description{
 Reconstructs time-domain components from selected wavelet scales using the

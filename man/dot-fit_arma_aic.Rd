@@ -15,7 +15,7 @@
 }
 \value{
 List with ar, ma, sigma2, residuals, and order. Returns NULL if no
-  candidate fit succeeds.
+candidate fit succeeds.
 }
 \description{
 Fits ARMA(p,q) models using stats::arima with include.mean = FALSE and

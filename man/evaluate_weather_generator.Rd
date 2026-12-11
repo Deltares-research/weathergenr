@@ -29,18 +29,18 @@ evaluate_weather_generator(
 }
 \arguments{
 \item{daily_sim}{List of simulated weather realizations. Each element should be
-a list of data frames (one per grid cell), containing daily values and a `date` column.}
+a list of data frames (one per grid cell), containing daily values and a \code{date} column.}
 
 \item{daily_obs}{List of observed weather data frames (one per grid cell). Each
-should contain a `date` column and the variables specified in `vars`.}
+should contain a \code{date} column and the variables specified in \code{vars}.}
 
-\item{vars}{Character vector of variable names to evaluate (e.g., `c("precip", "temp")`).
+\item{vars}{Character vector of variable names to evaluate (e.g., \code{c("precip", "temp")}).
 Must include "precip" for wet/dry spell analysis.}
 
 \item{variable_labels}{Optional character vector of variable labels for plots.
-Defaults to `vars` if `NULL`.}
+Defaults to \code{vars} if \code{NULL}.}
 
-\item{n_realizations}{Integer. Number of synthetic realizations in `daily_sim`.}
+\item{n_realizations}{Integer. Number of synthetic realizations in \code{daily_sim}.}
 
 \item{year_start_month}{Integer in 1:12. First month of the simulation year.
 Use 1 for calendar-year simulations (default), or another month for
@@ -53,21 +53,21 @@ complete observed and simulated years.}
 \item{extreme_q}{Numeric between 0 and 1. Quantile threshold for extremely
 wet days (default = 0.8).}
 
-\item{out_dir}{Character. Directory path to save generated plots. If `NULL`,
-plots are not saved to disk. Named `out_dir` to match
-[generate_weather()] and [run_weather_generator()]; see `output_dir` below.}
+\item{out_dir}{Character. Directory path to save generated plots. If \code{NULL},
+plots are not saved to disk. Named \code{out_dir} to match
+\code{\link[=generate_weather]{generate_weather()}} and \code{\link[=run_weather_generator]{run_weather_generator()}}; see \code{output_dir} below.}
 
-\item{save_plots}{Logical. Whether to save plots to `out_dir` (default = `TRUE`).}
+\item{save_plots}{Logical. Whether to save plots to \code{out_dir} (default = \code{TRUE}).}
 
-\item{show_title}{Logical. Whether to display titles in plots (default = `TRUE`).}
+\item{show_title}{Logical. Whether to display titles in plots (default = \code{TRUE}).}
 
 \item{verbose}{Logical. Whether to emit console messages and the fit summary table.}
 
 \item{parallel}{Logical. Whether to parallelize per-realization summaries
-(default = `FALSE`).}
+(default = \code{FALSE}).}
 
-\item{n_cores}{Optional integer. Number of cores to use when `parallel = TRUE`.
-Defaults to available physical cores and is capped at `n_realizations`.}
+\item{n_cores}{Optional integer. Number of cores to use when \code{parallel = TRUE}.
+Defaults to available physical cores and is capped at \code{n_realizations}.}
 
 \item{eval_max_grids}{Integer. Maximum number of grid cells to evaluate (default = 25).
 If more grids are provided, a random subsample is used to control memory.}
@@ -77,31 +77,31 @@ If NULL and grids are subsampled, the selected grids can vary between runs.}
 
 \item{plot_dpi}{Numeric. Raster resolution for saved diagnostic plots
 (default = 300). Rendering and writing the PNGs is roughly a quarter of an
-evaluation run, and that cost scales with `dpi`, so lowering this is the
-simplest way to speed up iterative work. Ignored when `save_plots = FALSE`.}
+evaluation run, and that cost scales with \code{dpi}, so lowering this is the
+simplest way to speed up iterative work. Ignored when \code{save_plots = FALSE}.}
 
-\item{plot_device}{Optional graphics device passed to [ggplot2::ggsave()]
-(default `NULL`, letting `ggsave()` infer it from the file extension).
-Supplying a faster device, for example `ragg::agg_png`, typically halves
-the remaining render cost. `ragg` is not a dependency of this package; pass
+\item{plot_device}{Optional graphics device passed to \code{\link[ggplot2:ggsave]{ggplot2::ggsave()}}
+(default \code{NULL}, letting \code{ggsave()} infer it from the file extension).
+Supplying a faster device, for example \code{ragg::agg_png}, typically halves
+the remaining render cost. \code{ragg} is not a dependency of this package; pass
 the function only if you have it installed.}
 
-\item{output_dir}{Deprecated. The former name of `out_dir`. Supplying it
+\item{output_dir}{Deprecated. The former name of \code{out_dir}. Supplying it
 still works but warns; supplying both is an error. Renamed in 2.0.0 so that
-one directory argument has one name across [generate_weather()],
-[run_weather_generator()] and this function.}
+one directory argument has one name across \code{\link[=generate_weather]{generate_weather()}},
+\code{\link[=run_weather_generator]{run_weather_generator()}} and this function.}
 
 \item{plot_style}{Optional presentation list; see the Plot styles section of
 \code{\link{export_weather_plot}}. Default NULL preserves existing styling.}
 }
 \value{
-A named list of `ggplot2` plot objects with class "weather_assessment".
-  The returned object also contains attributes:
-  \itemize{
-    \item \code{fit_summary}: data frame of per-realization fit metrics and ranks.
-    \item \code{metadata}: list with \code{n_grids}, \code{n_realizations},
-      \code{variables}, and \code{assessment_date}.
-  }
+A named list of \code{ggplot2} plot objects with class "weather_assessment".
+The returned object also contains attributes:
+\itemize{
+\item \code{fit_summary}: data frame of per-realization fit metrics and ranks.
+\item \code{metadata}: list with \code{n_grids}, \code{n_realizations},
+\code{variables}, and \code{assessment_date}.
+}
 }
 \description{
 Run a comprehensive diagnostic evaluation comparing synthetic weather
@@ -117,12 +117,12 @@ observations and allows the observed and simulated periods to differ in length.
 The annual precipitation plot shows both periods from their respective first
 years on a serial-year axis. The function optionally subsamples grid cells to
 manage memory and returns diagnostic plots alongside a fit table. Missing values
-are ignored in summary statistics (`na.rm = TRUE`), and correlations use
-pairwise complete observations. If `parallel = TRUE`, per-realization summaries
-run on a cluster via `parallel::makeCluster()`; `n_cores` defaults to available
-physical cores and is capped at `n_realizations`. For small/medium workloads,
+are ignored in summary statistics (\code{na.rm = TRUE}), and correlations use
+pairwise complete observations. If \code{parallel = TRUE}, per-realization summaries
+run on a cluster via \code{parallel::makeCluster()}; \code{n_cores} defaults to available
+physical cores and is capped at \code{n_realizations}. For small/medium workloads,
 cluster startup overhead can outweigh gains; parallelization is most beneficial
-with many realizations and/or large grid counts. Use `seed` for reproducible
+with many realizations and/or large grid counts. Use \code{seed} for reproducible
 grid subsampling; the original RNG state is restored on exit.
 }
 \examples{

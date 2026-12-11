@@ -15,7 +15,7 @@ defaults unchanged."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -64,42 +64,42 @@ defaults unchanged.</p>
 relaxation logic.</p>
 <p>Distributional tolerances:</p><dl><dt>mean</dt>
 <dd><p>Maximum absolute relative difference in the mean between a
-  simulated realization and the observed series. Default 0.03.</p></dd>
+simulated realization and the observed series. Default 0.03.</p></dd>
 
-  <dt>sd</dt>
+<dt>sd</dt>
 <dd><p>Maximum absolute relative difference in standard deviation between
-  a simulated realization and the observed series. Default 0.03.</p></dd>
+a simulated realization and the observed series. Default 0.03.</p></dd>
 
 
 </dl><p>Tail mass behavior:</p><dl><dt>tail_low_p</dt>
 <dd><p>Lower quantile used to define the low tail threshold in the
-  observed series. Default 0.20.</p></dd>
+observed series. Default 0.20.</p></dd>
 
-  <dt>tail_high_p</dt>
+<dt>tail_high_p</dt>
 <dd><p>Upper quantile used to define the high tail threshold in
-  the observed series. Default 0.80.</p></dd>
+the observed series. Default 0.80.</p></dd>
 
-  <dt>tail_tol_log</dt>
+<dt>tail_tol_log</dt>
 <dd><p>Maximum absolute log difference between simulated and
-  observed tail mass metrics. Default log(1.25), i.e. the simulated tail mass
-  must be within a factor of 1.25 of the observed. Looser than the 3 percent
-  allowed on <code>mean</code> and <code>sd</code> because tail mass, computed over the
-  few points beyond a quantile of a two-decade record, is a far noisier
-  statistic; at log(1.03) this criterion admitted well under one percent of
-  candidates and the relaxation loop ended up setting the effective bound.</p></dd>
+observed tail mass metrics. Default log(1.25), i.e. the simulated tail mass
+must be within a factor of 1.25 of the observed. Looser than the 3 percent
+allowed on <code>mean</code> and <code>sd</code> because tail mass, computed over the
+few points beyond a quantile of a two-decade record, is a far noisier
+statistic; at log(1.03) this criterion admitted well under one percent of
+candidates and the relaxation loop ended up setting the effective bound.</p></dd>
 
-  <dt>tail_eps</dt>
+<dt>tail_eps</dt>
 <dd><p>Positive constant used for numerical stability in log
-  transforms. Default 1e-5.</p></dd>
+transforms. Default 1e-5.</p></dd>
 
 
 </dl><p>Spectral similarity:</p><dl><dt>spectral_cor_min</dt>
 <dd><p>Minimum correlation between log transformed observed
-  and simulated global wavelet spectra. Default 0.60.</p></dd>
+and simulated global wavelet spectra. Default 0.60.</p></dd>
 
-  <dt>spectral_eps</dt>
+<dt>spectral_eps</dt>
 <dd><p>Positive constant used for numerical stability in
-  spectral log transforms. Default 1e-10.</p></dd>
+spectral log transforms. Default 1e-10.</p></dd>
 
 
 </dl><p>Peak matching. This criterion is deliberately length-adaptive: it constrains
@@ -117,76 +117,76 @@ and requiring simulated traces to reproduce a 16.5-year cycle seen in 20
 years of data selects for a sampling artefact.</p>
 <dl><dt>n_sig_peaks_max</dt>
 <dd><p>Maximum number of significant observed spectral peaks
-  to enforce. Default 2.</p></dd>
+to enforce. Default 2.</p></dd>
 
-  <dt>peak_period_tol</dt>
+<dt>peak_period_tol</dt>
 <dd><p>Tolerance for matching peak periods in log2 period
-  space. Default 0.50.</p></dd>
+space. Default 0.50.</p></dd>
 
-  <dt>peak_mag_tol_log</dt>
+<dt>peak_mag_tol_log</dt>
 <dd><p>Tolerance for matching peak magnitudes as the
-  absolute log ratio between simulated and observed peak power. Default
-  log(1.5).</p></dd>
+absolute log ratio between simulated and observed peak power. Default
+log(1.5).</p></dd>
 
-  <dt>peak_match_frac_min</dt>
+<dt>peak_match_frac_min</dt>
 <dd><p>Minimum fraction of significant observed peaks
-  that must be matched. Default 1.0 – every peak that was found, which on a
-  short record is none, in which case the criterion admits everything. A
-  default of 1.0 therefore reads as strict but is only as strict as the
-  record allows; check <code>diagnostics$spectral_diag$n_sig_peaks_found</code>
-  before concluding this filter did anything.</p></dd>
+that must be matched. Default 1.0 – every peak that was found, which on a
+short record is none, in which case the criterion admits everything. A
+default of 1.0 therefore reads as strict but is only as strict as the
+record allows; check <code>diagnostics$spectral_diag$n_sig_peaks_found</code>
+before concluding this filter did anything.</p></dd>
 
 
 </dl><p>Plot controls:</p><dl><dt>plot_wavelet_q</dt>
 <dd><p>Two probabilities used to summarize simulated spectra
-  in diagnostic plots. Default c(0.50, 0.95).</p></dd>
+in diagnostic plots. Default c(0.50, 0.95).</p></dd>
 
 
 </dl><p>Relaxation controls:</p><dl><dt>relax_mult</dt>
 <dd><p>Multiplicative factor applied when relaxing some bounds.
-  Default 1.25.</p></dd>
+Default 1.25.</p></dd>
 
-  <dt>relax_mean_max</dt>
+<dt>relax_mean_max</dt>
 <dd><p>Maximum allowed mean tolerance during relaxation.
-  Default 0.25.</p></dd>
+Default 0.25.</p></dd>
 
-  <dt>relax_sd_max</dt>
+<dt>relax_sd_max</dt>
 <dd><p>Maximum allowed sd tolerance during relaxation.
-  Default 0.25.</p></dd>
+Default 0.25.</p></dd>
 
-  <dt>relax_tail_tol_log_max</dt>
+<dt>relax_tail_tol_log_max</dt>
 <dd><p>Maximum tail tolerance during relaxation.
-  Default log(2.0).</p></dd>
+Default log(2.0).</p></dd>
 
-  <dt>relax_tail_p_step</dt>
+<dt>relax_tail_p_step</dt>
 <dd><p>Step size for relaxing tail quantiles. Default
-  0.02.</p></dd>
+0.02.</p></dd>
 
-  <dt>relax_tail_p_low_max</dt>
+<dt>relax_tail_p_low_max</dt>
 <dd><p>Maximum lower tail quantile during relaxation.
-  Default 0.40.</p></dd>
+Default 0.40.</p></dd>
 
-  <dt>relax_tail_p_high_min</dt>
+<dt>relax_tail_p_high_min</dt>
 <dd><p>Minimum upper tail quantile during relaxation.
-  Default 0.40.</p></dd>
+Default 0.40.</p></dd>
 
-  <dt>relax_spectral_cor_step</dt>
+<dt>relax_spectral_cor_step</dt>
 <dd><p>Decrement applied to spectral_cor_min during
-  wavelet relaxation. Default 0.05.</p></dd>
+wavelet relaxation. Default 0.05.</p></dd>
 
-  <dt>relax_spectral_cor_min</dt>
+<dt>relax_spectral_cor_min</dt>
 <dd><p>Minimum spectral_cor_min allowed during
-  relaxation. Default 0.30.</p></dd>
+relaxation. Default 0.30.</p></dd>
 
-  <dt>relax_peak_match_frac_step</dt>
+<dt>relax_peak_match_frac_step</dt>
 <dd><p>Decrement applied to peak_match_frac_min
-  during wavelet relaxation. Default 0.10.</p></dd>
+during wavelet relaxation. Default 0.10.</p></dd>
 
-  <dt>relax_peak_match_frac_min</dt>
+<dt>relax_peak_match_frac_min</dt>
 <dd><p>Minimum peak_match_frac_min allowed during
-  relaxation. Default 0.00.</p></dd>
+relaxation. Default 0.00.</p></dd>
 
-  <dt>relax_max_iter</dt>
+<dt>relax_max_iter</dt>
 <dd><p>Maximum number of relaxation iterations. Default 20.</p></dd>
 
 
@@ -197,7 +197,7 @@ years of data selects for a sampling artefact.</p>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 2.2.0. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 2.2.1. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

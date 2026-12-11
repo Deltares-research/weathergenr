@@ -15,7 +15,7 @@ stochastic weather generator performance."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -81,26 +81,26 @@ stochastic weather generator performance.</p>
 
 <dl><dt id="arg-daily-sim">daily_sim<a class="anchor" aria-label="anchor" href="#arg-daily-sim"></a></dt>
 <dd><p>List of simulated weather realizations. Each element should be
-a list of data frames (one per grid cell), containing daily values and a `date` column.</p></dd>
+a list of data frames (one per grid cell), containing daily values and a <code>date</code> column.</p></dd>
 
 
 <dt id="arg-daily-obs">daily_obs<a class="anchor" aria-label="anchor" href="#arg-daily-obs"></a></dt>
 <dd><p>List of observed weather data frames (one per grid cell). Each
-should contain a `date` column and the variables specified in `vars`.</p></dd>
+should contain a <code>date</code> column and the variables specified in <code>vars</code>.</p></dd>
 
 
 <dt id="arg-vars">vars<a class="anchor" aria-label="anchor" href="#arg-vars"></a></dt>
-<dd><p>Character vector of variable names to evaluate (e.g., `c("precip", "temp")`).
+<dd><p>Character vector of variable names to evaluate (e.g., <code>c("precip", "temp")</code>).
 Must include "precip" for wet/dry spell analysis.</p></dd>
 
 
 <dt id="arg-variable-labels">variable_labels<a class="anchor" aria-label="anchor" href="#arg-variable-labels"></a></dt>
 <dd><p>Optional character vector of variable labels for plots.
-Defaults to `vars` if `NULL`.</p></dd>
+Defaults to <code>vars</code> if <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-n-realizations">n_realizations<a class="anchor" aria-label="anchor" href="#arg-n-realizations"></a></dt>
-<dd><p>Integer. Number of synthetic realizations in `daily_sim`.</p></dd>
+<dd><p>Integer. Number of synthetic realizations in <code>daily_sim</code>.</p></dd>
 
 
 <dt id="arg-year-start-month">year_start_month<a class="anchor" aria-label="anchor" href="#arg-year-start-month"></a></dt>
@@ -121,17 +121,17 @@ wet days (default = 0.8).</p></dd>
 
 
 <dt id="arg-out-dir">out_dir<a class="anchor" aria-label="anchor" href="#arg-out-dir"></a></dt>
-<dd><p>Character. Directory path to save generated plots. If `NULL`,
-plots are not saved to disk. Named `out_dir` to match
-[generate_weather()] and [run_weather_generator()]; see `output_dir` below.</p></dd>
+<dd><p>Character. Directory path to save generated plots. If <code>NULL</code>,
+plots are not saved to disk. Named <code>out_dir</code> to match
+<code><a href="generate_weather.html">generate_weather()</a></code> and <code><a href="run_weather_generator.html">run_weather_generator()</a></code>; see <code>output_dir</code> below.</p></dd>
 
 
 <dt id="arg-save-plots">save_plots<a class="anchor" aria-label="anchor" href="#arg-save-plots"></a></dt>
-<dd><p>Logical. Whether to save plots to `out_dir` (default = `TRUE`).</p></dd>
+<dd><p>Logical. Whether to save plots to <code>out_dir</code> (default = <code>TRUE</code>).</p></dd>
 
 
 <dt id="arg-show-title">show_title<a class="anchor" aria-label="anchor" href="#arg-show-title"></a></dt>
-<dd><p>Logical. Whether to display titles in plots (default = `TRUE`).</p></dd>
+<dd><p>Logical. Whether to display titles in plots (default = <code>TRUE</code>).</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
@@ -140,12 +140,12 @@ plots are not saved to disk. Named `out_dir` to match
 
 <dt id="arg-parallel">parallel<a class="anchor" aria-label="anchor" href="#arg-parallel"></a></dt>
 <dd><p>Logical. Whether to parallelize per-realization summaries
-(default = `FALSE`).</p></dd>
+(default = <code>FALSE</code>).</p></dd>
 
 
 <dt id="arg-n-cores">n_cores<a class="anchor" aria-label="anchor" href="#arg-n-cores"></a></dt>
-<dd><p>Optional integer. Number of cores to use when `parallel = TRUE`.
-Defaults to available physical cores and is capped at `n_realizations`.</p></dd>
+<dd><p>Optional integer. Number of cores to use when <code>parallel = TRUE</code>.
+Defaults to available physical cores and is capped at <code>n_realizations</code>.</p></dd>
 
 
 <dt id="arg-eval-max-grids">eval_max_grids<a class="anchor" aria-label="anchor" href="#arg-eval-max-grids"></a></dt>
@@ -161,23 +161,23 @@ If NULL and grids are subsampled, the selected grids can vary between runs.</p><
 <dt id="arg-plot-dpi">plot_dpi<a class="anchor" aria-label="anchor" href="#arg-plot-dpi"></a></dt>
 <dd><p>Numeric. Raster resolution for saved diagnostic plots
 (default = 300). Rendering and writing the PNGs is roughly a quarter of an
-evaluation run, and that cost scales with `dpi`, so lowering this is the
-simplest way to speed up iterative work. Ignored when `save_plots = FALSE`.</p></dd>
+evaluation run, and that cost scales with <code>dpi</code>, so lowering this is the
+simplest way to speed up iterative work. Ignored when <code>save_plots = FALSE</code>.</p></dd>
 
 
 <dt id="arg-plot-device">plot_device<a class="anchor" aria-label="anchor" href="#arg-plot-device"></a></dt>
-<dd><p>Optional graphics device passed to [ggplot2::ggsave()]
-(default `NULL`, letting `ggsave()` infer it from the file extension).
-Supplying a faster device, for example `ragg::agg_png`, typically halves
-the remaining render cost. `ragg` is not a dependency of this package; pass
+<dd><p>Optional graphics device passed to <code><a href="https://ggplot2.tidyverse.org/reference/ggsave.html" class="external-link">ggplot2::ggsave()</a></code>
+(default <code>NULL</code>, letting <code>ggsave()</code> infer it from the file extension).
+Supplying a faster device, for example <code><a href="https://ragg.r-lib.org/reference/agg_png.html" class="external-link">ragg::agg_png</a></code>, typically halves
+the remaining render cost. <code>ragg</code> is not a dependency of this package; pass
 the function only if you have it installed.</p></dd>
 
 
 <dt id="arg-output-dir">output_dir<a class="anchor" aria-label="anchor" href="#arg-output-dir"></a></dt>
-<dd><p>Deprecated. The former name of `out_dir`. Supplying it
+<dd><p>Deprecated. The former name of <code>out_dir</code>. Supplying it
 still works but warns; supplying both is an error. Renamed in 2.0.0 so that
-one directory argument has one name across [generate_weather()],
-[run_weather_generator()] and this function.</p></dd>
+one directory argument has one name across <code><a href="generate_weather.html">generate_weather()</a></code>,
+<code><a href="run_weather_generator.html">run_weather_generator()</a></code> and this function.</p></dd>
 
 
 <dt id="arg-plot-style">plot_style<a class="anchor" aria-label="anchor" href="#arg-plot-style"></a></dt>
@@ -187,10 +187,10 @@ one directory argument has one name across [generate_weather()],
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A named list of `ggplot2` plot objects with class "weather_assessment".
-  The returned object also contains attributes:</p><ul><li><p><code>fit_summary</code>: data frame of per-realization fit metrics and ranks.</p></li>
+    <p>A named list of <code>ggplot2</code> plot objects with class "weather_assessment".
+The returned object also contains attributes:</p><ul><li><p><code>fit_summary</code>: data frame of per-realization fit metrics and ranks.</p></li>
 <li><p><code>metadata</code>: list with <code>n_grids</code>, <code>n_realizations</code>,
-      <code>variables</code>, and <code>assessment_date</code>.</p></li>
+<code>variables</code>, and <code>assessment_date</code>.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -200,12 +200,12 @@ observations and allows the observed and simulated periods to differ in length.
 The annual precipitation plot shows both periods from their respective first
 years on a serial-year axis. The function optionally subsamples grid cells to
 manage memory and returns diagnostic plots alongside a fit table. Missing values
-are ignored in summary statistics (`na.rm = TRUE`), and correlations use
-pairwise complete observations. If `parallel = TRUE`, per-realization summaries
-run on a cluster via `parallel::makeCluster()`; `n_cores` defaults to available
-physical cores and is capped at `n_realizations`. For small/medium workloads,
+are ignored in summary statistics (<code>na.rm = TRUE</code>), and correlations use
+pairwise complete observations. If <code>parallel = TRUE</code>, per-realization summaries
+run on a cluster via <code><a href="https://rdrr.io/r/parallel/makeCluster.html" class="external-link">parallel::makeCluster()</a></code>; <code>n_cores</code> defaults to available
+physical cores and is capped at <code>n_realizations</code>. For small/medium workloads,
 cluster startup overhead can outweigh gains; parallelization is most beneficial
-with many realizations and/or large grid counts. Use `seed` for reproducible
+with many realizations and/or large grid counts. Use <code>seed</code> for reproducible
 grid subsampling; the original RNG state is restored on exit.</p>
     </div>
 
@@ -233,13 +233,13 @@ grid subsampling; the original RNG state is restored on exit.</p>
 <span class="r-in"><span>  save_plots <span class="op">=</span> <span class="cn">FALSE</span>,</span></span>
 <span class="r-in"><span>  show_title <span class="op">=</span> <span class="cn">FALSE</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 16:02:31 - eval - Evaluation Started: Variables = precip,temp</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 16:02:31 - eval - Parameters: wet.q = 0.2 | extreme.q = 0.8</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 16:02:31 - eval - Standardizing observed and simulated periods to full years</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 16:02:31 - eval - Standardized period | Obs = 2001-2001 | Sim = 2001-2001</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 16:02:31 - eval - Processing observed data</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 16:02:31 - eval - Processing simulated data (1 realizations)</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 16:02:31 - eval - Generating diagnostic plots</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 18:53:52 - eval - Evaluation Started: Variables = precip,temp</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 18:53:52 - eval - Parameters: wet.q = 0.2 | extreme.q = 0.8</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 18:53:52 - eval - Standardizing observed and simulated periods to full years</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 18:53:52 - eval - Standardized period | Obs = 2001-2001 | Sim = 2001-2001</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 18:53:52 - eval - Processing observed data</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 18:53:52 - eval - Processing simulated data (1 realizations)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 18:53:52 - eval - Generating diagnostic plots</span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>There were 2 warnings in `dplyr::summarise()`.</span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> The first warning was:</span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> In argument: `.min = min(c(.data[["Observed"]], .data[["Simulated"]]), na.rm</span>
@@ -247,14 +247,14 @@ grid subsampling; the original RNG state is restored on exit.</p>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> Caused by warning in `min()`:</span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #BBBB00;">!</span> no non-missing arguments to min; returning Inf</span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Run `dplyr::last_dplyr_warnings()` to see the 1 remaining warning.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 16:02:32 - eval - Computing fit metrics for all realizations</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 18:53:53 - eval - Computing fit metrics for all realizations</span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>There were 2 warnings in `dplyr::mutate()`.</span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> The first warning was:</span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> In argument: `dplyr::across(...)`.</span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> Caused by warning in `min()`:</span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #BBBB00;">!</span> no non-missing arguments to min; returning Inf</span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Run `dplyr::last_dplyr_warnings()` to see the 1 remaining warning.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 16:02:32 - eval - Displaying fit assessment summary</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 18:53:53 - eval - Displaying fit assessment summary</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> =============================================================================================== </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  FIT ASSESSMENT SUMMARY - ALL REALIZATIONS</span>
@@ -281,7 +281,7 @@ grid subsampling; the original RNG state is restored on exit.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   - Worst realization : 1 (score = 0.0000)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   - Median score      : 0.0000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 16:02:32 - eval - Completed in 1.5 seconds</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 18:53:53 - eval - Completed in 1.3 seconds</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "weather_assessment" "list"              </span>
 <span class="r-in"><span></span></span>
@@ -292,7 +292,7 @@ grid subsampling; the original RNG state is restored on exit.</p>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 2.2.0. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 2.2.1. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

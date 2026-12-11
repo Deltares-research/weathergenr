@@ -13,8 +13,9 @@ This is primarily intended for interactive review of model performance.
 
 - fit_summary:
 
-  Data frame returned by \`.summarize_realization_fit()\`.
+  Data frame returned by
+  [`.summarize_realization_fit()`](https://deltares-research.github.io/weathergenr/reference/dot-summarize_realization_fit.md).
 
 ## Value
 
-Invisibly returns \`fit_summary\`.
+Invisibly returns `fit_summary`.

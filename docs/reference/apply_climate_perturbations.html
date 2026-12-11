@@ -4,12 +4,14 @@ modular and physically interpretable way. The function operates independently on
 precipitation intensity, precipitation occurrence, temperature, and (optionally)
 potential evapotranspiration (PET).
 The perturbation workflow is:
-1. Construct a simulation-year index from `date` (`1..n_years`).
-2. Optionally modify monthly wet-day probabilities within each (year index, month) group.
-3. Apply precipitation intensity perturbations to wet days using Gamma-based quantile mapping
-   via [adjust_precipitation_qm()].
-4. Apply temperature perturbations using monthly additive deltas (step change or transient ramp).
-5. Optionally recompute PET from perturbed temperature fields.
+Construct a simulation-year index from date (1..n_years).
+Optionally modify monthly wet-day probabilities within each (year index, month) group.
+Apply precipitation intensity perturbations to wet days using Gamma-based quantile mapping
+via adjust_precipitation_qm().
+Apply temperature perturbations using monthly additive deltas (step change or transient ramp).
+Optionally recompute PET from perturbed temperature fields.
+
+
 This function is intended for climate stress testing and scenario analysis, where
 controlled changes in mean climate, variability, and extremes are required while
 preserving realistic daily structure."><meta property="og:description" content="Applies monthly climate perturbations to daily gridded weather simulations in a
@@ -17,12 +19,14 @@ modular and physically interpretable way. The function operates independently on
 precipitation intensity, precipitation occurrence, temperature, and (optionally)
 potential evapotranspiration (PET).
 The perturbation workflow is:
-1. Construct a simulation-year index from `date` (`1..n_years`).
-2. Optionally modify monthly wet-day probabilities within each (year index, month) group.
-3. Apply precipitation intensity perturbations to wet days using Gamma-based quantile mapping
-   via [adjust_precipitation_qm()].
-4. Apply temperature perturbations using monthly additive deltas (step change or transient ramp).
-5. Optionally recompute PET from perturbed temperature fields.
+Construct a simulation-year index from date (1..n_years).
+Optionally modify monthly wet-day probabilities within each (year index, month) group.
+Apply precipitation intensity perturbations to wet days using Gamma-based quantile mapping
+via adjust_precipitation_qm().
+Apply temperature perturbations using monthly additive deltas (step change or transient ramp).
+Optionally recompute PET from perturbed temperature fields.
+
+
 This function is intended for climate stress testing and scenario analysis, where
 controlled changes in mean climate, variability, and extremes are required while
 preserving realistic daily structure."></head><body>
@@ -33,7 +37,7 @@ preserving realistic daily structure."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -64,14 +68,13 @@ preserving realistic daily structure."></head><body>
 modular and physically interpretable way. The function operates independently on
 precipitation intensity, precipitation occurrence, temperature, and (optionally)
 potential evapotranspiration (PET).</p>
-<p>The perturbation workflow is:
-1. Construct a simulation-year index from `date` (`1..n_years`).
-2. Optionally modify monthly wet-day probabilities within each (year index, month) group.
-3. Apply precipitation intensity perturbations to wet days using Gamma-based quantile mapping
-   via [adjust_precipitation_qm()].
-4. Apply temperature perturbations using monthly additive deltas (step change or transient ramp).
-5. Optionally recompute PET from perturbed temperature fields.</p>
-<p>This function is intended for climate stress testing and scenario analysis, where
+<p>The perturbation workflow is:</p><ol><li><p>Construct a simulation-year index from <code>date</code> (<code>1..n_years</code>).</p></li>
+<li><p>Optionally modify monthly wet-day probabilities within each (year index, month) group.</p></li>
+<li><p>Apply precipitation intensity perturbations to wet days using Gamma-based quantile mapping
+via <code><a href="adjust_precipitation_qm.html">adjust_precipitation_qm()</a></code>.</p></li>
+<li><p>Apply temperature perturbations using monthly additive deltas (step change or transient ramp).</p></li>
+<li><p>Optionally recompute PET from perturbed temperature fields.</p></li>
+</ol><p>This function is intended for climate stress testing and scenario analysis, where
 controlled changes in mean climate, variability, and extremes are required while
 preserving realistic daily structure.</p>
     </div>
@@ -114,14 +117,14 @@ preserving realistic daily structure.</p>
 
 
 <dl><dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
-<dd><p>List of data.frames, one per grid cell. Each data.frame must contain `precip`,
-`temp`, `temp_min`, and `temp_max`. If `compute_pet = TRUE`, a column `pet` is added or
+<dd><p>List of data.frames, one per grid cell. Each data.frame must contain <code>precip</code>,
+<code>temp</code>, <code>temp_min</code>, and <code>temp_max</code>. If <code>compute_pet = TRUE</code>, a column <code>pet</code> is added or
 overwritten.</p></dd>
 
 
 <dt id="arg-grid">grid<a class="anchor" aria-label="anchor" href="#arg-grid"></a></dt>
-<dd><p>Data frame of grid metadata with `nrow(grid) == length(data)`. Must include a
-latitude column: `lat` (preferred) or `y` (legacy).</p></dd>
+<dd><p>Data frame of grid metadata with <code>nrow(grid) == length(data)</code>. Must include a
+latitude column: <code>lat</code> (preferred) or <code>y</code> (legacy).</p></dd>
 
 
 <dt id="arg-date">date<a class="anchor" aria-label="anchor" href="#arg-date"></a></dt>
@@ -130,7 +133,7 @@ Used to derive month and simulation-year indices.</p></dd>
 
 
 <dt id="arg-precip-mean-factor">precip_mean_factor<a class="anchor" aria-label="anchor" href="#arg-precip-mean-factor"></a></dt>
-<dd><p>Numeric vector of length 12 or numeric matrix `(n_years x 12)`. Monthly
+<dd><p>Numeric vector of length 12 or numeric matrix <code>(n_years x 12)</code>. Monthly
 multiplicative factors applied to wet-day precipitation mean during intensity perturbation.
 Wet-day means from intensity mapping are matched for each calendar month and grid cell over
 the full simulation period. For year-varying factors, the period target uses their arithmetic
@@ -139,56 +142,56 @@ precipitation bounds can change the mean.</p></dd>
 
 
 <dt id="arg-precip-var-factor">precip_var_factor<a class="anchor" aria-label="anchor" href="#arg-precip-var-factor"></a></dt>
-<dd><p>Numeric vector of length 12 or numeric matrix `(n_years x 12)`. Monthly
+<dd><p>Numeric vector of length 12 or numeric matrix <code>(n_years x 12)</code>. Monthly
 variance factors for the fitted wet-day Gamma distribution. With
-`scale_var_with_mean = TRUE`, they multiply the squared mean factors and
+<code>scale_var_with_mean = TRUE</code>, they multiply the squared mean factors and
 default to 1. The realized variance can differ after the pooled mean correction.</p></dd>
 
 
 <dt id="arg-precip-occurrence-factor">precip_occurrence_factor<a class="anchor" aria-label="anchor" href="#arg-precip-occurrence-factor"></a></dt>
-<dd><p>Optional numeric vector of length 12 or numeric matrix `(n_years x 12)`.
+<dd><p>Optional numeric vector of length 12 or numeric matrix <code>(n_years x 12)</code>.
 Multiplicative factors applied to monthly wet-day probability.</p></dd>
 
 
 <dt id="arg-precip-intensity-threshold">precip_intensity_threshold<a class="anchor" aria-label="anchor" href="#arg-precip-intensity-threshold"></a></dt>
-<dd><p>Numeric scalar `&gt;= 0`. Defines wet days as `precip &gt; precip_intensity_threshold`.
-Also passed to [adjust_precipitation_qm()] as `intensity_threshold`. Default is 0.</p></dd>
+<dd><p>Numeric scalar <code>&gt;= 0</code>. Defines wet days as <code>precip &gt; precip_intensity_threshold</code>.
+Also passed to <code><a href="adjust_precipitation_qm.html">adjust_precipitation_qm()</a></code> as <code>intensity_threshold</code>. Default is 0.</p></dd>
 
 
 <dt id="arg-temp-delta">temp_delta<a class="anchor" aria-label="anchor" href="#arg-temp-delta"></a></dt>
 <dd><p>Numeric vector of length 12. Monthly additive temperature deltas (degC) applied to
-`temp`, `temp_min`, and `temp_max`.</p></dd>
+<code>temp</code>, <code>temp_min</code>, and <code>temp_max</code>.</p></dd>
 
 
 <dt id="arg-temp-range-factor">temp_range_factor<a class="anchor" aria-label="anchor" href="#arg-temp-range-factor"></a></dt>
 <dd><p>Optional numeric vector of length 12 or numeric matrix
-  `(n_years x 12)`. Multiplicative factors applied to the diurnal temperature
-  range, `temp_max - temp_min`, scaled about its own midpoint so the daily
-  mean is unchanged. `NULL` (default) leaves the range as it is.</p>
-<p>Worth setting deliberately rather than leaving alone. `temp_delta` is added
-  to `temp`, `temp_min` and `temp_max` alike, so warming on its own leaves the
-  diurnal range untouched — and the Hargreaves PET used here goes as the
-  square root of that range. Warming alone therefore moves PET by only about
-  2.3 percent per degree, while the range is the term that decides how much
-  more: at +4 degC, PET rises 3.7 percent with the range a tenth smaller,
-  9.3 percent with it fixed, and 14.7 percent with it a tenth larger. Leaving
-  this `NULL` is a choice for the middle of that span, not a neutral default,
-  and it matters wherever PET drives the water balance.</p>
+<code>(n_years x 12)</code>. Multiplicative factors applied to the diurnal temperature
+range, <code>temp_max - temp_min</code>, scaled about its own midpoint so the daily
+mean is unchanged. <code>NULL</code> (default) leaves the range as it is.</p>
+<p>Worth setting deliberately rather than leaving alone. <code>temp_delta</code> is added
+to <code>temp</code>, <code>temp_min</code> and <code>temp_max</code> alike, so warming on its own leaves the
+diurnal range untouched — and the Hargreaves PET used here goes as the
+square root of that range. Warming alone therefore moves PET by only about
+2.3 percent per degree, while the range is the term that decides how much
+more: at +4 degC, PET rises 3.7 percent with the range a tenth smaller,
+9.3 percent with it fixed, and 14.7 percent with it a tenth larger. Leaving
+this <code>NULL</code> is a choice for the middle of that span, not a neutral default,
+and it matters wherever PET drives the water balance.</p>
 <p>Observed and projected diurnal-range trends vary by region and season, so
-  there is no defensible non-null default; supply values for the region being
-  studied, or vary the factor as one of the stress-test dimensions.</p></dd>
+there is no defensible non-null default; supply values for the region being
+studied, or vary the factor as one of the stress-test dimensions.</p></dd>
 
 
 <dt id="arg-temp-transient">temp_transient<a class="anchor" aria-label="anchor" href="#arg-temp-transient"></a></dt>
-<dd><p>Logical. If TRUE, temperature deltas ramp linearly from zero to twice `temp_delta`
+<dd><p>Logical. If TRUE, temperature deltas ramp linearly from zero to twice <code>temp_delta</code>
 across simulation years, preserving the same mean change. Also governs
-`temp_range_factor`, which ramps from 1 on the same principle.</p></dd>
+<code>temp_range_factor</code>, which ramps from 1 on the same principle.</p></dd>
 
 
 <dt id="arg-precip-transient">precip_transient<a class="anchor" aria-label="anchor" href="#arg-precip-transient"></a></dt>
 <dd><p>Logical. If TRUE, each supplied precipitation mean and variance
-factor ramps from 1 to `2f - 1`, averaging to `f` before lower-bound clipping.
-When `scale_var_with_mean = TRUE`, the effective variance factor is computed
+factor ramps from 1 to <code>2f - 1</code>, averaging to <code>f</code> before lower-bound clipping.
+When <code>scale_var_with_mean = TRUE</code>, the effective variance factor is computed
 from the two factors for each year after constructing the ramps.</p></dd>
 
 
@@ -199,37 +202,37 @@ simulation years.</p></dd>
 
 <dt id="arg-compute-pet">compute_pet<a class="anchor" aria-label="anchor" href="#arg-compute-pet"></a></dt>
 <dd><p>Logical. If TRUE, recompute PET from perturbed temperature using
-[calculate_monthly_pet()].</p></dd>
+<code><a href="calculate_monthly_pet.html">calculate_monthly_pet()</a></code>.</p></dd>
 
 
 <dt id="arg-pet-method">pet_method<a class="anchor" aria-label="anchor" href="#arg-pet-method"></a></dt>
-<dd><p>Character string specifying the PET method passed to [calculate_monthly_pet()] (default:
+<dd><p>Character string specifying the PET method passed to <code><a href="calculate_monthly_pet.html">calculate_monthly_pet()</a></code> (default:
 "hargreaves").</p></dd>
 
 
 <dt id="arg-qm-fit-method">qm_fit_method<a class="anchor" aria-label="anchor" href="#arg-qm-fit-method"></a></dt>
 <dd><p>Character string specifying the Gamma fitting method passed to
-[adjust_precipitation_qm()] (e.g., "mme", "mle").</p></dd>
+<code><a href="adjust_precipitation_qm.html">adjust_precipitation_qm()</a></code> (e.g., "mme", "mle").</p></dd>
 
 
 <dt id="arg-scale-var-with-mean">scale_var_with_mean<a class="anchor" aria-label="anchor" href="#arg-scale-var-with-mean"></a></dt>
 <dd><p>Logical. If TRUE, precipitation variance scaling is computed as
-`var_factor_use = precip_var_factor * precip_mean_factor^2`.</p></dd>
+<code>var_factor_use = precip_var_factor * precip_mean_factor^2</code>.</p></dd>
 
 
 <dt id="arg-exaggerate-extremes">exaggerate_extremes<a class="anchor" aria-label="anchor" href="#arg-exaggerate-extremes"></a></dt>
 <dd><p>Logical. If TRUE, amplify upper-tail wet-day precipitation during the intensity
-quantile mapping step (forwarded to [adjust_precipitation_qm()]).</p></dd>
+quantile mapping step (forwarded to <code><a href="adjust_precipitation_qm.html">adjust_precipitation_qm()</a></code>).</p></dd>
 
 
 <dt id="arg-extreme-prob-threshold">extreme_prob_threshold<a class="anchor" aria-label="anchor" href="#arg-extreme-prob-threshold"></a></dt>
 <dd><p>Numeric scalar in (0, 1). Probability threshold defining the start of the tail
-region for amplification in [adjust_precipitation_qm()].</p></dd>
+region for amplification in <code><a href="adjust_precipitation_qm.html">adjust_precipitation_qm()</a></code>.</p></dd>
 
 
 <dt id="arg-extreme-k">extreme_k<a class="anchor" aria-label="anchor" href="#arg-extreme-k"></a></dt>
 <dd><p>Numeric scalar &gt; 0. Tail exponent controlling amplification strength in
-[adjust_precipitation_qm()]. Values &gt; 1 amplify extremes; values in (0, 1) dampen.</p></dd>
+<code><a href="adjust_precipitation_qm.html">adjust_precipitation_qm()</a></code>. Values &gt; 1 amplify extremes; values in (0, 1) dampen.</p></dd>
 
 
 <dt id="arg-precip-cap-mm-day">precip_cap_mm_day<a class="anchor" aria-label="anchor" href="#arg-precip-cap-mm-day"></a></dt>
@@ -258,13 +261,13 @@ and any stochastic components.</p></dd>
 
 <dt id="arg-diagnostic">diagnostic<a class="anchor" aria-label="anchor" href="#arg-diagnostic"></a></dt>
 <dd><p>Logical. If TRUE (default), return precipitation quantile-mapping diagnostics from
-[adjust_precipitation_qm()] alongside the perturbed data.</p></dd>
+<code><a href="adjust_precipitation_qm.html">adjust_precipitation_qm()</a></code> alongside the perturbed data.</p></dd>
 
 
 <dt id="arg-return-plots">return_plots<a class="anchor" aria-label="anchor" href="#arg-return-plots"></a></dt>
 <dd><p>Logical. If TRUE, return two ggplot comparisons for the
-supplied realization. `perturbation_seasonal_cycle` shows calendar-month
-means and `perturbation_annual_series` shows means for complete simulation
+supplied realization. <code>perturbation_seasonal_cycle</code> shows calendar-month
+means and <code>perturbation_annual_series</code> shows means for complete simulation
 365-day years, numbered from the first input month. Both show mean daily
 precipitation (mm/day) and mean temperature (degC), averaged across grid
 cells on paired days. Years with incomplete dates or paired values appear as gaps.</p></dd>
@@ -272,52 +275,51 @@ cells on paired days. Years with incomplete dates or paired values appear as gap
 
 <dt id="arg-plot-style">plot_style<a class="anchor" aria-label="anchor" href="#arg-plot-style"></a></dt>
 <dd><p>Optional partial theme and colors for the baseline and
-perturbed series. See the Plot styles section of [export_weather_plot()].</p></dd>
+perturbed series. See the Plot styles section of <code><a href="export_weather_plot.html">export_weather_plot()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>If `diagnostic = TRUE` (default) or `return_plots = TRUE`, a list with:
-* `data`: list of data.frames (one per grid cell)
-* `diagnostic`, when requested: per-grid results returned by [adjust_precipitation_qm()], with the large
-  `adjusted` vector removed
-* `plots`, when requested: named list of the seasonal and annual comparisons</p>
-<p>Otherwise, the list of per-grid data.frames is returned directly.</p>
+    <p>If <code>diagnostic = TRUE</code> (default) or <code>return_plots = TRUE</code>, a list with:</p><ul><li><p><code>data</code>: list of data.frames (one per grid cell)</p></li>
+<li><p><code>diagnostic</code>, when requested: per-grid results returned by <code><a href="adjust_precipitation_qm.html">adjust_precipitation_qm()</a></code>, with the large
+<code>adjusted</code> vector removed</p></li>
+<li><p><code>plots</code>, when requested: named list of the seasonal and annual comparisons</p></li>
+</ul><p>Otherwise, the list of per-grid data.frames is returned directly.</p>
     </div>
     <div class="section level2">
     <h2 id="year-indexing-convention-critical-">Year indexing convention (critical)<a class="anchor" aria-label="anchor" href="#year-indexing-convention-critical-"></a></h2>
 
 
-<p>All precipitation perturbations rely on a year index `year_idx = 1..n_years`,
-derived internally from `date` as `calendar_year - min(calendar_year) + 1`.
-The absolute calendar year is not passed downstream, but the *counting* is by
-calendar year, so `n_years` here means the number of distinct calendar years
-spanned by `date` – not the generator's `n_years` argument.</p>
+<p>All precipitation perturbations rely on a year index <code>year_idx = 1..n_years</code>,
+derived internally from <code>date</code> as <code>calendar_year - min(calendar_year) + 1</code>.
+The absolute calendar year is not passed downstream, but the <em>counting</em> is by
+calendar year, so <code>n_years</code> here means the number of distinct calendar years
+spanned by <code>date</code> – not the generator's <code>n_years</code> argument.</p>
 <p>The two coincide only for a calendar-year run. Under a water year
-(`year_start_month &gt; 1`), a 20-water-year series spans 21 calendar years, and
-a factor matrix must then be `21 x 12`; a `20 x 12` matrix is rejected. When
+(<code>year_start_month &gt; 1</code>), a 20-water-year series spans 21 calendar years, and
+a factor matrix must then be <code>21 x 12</code>; a <code>20 x 12</code> matrix is rejected. When
 in doubt, size matrices from the date vector itself:
-`length(unique(format(date, "%Y")))`. Supplying a length-12 vector instead of
+<code>length(unique(format(date, "%Y")))</code>. Supplying a length-12 vector instead of
 a matrix sidesteps the question entirely, since it applies to every year.</p>
     </div>
     <div class="section level2">
     <h2 id="transient-factors-and-year-varying-matrices">Transient factors and year-varying matrices<a class="anchor" aria-label="anchor" href="#transient-factors-and-year-varying-matrices"></a></h2>
 
 
-<p>A transient factor `f` specifies the average of a linear ramp from 1 to
-`2f - 1` before lower-bound clipping. The ramp uses one number per month
+<p>A transient factor <code>f</code> specifies the average of a linear ramp from 1 to
+<code>2f - 1</code> before lower-bound clipping. The ramp uses one number per month
 from the first row of the factor matrix.</p>
-<p>Supplying a year-varying `n_years x 12` matrix *and* setting the matching
+<p>Supplying a year-varying <code>n_years x 12</code> matrix <em>and</em> setting the matching
 transient flag is therefore a contradiction, and it is now an error. Rows
-`2:n_years` would otherwise be discarded silently, which is how a matrix
+<code>2:n_years</code> would otherwise be discarded silently, which is how a matrix
 encoding a 50 percent reduction could come back as no change at all. Either
 pass a length-12 vector and let the ramp build the path, or set the transient
-flag to `FALSE` and let the matrix be applied year by year. A matrix whose
+flag to <code>FALSE</code> and let the matrix be applied year by year. A matrix whose
 rows are all identical is equivalent to a vector and remains accepted.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p>[adjust_precipitation_qm()], [calculate_monthly_pet()]</p></div>
+    <div class="dont-index"><p><code><a href="adjust_precipitation_qm.html">adjust_precipitation_qm()</a></code>, <code><a href="calculate_monthly_pet.html">calculate_monthly_pet()</a></code></p></div>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
@@ -325,7 +327,7 @@ rows are all identical is equivalent to a vector and remains accepted.</p>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 2.2.0. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 2.2.1. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

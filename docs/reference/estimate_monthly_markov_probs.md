@@ -12,7 +12,7 @@ transitions, with the effective smoothing strength decreasing
 automatically with the number of observed transitions per month.
 
 The function supports both calendar-year and water-year simulations. The
-regime is inferred from month_order: if month_order\[1\] == 1,
+regime is inferred from month_order: if `month_order[1] == 1`,
 calendar-year logic is used; otherwise, water-year logic is assumed.
 
 Optional spell-persistence modifiers are applied to dry and wet states

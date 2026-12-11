@@ -206,7 +206,7 @@ knn_sample <- function(
 #' @param target Numeric vector, one entry per column of `candidates`.
 #' @param k Integer. Neighbours to consider.
 #' @param weights Numeric vector of per-column weights, or `NULL` for equal.
-#' @param u Numeric scalar in [0, 1]. Non-finite values fall back to 0.5.
+#' @param u Numeric scalar in `[0, 1]`. Non-finite values fall back to 0.5.
 #' @return Integer row index of the drawn candidate.
 #' @keywords internal
 #' @noRd
@@ -811,7 +811,7 @@ expand_indices <- function(base_idx, offset_vec, n_max) {
 #' number of observed transitions per month.
 #'
 #' The function supports both calendar-year and water-year simulations.
-#' The regime is inferred from month_order: if month_order[1] == 1,
+#' The regime is inferred from month_order: if `month_order[1] == 1`,
 #' calendar-year logic is used; otherwise, water-year logic is assumed.
 #'
 #' Optional spell-persistence modifiers are applied to dry and wet states to
@@ -1268,7 +1268,7 @@ normalize_probs <- function(prob, fallback_prob = NULL) {
 #' to state 0 and 1. Any remaining probability is assigned to state 2.
 #'
 #' @param state_prev Integer. The current (previous) state (0, 1, or 2).
-#' @param u_rand Numeric. A random number in [0, 1] used to sample the next state.
+#' @param u_rand Numeric. A random number in `[0, 1]` used to sample the next state.
 #' @param idx Integer. Index for selecting transition probabilities (e.g., time step or spatial location).
 #' @param p00 Numeric vector. Probability of transition from state 0 to 0.
 #' @param p01 Numeric vector. Probability of transition from state 0 to 1.

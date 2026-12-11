@@ -28,4 +28,4 @@ Summarize grouped statistics
 
 ## Value
 
-Long-format data frame with \`variable\`, \`stat\`, and \`value\`.
+Long-format data frame with `variable`, `stat`, and `value`.

@@ -19,11 +19,13 @@ read_netcdf(
 \item{nc_path}{Character. Path to NetCDF file.}
 
 \item{var}{Character vector or NULL. Variables to read. If NULL, reads all
-non-coordinate variables (and excludes `spatial_ref` if present).}
+non-coordinate variables (and excludes \code{spatial_ref} if present).}
 
 \item{var_name}{NULL, or named character vector.
-- If named: names are original variable names and values are new names.
-Renaming applies to output list names and the value-column name.}
+\itemize{
+\item If named: names are original variable names and values are new names.
+Renaming applies to output list names and the value-column name.
+}}
 
 \item{keep_leap_day}{Logical. If FALSE and time is convertible to Date, removes Feb 29 rows.}
 

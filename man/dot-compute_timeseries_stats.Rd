@@ -7,7 +7,7 @@
 .compute_timeseries_stats(data, variables, mc_thresholds)
 }
 \arguments{
-\item{data}{Data frame with daily values and a `date` column.}
+\item{data}{Data frame with daily values and a \code{date} column.}
 
 \item{variables}{Character vector of variable names to summarize.}
 

@@ -32,17 +32,19 @@ of record length. Default is \code{1/3}, meaning no structure beyond approximate
 }
 \value{
 A list with additive components and summary diagnostics. The list contains:
-- \code{components}: numeric matrix (n x n_components) with columns D1..DJ and optionally SJ
-- \code{periods}: numeric vector of representative periods per component
-- \code{variance}: component variances
-- \code{variance_fraction}: component variance divided by total variance of x
-- \code{total_variance}: variance of x
-- \code{sum_component_variance}: sum of component variances
-- \code{cross_covariance_sum}: sum of cross-covariances (pairwise, without doubles)
-- \code{variance_identity_error}: total_var - (sum_var + 2 * cross_cov_sum)
-- \code{reconstruction_error}: max absolute error between x and reconstructed series
-- \code{n_levels}, \code{filter}, \code{filter_length}, \code{boundary}, \code{include_smooth},
-  \code{max_period_frac}, and \code{is_additive}
+\itemize{
+\item \code{components}: numeric matrix (n x n_components) with columns D1..DJ and optionally SJ
+\item \code{periods}: numeric vector of representative periods per component
+\item \code{variance}: component variances
+\item \code{variance_fraction}: component variance divided by total variance of x
+\item \code{total_variance}: variance of x
+\item \code{sum_component_variance}: sum of component variances
+\item \code{cross_covariance_sum}: sum of cross-covariances (pairwise, without doubles)
+\item \code{variance_identity_error}: total_var - (sum_var + 2 * cross_cov_sum)
+\item \code{reconstruction_error}: max absolute error between x and reconstructed series
+\item \code{n_levels}, \code{filter}, \code{filter_length}, \code{boundary}, \code{include_smooth},
+\code{max_period_frac}, and \code{is_additive}
+}
 }
 \description{
 Extracts additive time-domain components from a MODWT decomposition using multiresolution

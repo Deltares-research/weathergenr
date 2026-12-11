@@ -15,7 +15,7 @@ inequality so flat plateaus do not produce multiple peaks.}
 }
 \value{
 Integer vector of peak indices. Returns an empty integer vector if
-  fewer than three values are available.
+fewer than three values are available.
 }
 \description{
 Scans a numeric vector and returns indices of local maxima. A local maximum is

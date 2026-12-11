@@ -1,7 +1,7 @@
 # Row index selecting the rows of a shared date vector falling in given years
 
-Every grid within \`daily_obs\` (and within one realization of
-\`daily_sim\`) shares a single date vector, so the row index is computed
+Every grid within `daily_obs` (and within one realization of
+`daily_sim`) shares a single date vector, so the row index is computed
 once here and reused across grids rather than recomputing the year
 vector per grid. With 25 grids and 3 realizations that is one call
 instead of 100.
@@ -28,4 +28,4 @@ instead of 100.
 
 ## Value
 
-Logical vector, length \`length(dates)\`.
+Logical vector, length `length(dates)`.

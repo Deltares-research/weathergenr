@@ -36,9 +36,9 @@ efficiency. If NULL, computed internally.}
 }
 \value{
 Named list with:
-  \code{peak_match_frac} fraction of observed peaks that were matched,
-  \code{peak_mag_mean_abs_log_ratio} mean absolute log ratio for matched peaks,
-  or NA if no peaks were matched.
+\code{peak_match_frac} fraction of observed peaks that were matched,
+\code{peak_mag_mean_abs_log_ratio} mean absolute log ratio for matched peaks,
+or NA if no peaks were matched.
 }
 \description{
 Compares a simulated global wavelet spectrum to a set of significant observed

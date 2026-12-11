@@ -98,15 +98,15 @@ silently switch to a different definition of "wet".}
 A named list of nine numeric vectors, each of length n_days_sim,
 representing time-varying transition probabilities:
 \itemize{
-  \item p00_final: P(dry to dry)
-  \item p01_final: P(dry to wet)
-  \item p02_final: P(dry to very wet)
-  \item p10_final: P(wet to dry)
-  \item p11_final: P(wet to wet)
-  \item p12_final: P(wet to very wet)
-  \item p20_final: P(very wet to dry)
-  \item p21_final: P(very wet to wet)
-  \item p22_final: P(very wet to very wet)
+\item p00_final: P(dry to dry)
+\item p01_final: P(dry to wet)
+\item p02_final: P(dry to very wet)
+\item p10_final: P(wet to dry)
+\item p11_final: P(wet to wet)
+\item p12_final: P(wet to very wet)
+\item p20_final: P(very wet to dry)
+\item p21_final: P(very wet to wet)
+\item p22_final: P(very wet to very wet)
 }
 }
 \description{
@@ -122,7 +122,7 @@ with the effective smoothing strength decreasing automatically with the
 number of observed transitions per month.
 
 The function supports both calendar-year and water-year simulations.
-The regime is inferred from month_order: if month_order[1] == 1,
+The regime is inferred from month_order: if \code{month_order[1] == 1},
 calendar-year logic is used; otherwise, water-year logic is assumed.
 
 Optional spell-persistence modifiers are applied to dry and wet states to
@@ -137,10 +137,10 @@ month.
 \details{
 Precipitation occurrence states are defined as:
 \describe{
-  \item{Dry}{Precipitation less than or equal to the monthly wet threshold}
-  \item{Wet}{Precipitation greater than the wet threshold and less than or
-             equal to the extreme threshold}
-  \item{Very wet}{Precipitation greater than the extreme threshold}
+\item{Dry}{Precipitation less than or equal to the monthly wet threshold}
+\item{Wet}{Precipitation greater than the wet threshold and less than or
+equal to the extreme threshold}
+\item{Very wet}{Precipitation greater than the extreme threshold}
 }
 
 All transition-probability rows are explicitly normalized after smoothing and

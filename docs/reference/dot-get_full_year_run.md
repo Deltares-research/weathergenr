@@ -18,9 +18,9 @@ contiguous block
 - year_start_month:
 
   Integer 1-12. First month of the simulation year. When \> 1, groups by
-  water year via \`compute_water_year()\`.
+  water year via
+  [`compute_water_year()`](https://deltares-research.github.io/weathergenr/reference/compute_water_year.md).
 
 ## Value
 
-List with a \`years\` integer vector. Empty if no full-year blocks
-exist.
+List with a `years` integer vector. Empty if no full-year blocks exist.

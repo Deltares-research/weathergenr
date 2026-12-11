@@ -24,17 +24,17 @@ run_weather_generator(
 \item{out_dir}{Character. Output directory.}
 
 \item{config}{List. Full simulation/evaluation configuration. Entries are
-forwarded to [generate_weather()] and [evaluate_weather_generator()] under
-the same names, including `warm_filter_bounds`, `relax_order`,
-`variable_labels`, `plot_dpi`, `plot_device`, `plot_style` and `return_plots`.
-With `save_plots = FALSE, return_plots = TRUE`, generation diagnostics are in
-`gen_output$plots` and evaluation diagnostics are in `evaluation`, ready for
-[export_weather_plot()]. Presentation controls are not scientific parameters.
-`config$relax_priority` is
-the superseded spelling of `config$relax_order` and still works, with a
+forwarded to \code{\link[=generate_weather]{generate_weather()}} and \code{\link[=evaluate_weather_generator]{evaluate_weather_generator()}} under
+the same names, including \code{warm_filter_bounds}, \code{relax_order},
+\code{variable_labels}, \code{plot_dpi}, \code{plot_device}, \code{plot_style} and \code{return_plots}.
+With \verb{save_plots = FALSE, return_plots = TRUE}, generation diagnostics are in
+\code{gen_output$plots} and evaluation diagnostics are in \code{evaluation}, ready for
+\code{\link[=export_weather_plot]{export_weather_plot()}}. Presentation controls are not scientific parameters.
+\code{config$relax_priority} is
+the superseded spelling of \code{config$relax_order} and still works, with a
 warning. An entry that is absent
-(`NULL`) is not forwarded at all, so it falls back to the receiving
-function's default -- only `vars` and `n_realizations` are required. A
+(\code{NULL}) is not forwarded at all, so it falls back to the receiving
+function's default -- only \code{vars} and \code{n_realizations} are required. A
 config therefore needs to name only what it wants to change.}
 
 \item{eval_max_grids}{Integer. Maximum number of grids to evaluate.}
@@ -45,9 +45,9 @@ config therefore needs to name only what it wants to change.}
 \value{
 A list with components:
 \itemize{
-  \item \code{gen_output}: output of \code{generate_weather()}
-  \item \code{evaluation}: output of \code{evaluate_weather_generator()}
-  \item \code{log_path}: path to the log file (or NULL if \code{log_messages=FALSE})
+\item \code{gen_output}: output of \code{generate_weather()}
+\item \code{evaluation}: output of \code{evaluate_weather_generator()}
+\item \code{log_path}: path to the log file (or NULL if \code{log_messages=FALSE})
 }
 }
 \description{

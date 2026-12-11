@@ -15,7 +15,7 @@ return object."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -85,14 +85,13 @@ conservative default is used based on series length and filter width.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with class <code>"modwt_result"</code>.
-The object contains:
-- <code>coefficients</code>: coefficients returned by <code><a href="https://rdrr.io/pkg/waveslim/man/modwt.html" class="external-link">waveslim::modwt()</a></code> (W1...WJ and VJ)
-- <code>filter</code>: filter name used
-- <code>n_levels</code>: number of decomposition levels (J)
-- <code>n</code>: series length
-- <code>boundary</code>: boundary method
-- <code>filter_length</code>: length of the wavelet filter</p>
-    </div>
+The object contains:</p><ul><li><p><code>coefficients</code>: coefficients returned by <code><a href="https://rdrr.io/pkg/waveslim/man/modwt.html" class="external-link">waveslim::modwt()</a></code> (W1...WJ and VJ)</p></li>
+<li><p><code>filter</code>: filter name used</p></li>
+<li><p><code>n_levels</code>: number of decomposition levels (J)</p></li>
+<li><p><code>n</code>: series length</p></li>
+<li><p><code>boundary</code>: boundary method</p></li>
+<li><p><code>filter_length</code>: length of the wavelet filter</p></li>
+</ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The recommended maximum number of levels is capped using a stability heuristic based on
@@ -105,7 +104,7 @@ unstable behavior on short records; it is not a mathematical requirement of MODW
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 2.2.0. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 2.2.1. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

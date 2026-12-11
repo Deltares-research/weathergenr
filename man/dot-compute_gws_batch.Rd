@@ -39,7 +39,7 @@ when \code{parallel = TRUE}. If NULL, all available logical cores may be used.}
 }
 \value{
 Numeric matrix of dimension \code{length(period) x ncol(sim_matrix)}
-  containing the unmasked GWS for each realization on \code{period}.
+containing the unmasked GWS for each realization on \code{period}.
 }
 \description{
 Computes the unmasked global wavelet spectrum (GWS) for every column of

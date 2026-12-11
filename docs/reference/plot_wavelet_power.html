@@ -11,7 +11,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -123,14 +123,14 @@ encoded as 0/1 (or NA).</p></dd>
 <li><p>Summarize dominant variability scales across the full record (global spectrum).</p></li>
 <li><p>Check edge effects and statistical significance (COI and contour).</p></li>
 </ul><p><strong>Key plotting choices</strong></p><ul><li><p>Power is shown on a \(\log_2\) scale after discarding non-finite values and
-  non-positive power.</p></li>
+non-positive power.</p></li>
 <li><p>The power field is drawn on the native wavelet grid (no interpolation) using
-  explicit cell boundaries, which avoids smoothing artifacts.</p></li>
+explicit cell boundaries, which avoids smoothing artifacts.</p></li>
 <li><p>Color limits are set using robust quantiles (5th-95th percentile) to avoid
-  low-contrast fields when dynamic range is large.</p></li>
+low-contrast fields when dynamic range is large.</p></li>
 </ul><p><strong>Inputs must be consistent</strong></p><ul><li><p><code>n_time = length(series)</code> and <code>n_period = length(period)</code>.</p></li>
 <li><p><code>power</code> and <code>signif_mask</code> must have dimensions
-  <code>n_period x n_time</code>.</p></li>
+<code>n_period x n_time</code>.</p></li>
 <li><p><code>coi</code> must have length <code>n_time</code>.</p></li>
 <li><p><code>period</code> must be strictly increasing.</p></li>
 <li><p>If supplied, <code>time</code> must be strictly increasing and have length <code>n_time</code>.</p></li>
@@ -166,7 +166,7 @@ encoded as 0/1 (or NA).</p></dd>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 2.2.0. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 2.2.1. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

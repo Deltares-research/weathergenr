@@ -5,8 +5,10 @@ The observed series is analyzed once to obtain a period grid, an observed
 global wavelet spectrum, a significance curve, and a set of significant peaks.
 Each simulated realization is then analyzed on the same period grid and is
 scored using:
-1) correlation between log transformed spectra, and
-2) significant peak match fraction and magnitude agreement.
+correlation between log transformed spectra, and
+significant peak match fraction and magnitude agreement.
+
+
 If parallel = TRUE, the per realization computation can run in parallel.
 Parallel execution uses a PSOCK cluster created by the base parallel package,
 which is typically the most portable option across operating systems."><meta property="og:description" content="Computes wavelet based spectral similarity metrics between an observed annual
@@ -15,8 +17,10 @@ The observed series is analyzed once to obtain a period grid, an observed
 global wavelet spectrum, a significance curve, and a set of significant peaks.
 Each simulated realization is then analyzed on the same period grid and is
 scored using:
-1) correlation between log transformed spectra, and
-2) significant peak match fraction and magnitude agreement.
+correlation between log transformed spectra, and
+significant peak match fraction and magnitude agreement.
+
+
 If parallel = TRUE, the per realization computation can run in parallel.
 Parallel execution uses a PSOCK cluster created by the base parallel package,
 which is typically the most portable option across operating systems."></head><body>
@@ -27,7 +31,7 @@ which is typically the most portable option across operating systems."></head><b
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,10 +63,9 @@ series and each realization in a simulated ensemble.</p>
 <p>The observed series is analyzed once to obtain a period grid, an observed
 global wavelet spectrum, a significance curve, and a set of significant peaks.
 Each simulated realization is then analyzed on the same period grid and is
-scored using:
-1) correlation between log transformed spectra, and
-2) significant peak match fraction and magnitude agreement.</p>
-<p>If <code>parallel = TRUE</code>, the per realization computation can run in parallel.
+scored using:</p><ol><li><p>correlation between log transformed spectra, and</p></li>
+<li><p>significant peak match fraction and magnitude agreement.</p></li>
+</ol><p>If <code>parallel = TRUE</code>, the per realization computation can run in parallel.
 Parallel execution uses a PSOCK cluster created by the base parallel package,
 which is typically the most portable option across operating systems.</p>
     </div>
@@ -151,33 +154,33 @@ NULL and simulated spectra are not retained.</p></dd>
     <p>Named list with:</p><dl><dt>active</dt>
 <dd><p>Logical scalar. TRUE when wavelet metrics were computed.</p></dd>
 
-  <dt>period</dt>
+<dt>period</dt>
 <dd><p>Numeric vector. Period grid used for all spectra.</p></dd>
 
-  <dt>gws_obs</dt>
+<dt>gws_obs</dt>
 <dd><p>Numeric vector. Observed global wavelet spectrum on <code>period</code>.</p></dd>
 
-  <dt>gws_signif</dt>
+<dt>gws_signif</dt>
 <dd><p>Numeric vector or NULL. COI-masked significance curve on
-  <code>period</code>, used for inference. NA at scales the cone of influence cannot
-  test.</p></dd>
+<code>period</code>, used for inference. NA at scales the cone of influence cannot
+test.</p></dd>
 
-  <dt>gws_signif_display</dt>
+<dt>gws_signif_display</dt>
 <dd><p>Numeric vector or NULL. Unmasked significance curve
-  on <code>period</code>, finite at every scale. For plotting only – never for
-  inference; see <code><a href="plot_filter_diagnostics.html">plot_filter_diagnostics</a></code>.</p></dd>
+on <code>period</code>, finite at every scale. For plotting only – never for
+inference; see <code><a href="plot_filter_diagnostics.html">plot_filter_diagnostics</a></code>.</p></dd>
 
-  <dt>gws_cache</dt>
+<dt>gws_cache</dt>
 <dd><p>Numeric matrix or NULL. Simulated spectra on <code>period</code>
-  for each realization when <code>cache_gws = TRUE</code>; otherwise NULL.</p></dd>
+for each realization when <code>cache_gws = TRUE</code>; otherwise NULL.</p></dd>
 
-  <dt>metrics</dt>
+<dt>metrics</dt>
 <dd><p>List with numeric vectors <code>spectral_cor</code>,
-  <code>peak_match_frac</code>, and <code>peak_mag_mean_abs_log_ratio</code>.</p></dd>
+<code>peak_match_frac</code>, and <code>peak_mag_mean_abs_log_ratio</code>.</p></dd>
 
-  <dt>diagnostics</dt>
+<dt>diagnostics</dt>
 <dd><p>List. Summary information including significant peaks
-  and observed spectrum summary statistics.</p></dd>
+and observed spectrum summary statistics.</p></dd>
 
 
 </dl></div>
@@ -187,7 +190,7 @@ NULL and simulated spectra are not retained.</p></dd>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 2.2.0. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 2.2.1. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

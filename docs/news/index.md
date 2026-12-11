@@ -1,5 +1,15 @@
 # Changelog
 
+## weathergenr 2.2.1
+
+- [`arrange_weather_panels()`](https://deltares-research.github.io/weathergenr/reference/arrange_weather_panels.md)
+  and
+  [`style_weather_plot()`](https://deltares-research.github.io/weathergenr/reference/style_weather_plot.md)
+  now work on a Mac without XQuartz. They previously measured panels on
+  the wrong graphics device and could stop with a text conversion or
+  device error.
+- Help pages now show code formatting and links instead of raw Markdown.
+
 ## weathergenr 2.2.0
 
 - [`run_climate_perturbations()`](https://deltares-research.github.io/weathergenr/reference/run_climate_perturbations.md)

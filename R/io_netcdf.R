@@ -55,7 +55,7 @@
   as.numeric(year) * 365 + .noleap_month_offsets()[month] + (as.numeric(day) - 1)
 }
 
-#' Invert [.noleap_ymd_to_index()]
+#' Invert `.noleap_ymd_to_index()`
 #'
 #' @param idx Numeric vector of 365-day-calendar day indices.
 #' @return List with integer `year`, `month`, `day` vectors.
@@ -107,7 +107,7 @@
 
 #' Convert Dates to 365-day-calendar offsets
 #'
-#' The inverse of [.noleap_offset_to_date()], used when encoding a time axis.
+#' The inverse of `.noleap_offset_to_date()`, used when encoding a time axis.
 #'
 #' @param origin_date Date scalar.
 #' @param dates Date vector. Must contain no 29 February.

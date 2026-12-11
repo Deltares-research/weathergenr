@@ -15,7 +15,7 @@ February 28 because the no-leap template does not include Feb 29.}
 }
 \value{
 A vector of class \code{Date} with length \code{n_days}, following
-  a no-leap (365-day) calendar.
+a no-leap (365-day) calendar.
 }
 \description{
 Constructs a continuous sequence of dates starting from a given start date,

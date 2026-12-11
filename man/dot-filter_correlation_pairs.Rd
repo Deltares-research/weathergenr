@@ -21,7 +21,7 @@
 
 \item{allowed_pairs}{Character vector of allowed pair keys.}
 
-\item{pair_type}{`"id"` for grid pairs or `"variable"` for variable pairs.}
+\item{pair_type}{\code{"id"} for grid pairs or \code{"variable"} for variable pairs.}
 }
 \value{
 Filtered data frame of correlations.

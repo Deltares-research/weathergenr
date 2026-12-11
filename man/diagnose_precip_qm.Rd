@@ -18,7 +18,7 @@ diagnose_precip_qm(
 \arguments{
 \item{precip_ref}{Numeric vector. Reference (original) precipitation values.}
 
-\item{precip_adj}{Numeric vector. Adjusted precipitation values (same length as `precip_ref`).}
+\item{precip_adj}{Numeric vector. Adjusted precipitation values (same length as \code{precip_ref}).}
 
 \item{month}{Integer vector (optional). Month index (1--12) for each observation.}
 
@@ -33,23 +33,23 @@ diagnose_precip_qm(
 \item{probs}{Numeric vector. Quantile probabilities to evaluate.}
 }
 \value{
-A list of class `precip_qm_diagnostics` with elements:
+A list of class \code{precip_qm_diagnostics} with elements:
 \itemize{
-  \item `moments`: moment diagnostics table
-  \item `quantiles`: quantile comparison table
-  \item `extremes`: tail metrics table
-  \item `temporal`: temporal metrics table (optional)
-  \item `monthly`: month-by-month diagnostics table (optional)
-  \item `spells`: wet/dry spell diagnostics table
-  \item `drydays`: wet/dry frequency diagnostics table
-  \item `summary`: compact summary list
+\item \code{moments}: moment diagnostics table
+\item \code{quantiles}: quantile comparison table
+\item \code{extremes}: tail metrics table
+\item \code{temporal}: temporal metrics table (optional)
+\item \code{monthly}: month-by-month diagnostics table (optional)
+\item \code{spells}: wet/dry spell diagnostics table
+\item \code{drydays}: wet/dry frequency diagnostics table
+\item \code{summary}: compact summary list
 }
 }
 \description{
 Computes diagnostics comparing reference and quantile-mapped precipitation series.
 Reports moment changes, quantiles, tail metrics, dry/wet-day frequencies, spell lengths,
-and optional temporal/monthly patterns. When `mean_factor`/`var_factor` are provided
-together with `month` and `year`, moment and monthly diagnostics are compared against
+and optional temporal/monthly patterns. When \code{mean_factor}/\code{var_factor} are provided
+together with \code{month} and \code{year}, moment and monthly diagnostics are compared against
 the intended perturbations. The overall mean target combines the pooled calendar-month
 mean factors, weighted by reference precipitation amounts on the days compared.
 }

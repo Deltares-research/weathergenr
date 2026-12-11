@@ -11,7 +11,7 @@ fill_nearest(x)
 }
 \value{
 Numeric vector with missing values filled. If \code{x} is all \code{NA},
-  it is returned unchanged.
+it is returned unchanged.
 }
 \description{
 Fills missing values in a numeric vector by propagating the nearest available

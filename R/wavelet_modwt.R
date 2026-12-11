@@ -170,7 +170,7 @@
 #' @param n_levels Integer scalar or NULL.
 #' @param max_levels Integer scalar.
 #' @param default_backoff Integer scalar. If NULL n_levels, use max(1, max_levels - default_backoff).
-#' @return Integer scalar. Selected n_levels in [1, max_levels].
+#' @return Integer scalar. Selected n_levels in `[1, max_levels]`.
 #' @keywords internal
 .select_n_levels <- function(n_levels, max_levels, default_backoff = 1L) {
   max_levels <- .as_pos_int_scalar(max_levels, "max_levels")
@@ -273,7 +273,7 @@ modwt_decompose <- function(
 #' Reconstructs a time series from MODWT coefficients.
 #'
 #' @param wt Either a \code{"modwt_result"} object returned by \code{\link{modwt_decompose}},
-#'   or a raw \code{waveslim::modwt()} output list containing W* and VJ (or V<level>) entries.
+#'   or a raw \code{waveslim::modwt()} output list containing W* and VJ (or `V<level>`) entries.
 #'
 #' @return Numeric vector. Reconstructed time series.
 #'

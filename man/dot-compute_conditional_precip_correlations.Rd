@@ -16,19 +16,19 @@
 )
 }
 \arguments{
-\item{data}{Data frame with daily values and `date`/`id` columns.}
+\item{data}{Data frame with daily values and \code{date}/\code{id} columns.}
 
-\item{variables}{Character vector of variable names (must include `"precip"`).}
+\item{variables}{Character vector of variable names (must include \code{"precip"}).}
 
-\item{mc_thresholds}{Optional wet-day thresholds (required for `wet_def = "monthly_quantile"`).}
+\item{mc_thresholds}{Optional wet-day thresholds (required for \code{wet_def = "monthly_quantile"}).}
 
-\item{wet_def}{Wet-day definition: `"gt0"` or `"monthly_quantile"`.}
+\item{wet_def}{Wet-day definition: \code{"gt0"} or \code{"monthly_quantile"}.}
 
 \item{use_anom}{Logical; subtract monthly means before correlation.}
 
-\item{use_log_precip_on_wet}{Logical; apply `log1p` to precip on wet days.}
+\item{use_log_precip_on_wet}{Logical; apply \code{log1p} to precip on wet days.}
 
-\item{method}{Correlation method passed to `stats::cor`.}
+\item{method}{Correlation method passed to \code{stats::cor}.}
 
 \item{min_pairs}{Minimum number of paired values required to report a correlation.}
 }

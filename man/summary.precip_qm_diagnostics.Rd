@@ -7,12 +7,12 @@
 \method{summary}{precip_qm_diagnostics}(object, ...)
 }
 \arguments{
-\item{object}{A `precip_qm_diagnostics` object.}
+\item{object}{A \code{precip_qm_diagnostics} object.}
 
 \item{...}{Unused.}
 }
 \value{
-The input `object`, invisibly.
+The input \code{object}, invisibly.
 }
 \description{
 Prints a compact numeric summary of the key QM diagnostic metrics.

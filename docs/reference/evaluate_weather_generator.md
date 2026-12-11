@@ -39,26 +39,27 @@ evaluate_weather_generator(
 
   List of simulated weather realizations. Each element should be a list
   of data frames (one per grid cell), containing daily values and a
-  \`date\` column.
+  `date` column.
 
 - daily_obs:
 
   List of observed weather data frames (one per grid cell). Each should
-  contain a \`date\` column and the variables specified in \`vars\`.
+  contain a `date` column and the variables specified in `vars`.
 
 - vars:
 
-  Character vector of variable names to evaluate (e.g., \`c("precip",
-  "temp")\`). Must include "precip" for wet/dry spell analysis.
+  Character vector of variable names to evaluate (e.g.,
+  `c("precip", "temp")`). Must include "precip" for wet/dry spell
+  analysis.
 
 - variable_labels:
 
   Optional character vector of variable labels for plots. Defaults to
-  \`vars\` if \`NULL\`.
+  `vars` if `NULL`.
 
 - n_realizations:
 
-  Integer. Number of synthetic realizations in \`daily_sim\`.
+  Integer. Number of synthetic realizations in `daily_sim`.
 
 - year_start_month:
 
@@ -79,18 +80,20 @@ evaluate_weather_generator(
 
 - out_dir:
 
-  Character. Directory path to save generated plots. If \`NULL\`, plots
-  are not saved to disk. Named \`out_dir\` to match
-  \[generate_weather()\] and \[run_weather_generator()\]; see
-  \`output_dir\` below.
+  Character. Directory path to save generated plots. If `NULL`, plots
+  are not saved to disk. Named `out_dir` to match
+  [`generate_weather()`](https://deltares-research.github.io/weathergenr/reference/generate_weather.md)
+  and
+  [`run_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/run_weather_generator.md);
+  see `output_dir` below.
 
 - save_plots:
 
-  Logical. Whether to save plots to \`out_dir\` (default = \`TRUE\`).
+  Logical. Whether to save plots to `out_dir` (default = `TRUE`).
 
 - show_title:
 
-  Logical. Whether to display titles in plots (default = \`TRUE\`).
+  Logical. Whether to display titles in plots (default = `TRUE`).
 
 - verbose:
 
@@ -99,13 +102,13 @@ evaluate_weather_generator(
 - parallel:
 
   Logical. Whether to parallelize per-realization summaries (default =
-  \`FALSE\`).
+  `FALSE`).
 
 - n_cores:
 
-  Optional integer. Number of cores to use when \`parallel = TRUE\`.
+  Optional integer. Number of cores to use when `parallel = TRUE`.
   Defaults to available physical cores and is capped at
-  \`n_realizations\`.
+  `n_realizations`.
 
 - eval_max_grids:
 
@@ -122,24 +125,27 @@ evaluate_weather_generator(
 
   Numeric. Raster resolution for saved diagnostic plots (default = 300).
   Rendering and writing the PNGs is roughly a quarter of an evaluation
-  run, and that cost scales with \`dpi\`, so lowering this is the
-  simplest way to speed up iterative work. Ignored when \`save_plots =
-  FALSE\`.
+  run, and that cost scales with `dpi`, so lowering this is the simplest
+  way to speed up iterative work. Ignored when `save_plots = FALSE`.
 
 - plot_device:
 
-  Optional graphics device passed to \[ggplot2::ggsave()\] (default
-  \`NULL\`, letting \`ggsave()\` infer it from the file extension).
-  Supplying a faster device, for example \`ragg::agg_png\`, typically
-  halves the remaining render cost. \`ragg\` is not a dependency of this
-  package; pass the function only if you have it installed.
+  Optional graphics device passed to
+  [`ggplot2::ggsave()`](https://ggplot2.tidyverse.org/reference/ggsave.html)
+  (default `NULL`, letting `ggsave()` infer it from the file extension).
+  Supplying a faster device, for example
+  [`ragg::agg_png`](https://ragg.r-lib.org/reference/agg_png.html),
+  typically halves the remaining render cost. `ragg` is not a dependency
+  of this package; pass the function only if you have it installed.
 
 - output_dir:
 
-  Deprecated. The former name of \`out_dir\`. Supplying it still works
-  but warns; supplying both is an error. Renamed in 2.0.0 so that one
-  directory argument has one name across \[generate_weather()\],
-  \[run_weather_generator()\] and this function.
+  Deprecated. The former name of `out_dir`. Supplying it still works but
+  warns; supplying both is an error. Renamed in 2.0.0 so that one
+  directory argument has one name across
+  [`generate_weather()`](https://deltares-research.github.io/weathergenr/reference/generate_weather.md),
+  [`run_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/run_weather_generator.md)
+  and this function.
 
 - plot_style:
 
@@ -149,8 +155,8 @@ evaluate_weather_generator(
 
 ## Value
 
-A named list of \`ggplot2\` plot objects with class
-"weather_assessment". The returned object also contains attributes:
+A named list of `ggplot2` plot objects with class "weather_assessment".
+The returned object also contains attributes:
 
 - `fit_summary`: data frame of per-realization fit metrics and ranks.
 
@@ -166,14 +172,15 @@ differ in length. The annual precipitation plot shows both periods from
 their respective first years on a serial-year axis. The function
 optionally subsamples grid cells to manage memory and returns diagnostic
 plots alongside a fit table. Missing values are ignored in summary
-statistics (\`na.rm = TRUE\`), and correlations use pairwise complete
-observations. If \`parallel = TRUE\`, per-realization summaries run on a
-cluster via \`parallel::makeCluster()\`; \`n_cores\` defaults to
-available physical cores and is capped at \`n_realizations\`. For
-small/medium workloads, cluster startup overhead can outweigh gains;
-parallelization is most beneficial with many realizations and/or large
-grid counts. Use \`seed\` for reproducible grid subsampling; the
-original RNG state is restored on exit.
+statistics (`na.rm = TRUE`), and correlations use pairwise complete
+observations. If `parallel = TRUE`, per-realization summaries run on a
+cluster via
+[`parallel::makeCluster()`](https://rdrr.io/r/parallel/makeCluster.html);
+`n_cores` defaults to available physical cores and is capped at
+`n_realizations`. For small/medium workloads, cluster startup overhead
+can outweigh gains; parallelization is most beneficial with many
+realizations and/or large grid counts. Use `seed` for reproducible grid
+subsampling; the original RNG state is restored on exit.
 
 ## Examples
 
@@ -200,13 +207,13 @@ out <- evaluate_weather_generator(
   save_plots = FALSE,
   show_title = FALSE
 )
-#> 16:02:31 - eval - Evaluation Started: Variables = precip,temp
-#> 16:02:31 - eval - Parameters: wet.q = 0.2 | extreme.q = 0.8
-#> 16:02:31 - eval - Standardizing observed and simulated periods to full years
-#> 16:02:31 - eval - Standardized period | Obs = 2001-2001 | Sim = 2001-2001
-#> 16:02:31 - eval - Processing observed data
-#> 16:02:31 - eval - Processing simulated data (1 realizations)
-#> 16:02:31 - eval - Generating diagnostic plots
+#> 18:53:52 - eval - Evaluation Started: Variables = precip,temp
+#> 18:53:52 - eval - Parameters: wet.q = 0.2 | extreme.q = 0.8
+#> 18:53:52 - eval - Standardizing observed and simulated periods to full years
+#> 18:53:52 - eval - Standardized period | Obs = 2001-2001 | Sim = 2001-2001
+#> 18:53:52 - eval - Processing observed data
+#> 18:53:52 - eval - Processing simulated data (1 realizations)
+#> 18:53:52 - eval - Generating diagnostic plots
 #> Warning: There were 2 warnings in `dplyr::summarise()`.
 #> The first warning was:
 #> ℹ In argument: `.min = min(c(.data[["Observed"]], .data[["Simulated"]]), na.rm
@@ -214,14 +221,14 @@ out <- evaluate_weather_generator(
 #> Caused by warning in `min()`:
 #> ! no non-missing arguments to min; returning Inf
 #> ℹ Run `dplyr::last_dplyr_warnings()` to see the 1 remaining warning.
-#> 16:02:32 - eval - Computing fit metrics for all realizations
+#> 18:53:53 - eval - Computing fit metrics for all realizations
 #> Warning: There were 2 warnings in `dplyr::mutate()`.
 #> The first warning was:
 #> ℹ In argument: `dplyr::across(...)`.
 #> Caused by warning in `min()`:
 #> ! no non-missing arguments to min; returning Inf
 #> ℹ Run `dplyr::last_dplyr_warnings()` to see the 1 remaining warning.
-#> 16:02:32 - eval - Displaying fit assessment summary
+#> 18:53:53 - eval - Displaying fit assessment summary
 #> 
 #> =============================================================================================== 
 #>  FIT ASSESSMENT SUMMARY - ALL REALIZATIONS
@@ -248,7 +255,7 @@ out <- evaluate_weather_generator(
 #>   - Worst realization : 1 (score = 0.0000)
 #>   - Median score      : 0.0000
 #> 
-#> 16:02:32 - eval - Completed in 1.5 seconds
+#> 18:53:53 - eval - Completed in 1.3 seconds
 class(out)
 #> [1] "weather_assessment" "list"              
 ```

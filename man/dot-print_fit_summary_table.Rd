@@ -7,10 +7,10 @@
 .print_fit_summary_table(fit_summary)
 }
 \arguments{
-\item{fit_summary}{Data frame returned by `.summarize_realization_fit()`.}
+\item{fit_summary}{Data frame returned by \code{.summarize_realization_fit()}.}
 }
 \value{
-Invisibly returns `fit_summary`.
+Invisibly returns \code{fit_summary}.
 }
 \description{
 Formats and prints a compact summary of fit metrics across realizations.

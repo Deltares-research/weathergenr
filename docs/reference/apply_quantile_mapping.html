@@ -13,7 +13,7 @@ Optionally applies a tail-probability exaggeration."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -69,40 +69,40 @@ Optionally applies a tail-probability exaggeration.</p>
 
 
 <dt id="arg-mon">mon<a class="anchor" aria-label="anchor" href="#arg-mon"></a></dt>
-<dd><p>Integer vector of months (1-12), same length as `precip`.</p></dd>
+<dd><p>Integer vector of months (1-12), same length as <code>precip</code>.</p></dd>
 
 
 <dt id="arg-year">year<a class="anchor" aria-label="anchor" href="#arg-year"></a></dt>
 <dd><p>Integer vector of year indices used to select columns in
-`target_gamma$shape/scale/mean`. This is an index (1..n_years), not
+<code>target_gamma$shape/scale/mean</code>. This is an index (1..n_years), not
 necessarily the calendar year value.</p></dd>
 
 
 <dt id="arg-base-gamma">base_gamma<a class="anchor" aria-label="anchor" href="#arg-base-gamma"></a></dt>
-<dd><p>Data frame with `month`, `shape`, `scale`, and `mean` columns.</p></dd>
+<dd><p>Data frame with <code>month</code>, <code>shape</code>, <code>scale</code>, and <code>mean</code> columns.</p></dd>
 
 
 <dt id="arg-target-gamma">target_gamma<a class="anchor" aria-label="anchor" href="#arg-target-gamma"></a></dt>
-<dd><p>List produced by `compute_target_parameters()`, containing
-`shape`, `scale`, and `mean` matrices indexed as `[month_row, year_index]`.</p></dd>
+<dd><p>List produced by <code><a href="compute_target_parameters.html">compute_target_parameters()</a></code>, containing
+<code>shape</code>, <code>scale</code>, and <code>mean</code> matrices indexed as <code>[month_row, year_index]</code>.</p></dd>
 
 
 <dt id="arg-exaggerate-extremes">exaggerate_extremes<a class="anchor" aria-label="anchor" href="#arg-exaggerate-extremes"></a></dt>
-<dd><p>Logical. If `TRUE`, modifies probabilities above
-`extreme_prob_threshold` as `u' = 1 - (1-u0) * ((1-u)/(1-u0))^k`.</p></dd>
+<dd><p>Logical. If <code>TRUE</code>, modifies probabilities above
+<code>extreme_prob_threshold</code> as <code>u' = 1 - (1-u0) * ((1-u)/(1-u0))^k</code>.</p></dd>
 
 
 <dt id="arg-extreme-prob-threshold">extreme_prob_threshold<a class="anchor" aria-label="anchor" href="#arg-extreme-prob-threshold"></a></dt>
-<dd><p>Numeric in (0,1). Tail threshold `u0`.</p></dd>
+<dd><p>Numeric in (0,1). Tail threshold <code>u0</code>.</p></dd>
 
 
 <dt id="arg-extreme-k">extreme_k<a class="anchor" aria-label="anchor" href="#arg-extreme-k"></a></dt>
-<dd><p>Positive numeric. Tail exponent `k`.</p></dd>
+<dd><p>Positive numeric. Tail exponent <code>k</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>Numeric vector of mapped precipitation values, same length as `precip`.</p>
+    <p>Numeric vector of mapped precipitation values, same length as <code>precip</code>.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
@@ -110,7 +110,7 @@ necessarily the calendar year value.</p></dd>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 2.2.0. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 2.2.1. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

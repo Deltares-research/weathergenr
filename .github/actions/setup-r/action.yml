@@ -39,11 +39,23 @@ runs:
       env:
         NEEDS: ${{ inputs.needs }}
       run: |
-        options(repos = c(CRAN = if (.Platform$OS.type == "unix" && Sys.info()[["sysname"]] == "Linux")
-          getOption("repos")[["CRAN"]] else "https://cloud.r-project.org"))
-        # The prebuilt pak needs no system libraries, also on R-devel.
-        install.packages("pak", repos = sprintf("https://r-lib.github.io/p/pak/stable/%s/%s/%s",
-          .Platform$pkgType, R.Version()$os, R.Version()$arch))
-        pak::local_install_deps(dependencies = c("all", paste0("Config/Needs/", Sys.getenv("NEEDS"))))
-        pak::local_install(upgrade = FALSE, dependencies = FALSE)
+        needs <- paste0("Config/Needs/", Sys.getenv("NEEDS"))
+        if (Sys.info()[["sysname"]] == "Linux") {
+          # The prebuilt pak needs no system libraries, also on R-devel, and
+          # installs those that the dependencies need.
+          install.packages("pak", repos = sprintf("https://r-lib.github.io/p/pak/stable/%s/%s/%s",
+            .Platform$pkgType, R.Version()$os, R.Version()$arch))
+          pak::local_install_deps(dependencies = c("all", needs))
+        } else {
+          # CRAN publishes Mac and Windows binaries days after the source. Take the
+          # latest binary instead of compiling, which needs tools the runner lacks.
+          fields <- read.dcf("DESCRIPTION", c("Imports", "Suggests", needs))
+          packages <- trimws(sub("[(].*", "", unlist(strsplit(fields[!is.na(fields)], ","))))
+          packages <- setdiff(packages, rownames(installed.packages(priority = "base")))
+          install.packages(packages, repos = "https://cloud.r-project.org", type = "binary")
+          missing <- setdiff(packages, rownames(installed.packages()))
+          if (length(missing)) stop("Not installed: ", toString(missing))
+        }
+        install.packages(".", repos = NULL, type = "source")
+        stopifnot(requireNamespace("weathergenr"))
         print(R.version.string)

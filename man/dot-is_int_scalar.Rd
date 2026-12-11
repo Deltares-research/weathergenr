@@ -20,10 +20,10 @@ integer typing is not required but integer-valued numerics are acceptable.
 \details{
 The function returns \code{TRUE} if and only if:
 \itemize{
-  \item \code{x} is numeric,
-  \item \code{x} has length 1,
-  \item \code{x} is finite (not \code{NA}, \code{NaN}, or \code{Inf}),
-  \item \code{x} has no fractional component (\code{x \%\% 1 == 0}).
+\item \code{x} is numeric,
+\item \code{x} has length 1,
+\item \code{x} is finite (not \code{NA}, \code{NaN}, or \code{Inf}),
+\item \code{x} has no fractional component (\code{x \%\% 1 == 0}).
 }
 Logical, character, and integer vectors of length greater than one will
 return \code{FALSE}.

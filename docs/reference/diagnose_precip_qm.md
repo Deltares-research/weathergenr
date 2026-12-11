@@ -3,11 +3,11 @@
 Computes diagnostics comparing reference and quantile-mapped
 precipitation series. Reports moment changes, quantiles, tail metrics,
 dry/wet-day frequencies, spell lengths, and optional temporal/monthly
-patterns. When \`mean_factor\`/\`var_factor\` are provided together with
-\`month\` and \`year\`, moment and monthly diagnostics are compared
-against the intended perturbations. The overall mean target combines the
-pooled calendar-month mean factors, weighted by reference precipitation
-amounts on the days compared.
+patterns. When `mean_factor`/`var_factor` are provided together with
+`month` and `year`, moment and monthly diagnostics are compared against
+the intended perturbations. The overall mean target combines the pooled
+calendar-month mean factors, weighted by reference precipitation amounts
+on the days compared.
 
 ## Usage
 
@@ -33,7 +33,7 @@ diagnose_precip_qm(
 - precip_adj:
 
   Numeric vector. Adjusted precipitation values (same length as
-  \`precip_ref\`).
+  `precip_ref`).
 
 - month:
 
@@ -63,20 +63,20 @@ diagnose_precip_qm(
 
 ## Value
 
-A list of class \`precip_qm_diagnostics\` with elements:
+A list of class `precip_qm_diagnostics` with elements:
 
-- \`moments\`: moment diagnostics table
+- `moments`: moment diagnostics table
 
-- \`quantiles\`: quantile comparison table
+- `quantiles`: quantile comparison table
 
-- \`extremes\`: tail metrics table
+- `extremes`: tail metrics table
 
-- \`temporal\`: temporal metrics table (optional)
+- `temporal`: temporal metrics table (optional)
 
-- \`monthly\`: month-by-month diagnostics table (optional)
+- `monthly`: month-by-month diagnostics table (optional)
 
-- \`spells\`: wet/dry spell diagnostics table
+- `spells`: wet/dry spell diagnostics table
 
-- \`drydays\`: wet/dry frequency diagnostics table
+- `drydays`: wet/dry frequency diagnostics table
 
-- \`summary\`: compact summary list
+- `summary`: compact summary list

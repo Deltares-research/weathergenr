@@ -13,7 +13,7 @@ summary(object, ...)
 
 - object:
 
-  A \`precip_qm_diagnostics\` object.
+  A `precip_qm_diagnostics` object.
 
 - ...:
 
@@ -21,4 +21,4 @@ summary(object, ...)
 
 ## Value
 
-The input \`object\`, invisibly.
+The input `object`, invisibly.

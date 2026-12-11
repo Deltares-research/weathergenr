@@ -35,88 +35,88 @@ apply_climate_perturbations(
 )
 }
 \arguments{
-\item{data}{List of data.frames, one per grid cell. Each data.frame must contain `precip`,
-`temp`, `temp_min`, and `temp_max`. If `compute_pet = TRUE`, a column `pet` is added or
+\item{data}{List of data.frames, one per grid cell. Each data.frame must contain \code{precip},
+\code{temp}, \code{temp_min}, and \code{temp_max}. If \code{compute_pet = TRUE}, a column \code{pet} is added or
 overwritten.}
 
-\item{grid}{Data frame of grid metadata with `nrow(grid) == length(data)`. Must include a
-latitude column: `lat` (preferred) or `y` (legacy).}
+\item{grid}{Data frame of grid metadata with \code{nrow(grid) == length(data)}. Must include a
+latitude column: \code{lat} (preferred) or \code{y} (legacy).}
 
 \item{date}{Date vector with length equal to the number of rows in each grid-cell data.frame.
 Used to derive month and simulation-year indices.}
 
-\item{precip_mean_factor}{Numeric vector of length 12 or numeric matrix `(n_years x 12)`. Monthly
+\item{precip_mean_factor}{Numeric vector of length 12 or numeric matrix \verb{(n_years x 12)}. Monthly
 multiplicative factors applied to wet-day precipitation mean during intensity perturbation.
 Wet-day means from intensity mapping are matched for each calendar month and grid cell over
 the full simulation period. For year-varying factors, the period target uses their arithmetic
 mean for that month after the lower bound of 0.01 is applied. Subsequent occurrence changes or
 precipitation bounds can change the mean.}
 
-\item{precip_var_factor}{Numeric vector of length 12 or numeric matrix `(n_years x 12)`. Monthly
+\item{precip_var_factor}{Numeric vector of length 12 or numeric matrix \verb{(n_years x 12)}. Monthly
 variance factors for the fitted wet-day Gamma distribution. With
-`scale_var_with_mean = TRUE`, they multiply the squared mean factors and
+\code{scale_var_with_mean = TRUE}, they multiply the squared mean factors and
 default to 1. The realized variance can differ after the pooled mean correction.}
 
-\item{precip_occurrence_factor}{Optional numeric vector of length 12 or numeric matrix `(n_years x 12)`.
+\item{precip_occurrence_factor}{Optional numeric vector of length 12 or numeric matrix \verb{(n_years x 12)}.
 Multiplicative factors applied to monthly wet-day probability.}
 
-\item{precip_intensity_threshold}{Numeric scalar `>= 0`. Defines wet days as `precip > precip_intensity_threshold`.
-Also passed to [adjust_precipitation_qm()] as `intensity_threshold`. Default is 0.}
+\item{precip_intensity_threshold}{Numeric scalar \verb{>= 0}. Defines wet days as \code{precip > precip_intensity_threshold}.
+Also passed to \code{\link[=adjust_precipitation_qm]{adjust_precipitation_qm()}} as \code{intensity_threshold}. Default is 0.}
 
 \item{temp_delta}{Numeric vector of length 12. Monthly additive temperature deltas (degC) applied to
-`temp`, `temp_min`, and `temp_max`.}
+\code{temp}, \code{temp_min}, and \code{temp_max}.}
 
 \item{temp_range_factor}{Optional numeric vector of length 12 or numeric matrix
-  `(n_years x 12)`. Multiplicative factors applied to the diurnal temperature
-  range, `temp_max - temp_min`, scaled about its own midpoint so the daily
-  mean is unchanged. `NULL` (default) leaves the range as it is.
+\verb{(n_years x 12)}. Multiplicative factors applied to the diurnal temperature
+range, \code{temp_max - temp_min}, scaled about its own midpoint so the daily
+mean is unchanged. \code{NULL} (default) leaves the range as it is.
 
-  Worth setting deliberately rather than leaving alone. `temp_delta` is added
-  to `temp`, `temp_min` and `temp_max` alike, so warming on its own leaves the
-  diurnal range untouched — and the Hargreaves PET used here goes as the
-  square root of that range. Warming alone therefore moves PET by only about
-  2.3 percent per degree, while the range is the term that decides how much
-  more: at +4 degC, PET rises 3.7 percent with the range a tenth smaller,
-  9.3 percent with it fixed, and 14.7 percent with it a tenth larger. Leaving
-  this `NULL` is a choice for the middle of that span, not a neutral default,
-  and it matters wherever PET drives the water balance.
+Worth setting deliberately rather than leaving alone. \code{temp_delta} is added
+to \code{temp}, \code{temp_min} and \code{temp_max} alike, so warming on its own leaves the
+diurnal range untouched — and the Hargreaves PET used here goes as the
+square root of that range. Warming alone therefore moves PET by only about
+2.3 percent per degree, while the range is the term that decides how much
+more: at +4 degC, PET rises 3.7 percent with the range a tenth smaller,
+9.3 percent with it fixed, and 14.7 percent with it a tenth larger. Leaving
+this \code{NULL} is a choice for the middle of that span, not a neutral default,
+and it matters wherever PET drives the water balance.
 
-  Observed and projected diurnal-range trends vary by region and season, so
-  there is no defensible non-null default; supply values for the region being
-  studied, or vary the factor as one of the stress-test dimensions.}
+Observed and projected diurnal-range trends vary by region and season, so
+there is no defensible non-null default; supply values for the region being
+studied, or vary the factor as one of the stress-test dimensions.}
 
-\item{temp_transient}{Logical. If TRUE, temperature deltas ramp linearly from zero to twice `temp_delta`
+\item{temp_transient}{Logical. If TRUE, temperature deltas ramp linearly from zero to twice \code{temp_delta}
 across simulation years, preserving the same mean change. Also governs
-`temp_range_factor`, which ramps from 1 on the same principle.}
+\code{temp_range_factor}, which ramps from 1 on the same principle.}
 
 \item{precip_transient}{Logical. If TRUE, each supplied precipitation mean and variance
-factor ramps from 1 to `2f - 1`, averaging to `f` before lower-bound clipping.
-When `scale_var_with_mean = TRUE`, the effective variance factor is computed
+factor ramps from 1 to \verb{2f - 1}, averaging to \code{f} before lower-bound clipping.
+When \code{scale_var_with_mean = TRUE}, the effective variance factor is computed
 from the two factors for each year after constructing the ramps.}
 
 \item{precip_occurrence_transient}{Logical. If TRUE, precipitation occurrence factors ramp linearly across
 simulation years.}
 
 \item{compute_pet}{Logical. If TRUE, recompute PET from perturbed temperature using
-[calculate_monthly_pet()].}
+\code{\link[=calculate_monthly_pet]{calculate_monthly_pet()}}.}
 
-\item{pet_method}{Character string specifying the PET method passed to [calculate_monthly_pet()] (default:
+\item{pet_method}{Character string specifying the PET method passed to \code{\link[=calculate_monthly_pet]{calculate_monthly_pet()}} (default:
 "hargreaves").}
 
 \item{qm_fit_method}{Character string specifying the Gamma fitting method passed to
-[adjust_precipitation_qm()] (e.g., "mme", "mle").}
+\code{\link[=adjust_precipitation_qm]{adjust_precipitation_qm()}} (e.g., "mme", "mle").}
 
 \item{scale_var_with_mean}{Logical. If TRUE, precipitation variance scaling is computed as
-`var_factor_use = precip_var_factor * precip_mean_factor^2`.}
+\code{var_factor_use = precip_var_factor * precip_mean_factor^2}.}
 
 \item{exaggerate_extremes}{Logical. If TRUE, amplify upper-tail wet-day precipitation during the intensity
-quantile mapping step (forwarded to [adjust_precipitation_qm()]).}
+quantile mapping step (forwarded to \code{\link[=adjust_precipitation_qm]{adjust_precipitation_qm()}}).}
 
 \item{extreme_prob_threshold}{Numeric scalar in (0, 1). Probability threshold defining the start of the tail
-region for amplification in [adjust_precipitation_qm()].}
+region for amplification in \code{\link[=adjust_precipitation_qm]{adjust_precipitation_qm()}}.}
 
 \item{extreme_k}{Numeric scalar > 0. Tail exponent controlling amplification strength in
-[adjust_precipitation_qm()]. Values > 1 amplify extremes; values in (0, 1) dampen.}
+\code{\link[=adjust_precipitation_qm]{adjust_precipitation_qm()}}. Values > 1 amplify extremes; values in (0, 1) dampen.}
 
 \item{precip_cap_mm_day}{Optional numeric scalar. Absolute upper cap (mm/day) applied to precipitation after
 all perturbations.}
@@ -133,24 +133,26 @@ and any stochastic components.}
 \item{verbose}{Logical. If TRUE, prints progress messages and warnings.}
 
 \item{diagnostic}{Logical. If TRUE (default), return precipitation quantile-mapping diagnostics from
-[adjust_precipitation_qm()] alongside the perturbed data.}
+\code{\link[=adjust_precipitation_qm]{adjust_precipitation_qm()}} alongside the perturbed data.}
 
 \item{return_plots}{Logical. If TRUE, return two ggplot comparisons for the
-supplied realization. `perturbation_seasonal_cycle` shows calendar-month
-means and `perturbation_annual_series` shows means for complete simulation
+supplied realization. \code{perturbation_seasonal_cycle} shows calendar-month
+means and \code{perturbation_annual_series} shows means for complete simulation
 365-day years, numbered from the first input month. Both show mean daily
 precipitation (mm/day) and mean temperature (degC), averaged across grid
 cells on paired days. Years with incomplete dates or paired values appear as gaps.}
 
 \item{plot_style}{Optional partial theme and colors for the baseline and
-perturbed series. See the Plot styles section of [export_weather_plot()].}
+perturbed series. See the Plot styles section of \code{\link[=export_weather_plot]{export_weather_plot()}}.}
 }
 \value{
-If `diagnostic = TRUE` (default) or `return_plots = TRUE`, a list with:
-* `data`: list of data.frames (one per grid cell)
-* `diagnostic`, when requested: per-grid results returned by [adjust_precipitation_qm()], with the large
-  `adjusted` vector removed
-* `plots`, when requested: named list of the seasonal and annual comparisons
+If \code{diagnostic = TRUE} (default) or \code{return_plots = TRUE}, a list with:
+\itemize{
+\item \code{data}: list of data.frames (one per grid cell)
+\item \code{diagnostic}, when requested: per-grid results returned by \code{\link[=adjust_precipitation_qm]{adjust_precipitation_qm()}}, with the large
+\code{adjusted} vector removed
+\item \code{plots}, when requested: named list of the seasonal and annual comparisons
+}
 
 Otherwise, the list of per-grid data.frames is returned directly.
 }
@@ -161,12 +163,14 @@ precipitation intensity, precipitation occurrence, temperature, and (optionally)
 potential evapotranspiration (PET).
 
 The perturbation workflow is:
-1. Construct a simulation-year index from `date` (`1..n_years`).
-2. Optionally modify monthly wet-day probabilities within each (year index, month) group.
-3. Apply precipitation intensity perturbations to wet days using Gamma-based quantile mapping
-   via [adjust_precipitation_qm()].
-4. Apply temperature perturbations using monthly additive deltas (step change or transient ramp).
-5. Optionally recompute PET from perturbed temperature fields.
+\enumerate{
+\item Construct a simulation-year index from \code{date} (\verb{1..n_years}).
+\item Optionally modify monthly wet-day probabilities within each (year index, month) group.
+\item Apply precipitation intensity perturbations to wet days using Gamma-based quantile mapping
+via \code{\link[=adjust_precipitation_qm]{adjust_precipitation_qm()}}.
+\item Apply temperature perturbations using monthly additive deltas (step change or transient ramp).
+\item Optionally recompute PET from perturbed temperature fields.
+}
 
 This function is intended for climate stress testing and scenario analysis, where
 controlled changes in mean climate, variability, and extremes are required while
@@ -174,35 +178,35 @@ preserving realistic daily structure.
 }
 \section{Year indexing convention (critical)}{
 
-All precipitation perturbations rely on a year index `year_idx = 1..n_years`,
-derived internally from `date` as `calendar_year - min(calendar_year) + 1`.
-The absolute calendar year is not passed downstream, but the *counting* is by
-calendar year, so `n_years` here means the number of distinct calendar years
-spanned by `date` -- not the generator's `n_years` argument.
+All precipitation perturbations rely on a year index \verb{year_idx = 1..n_years},
+derived internally from \code{date} as \code{calendar_year - min(calendar_year) + 1}.
+The absolute calendar year is not passed downstream, but the \emph{counting} is by
+calendar year, so \code{n_years} here means the number of distinct calendar years
+spanned by \code{date} -- not the generator's \code{n_years} argument.
 
 The two coincide only for a calendar-year run. Under a water year
-(`year_start_month > 1`), a 20-water-year series spans 21 calendar years, and
-a factor matrix must then be `21 x 12`; a `20 x 12` matrix is rejected. When
+(\code{year_start_month > 1}), a 20-water-year series spans 21 calendar years, and
+a factor matrix must then be \verb{21 x 12}; a \verb{20 x 12} matrix is rejected. When
 in doubt, size matrices from the date vector itself:
-`length(unique(format(date, "\%Y")))`. Supplying a length-12 vector instead of
+\code{length(unique(format(date, "\%Y")))}. Supplying a length-12 vector instead of
 a matrix sidesteps the question entirely, since it applies to every year.
 }
 
 \section{Transient factors and year-varying matrices}{
 
-A transient factor `f` specifies the average of a linear ramp from 1 to
-`2f - 1` before lower-bound clipping. The ramp uses one number per month
+A transient factor \code{f} specifies the average of a linear ramp from 1 to
+\verb{2f - 1} before lower-bound clipping. The ramp uses one number per month
 from the first row of the factor matrix.
 
-Supplying a year-varying `n_years x 12` matrix *and* setting the matching
+Supplying a year-varying \verb{n_years x 12} matrix \emph{and} setting the matching
 transient flag is therefore a contradiction, and it is now an error. Rows
-`2:n_years` would otherwise be discarded silently, which is how a matrix
+\code{2:n_years} would otherwise be discarded silently, which is how a matrix
 encoding a 50 percent reduction could come back as no change at all. Either
 pass a length-12 vector and let the ramp build the path, or set the transient
-flag to `FALSE` and let the matrix be applied year by year. A matrix whose
+flag to \code{FALSE} and let the matrix be applied year by year. A matrix whose
 rows are all identical is equivalent to a vector and remains accepted.
 }
 
 \seealso{
-[adjust_precipitation_qm()], [calculate_monthly_pet()]
+\code{\link[=adjust_precipitation_qm]{adjust_precipitation_qm()}}, \code{\link[=calculate_monthly_pet]{calculate_monthly_pet()}}
 }

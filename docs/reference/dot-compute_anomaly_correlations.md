@@ -12,7 +12,7 @@ Compute correlation matrix on monthly anomalies
 
 - data:
 
-  Data frame with \`date\`, \`id\`, and variables.
+  Data frame with `date`, `id`, and variables.
 
 - variables:
 

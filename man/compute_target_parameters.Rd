@@ -13,34 +13,34 @@ compute_target_parameters(
 )
 }
 \arguments{
-\item{base_gamma}{Data frame produced by `fit_monthly_distributions()`, with
-columns `month`, `mean`, and `var` (and typically `shape`, `scale`).}
+\item{base_gamma}{Data frame produced by \code{fit_monthly_distributions()}, with
+columns \code{month}, \code{mean}, and \code{var} (and typically \code{shape}, \code{scale}).}
 
 \item{mean_factor}{Numeric matrix of multiplicative mean factors with
-dimensions `n_years x 12` (year x month).}
+dimensions \verb{n_years x 12} (year x month).}
 
 \item{var_factor}{Numeric matrix of multiplicative variance factors with
-dimensions `n_years x 12` (year x month).}
+dimensions \verb{n_years x 12} (year x month).}
 
 \item{months_ok}{Integer vector of months expected to be represented (kept for
-interface consistency; the function uses `base_gamma$month`).}
+interface consistency; the function uses \code{base_gamma$month}).}
 
-\item{n_years}{Integer. Number of years (must match `nrow(mean_factor)` and
-`nrow(var_factor)`).}
+\item{n_years}{Integer. Number of years (must match \code{nrow(mean_factor)} and
+\code{nrow(var_factor)}).}
 }
 \value{
 A list with elements:
 \itemize{
-  \item `months` Integer vector of months (from `base_gamma$month`).
-  \item `shape` Numeric matrix `[n_months x n_years]` of target shapes.
-  \item `scale` Numeric matrix `[n_months x n_years]` of target scales.
-  \item `mean` Numeric matrix `[n_months x n_years]` of target means.
-  \item `var` Numeric matrix `[n_months x n_years]` of target variances.
+\item \code{months} Integer vector of months (from \code{base_gamma$month}).
+\item \code{shape} Numeric matrix \verb{[n_months x n_years]} of target shapes.
+\item \code{scale} Numeric matrix \verb{[n_months x n_years]} of target scales.
+\item \code{mean} Numeric matrix \verb{[n_months x n_years]} of target means.
+\item \code{var} Numeric matrix \verb{[n_months x n_years]} of target variances.
 }
 }
 \description{
 Computes year-specific target gamma distribution parameters for each month by
 scaling baseline monthly mean and variance using change factors, then
-converting target moments to gamma `shape` and `scale`.
+converting target moments to gamma \code{shape} and \code{scale}.
 }
 \keyword{internal}

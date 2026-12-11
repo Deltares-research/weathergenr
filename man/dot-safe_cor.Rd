@@ -19,8 +19,8 @@ One of \code{"pearson"}, \code{"spearman"}, or \code{"kendall"}.}
 \value{
 Named numeric vector with elements:
 \itemize{
-  \item \code{value}: correlation coefficient, or \code{NA_real_},
-  \item \code{n}: number of finite paired observations.
+\item \code{value}: correlation coefficient, or \code{NA_real_},
+\item \code{n}: number of finite paired observations.
 }
 }
 \description{

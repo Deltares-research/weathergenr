@@ -42,12 +42,21 @@ modwt_decompose(
 
 ## Value
 
-A list with class `"modwt_result"`. The object contains: -
-`coefficients`: coefficients returned by
-[`waveslim::modwt()`](https://rdrr.io/pkg/waveslim/man/modwt.html)
-(W1...WJ and VJ) - `filter`: filter name used - `n_levels`: number of
-decomposition levels (J) - `n`: series length - `boundary`: boundary
-method - `filter_length`: length of the wavelet filter
+A list with class `"modwt_result"`. The object contains:
+
+- `coefficients`: coefficients returned by
+  [`waveslim::modwt()`](https://rdrr.io/pkg/waveslim/man/modwt.html)
+  (W1...WJ and VJ)
+
+- `filter`: filter name used
+
+- `n_levels`: number of decomposition levels (J)
+
+- `n`: series length
+
+- `boundary`: boundary method
+
+- `filter_length`: length of the wavelet filter
 
 ## Details
 

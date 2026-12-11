@@ -23,35 +23,35 @@ relaxation logic.
 
 Distributional tolerances:
 \describe{
-  \item{mean}{Maximum absolute relative difference in the mean between a
-  simulated realization and the observed series. Default 0.03.}
-  \item{sd}{Maximum absolute relative difference in standard deviation between
-  a simulated realization and the observed series. Default 0.03.}
+\item{mean}{Maximum absolute relative difference in the mean between a
+simulated realization and the observed series. Default 0.03.}
+\item{sd}{Maximum absolute relative difference in standard deviation between
+a simulated realization and the observed series. Default 0.03.}
 }
 
 Tail mass behavior:
 \describe{
-  \item{tail_low_p}{Lower quantile used to define the low tail threshold in the
-  observed series. Default 0.20.}
-  \item{tail_high_p}{Upper quantile used to define the high tail threshold in
-  the observed series. Default 0.80.}
-  \item{tail_tol_log}{Maximum absolute log difference between simulated and
-  observed tail mass metrics. Default log(1.25), i.e. the simulated tail mass
-  must be within a factor of 1.25 of the observed. Looser than the 3 percent
-  allowed on \code{mean} and \code{sd} because tail mass, computed over the
-  few points beyond a quantile of a two-decade record, is a far noisier
-  statistic; at log(1.03) this criterion admitted well under one percent of
-  candidates and the relaxation loop ended up setting the effective bound.}
-  \item{tail_eps}{Positive constant used for numerical stability in log
-  transforms. Default 1e-5.}
+\item{tail_low_p}{Lower quantile used to define the low tail threshold in the
+observed series. Default 0.20.}
+\item{tail_high_p}{Upper quantile used to define the high tail threshold in
+the observed series. Default 0.80.}
+\item{tail_tol_log}{Maximum absolute log difference between simulated and
+observed tail mass metrics. Default log(1.25), i.e. the simulated tail mass
+must be within a factor of 1.25 of the observed. Looser than the 3 percent
+allowed on \code{mean} and \code{sd} because tail mass, computed over the
+few points beyond a quantile of a two-decade record, is a far noisier
+statistic; at log(1.03) this criterion admitted well under one percent of
+candidates and the relaxation loop ended up setting the effective bound.}
+\item{tail_eps}{Positive constant used for numerical stability in log
+transforms. Default 1e-5.}
 }
 
 Spectral similarity:
 \describe{
-  \item{spectral_cor_min}{Minimum correlation between log transformed observed
-  and simulated global wavelet spectra. Default 0.60.}
-  \item{spectral_eps}{Positive constant used for numerical stability in
-  spectral log transforms. Default 1e-10.}
+\item{spectral_cor_min}{Minimum correlation between log transformed observed
+and simulated global wavelet spectra. Default 0.60.}
+\item{spectral_eps}{Positive constant used for numerical stability in
+spectral log transforms. Default 1e-10.}
 }
 
 Peak matching. This criterion is deliberately length-adaptive: it constrains
@@ -70,52 +70,52 @@ and requiring simulated traces to reproduce a 16.5-year cycle seen in 20
 years of data selects for a sampling artefact.
 
 \describe{
-  \item{n_sig_peaks_max}{Maximum number of significant observed spectral peaks
-  to enforce. Default 2.}
-  \item{peak_period_tol}{Tolerance for matching peak periods in log2 period
-  space. Default 0.50.}
-  \item{peak_mag_tol_log}{Tolerance for matching peak magnitudes as the
-  absolute log ratio between simulated and observed peak power. Default
-  log(1.5).}
-  \item{peak_match_frac_min}{Minimum fraction of significant observed peaks
-  that must be matched. Default 1.0 -- every peak that was found, which on a
-  short record is none, in which case the criterion admits everything. A
-  default of 1.0 therefore reads as strict but is only as strict as the
-  record allows; check \code{diagnostics$spectral_diag$n_sig_peaks_found}
-  before concluding this filter did anything.}
+\item{n_sig_peaks_max}{Maximum number of significant observed spectral peaks
+to enforce. Default 2.}
+\item{peak_period_tol}{Tolerance for matching peak periods in log2 period
+space. Default 0.50.}
+\item{peak_mag_tol_log}{Tolerance for matching peak magnitudes as the
+absolute log ratio between simulated and observed peak power. Default
+log(1.5).}
+\item{peak_match_frac_min}{Minimum fraction of significant observed peaks
+that must be matched. Default 1.0 -- every peak that was found, which on a
+short record is none, in which case the criterion admits everything. A
+default of 1.0 therefore reads as strict but is only as strict as the
+record allows; check \code{diagnostics$spectral_diag$n_sig_peaks_found}
+before concluding this filter did anything.}
 }
 
 Plot controls:
 \describe{
-  \item{plot_wavelet_q}{Two probabilities used to summarize simulated spectra
-  in diagnostic plots. Default c(0.50, 0.95).}
+\item{plot_wavelet_q}{Two probabilities used to summarize simulated spectra
+in diagnostic plots. Default c(0.50, 0.95).}
 }
 
 Relaxation controls:
 \describe{
-  \item{relax_mult}{Multiplicative factor applied when relaxing some bounds.
-  Default 1.25.}
-  \item{relax_mean_max}{Maximum allowed mean tolerance during relaxation.
-  Default 0.25.}
-  \item{relax_sd_max}{Maximum allowed sd tolerance during relaxation.
-  Default 0.25.}
-  \item{relax_tail_tol_log_max}{Maximum tail tolerance during relaxation.
-  Default log(2.0).}
-  \item{relax_tail_p_step}{Step size for relaxing tail quantiles. Default
-  0.02.}
-  \item{relax_tail_p_low_max}{Maximum lower tail quantile during relaxation.
-  Default 0.40.}
-  \item{relax_tail_p_high_min}{Minimum upper tail quantile during relaxation.
-  Default 0.40.}
-  \item{relax_spectral_cor_step}{Decrement applied to spectral_cor_min during
-  wavelet relaxation. Default 0.05.}
-  \item{relax_spectral_cor_min}{Minimum spectral_cor_min allowed during
-  relaxation. Default 0.30.}
-  \item{relax_peak_match_frac_step}{Decrement applied to peak_match_frac_min
-  during wavelet relaxation. Default 0.10.}
-  \item{relax_peak_match_frac_min}{Minimum peak_match_frac_min allowed during
-  relaxation. Default 0.00.}
-  \item{relax_max_iter}{Maximum number of relaxation iterations. Default 20.}
+\item{relax_mult}{Multiplicative factor applied when relaxing some bounds.
+Default 1.25.}
+\item{relax_mean_max}{Maximum allowed mean tolerance during relaxation.
+Default 0.25.}
+\item{relax_sd_max}{Maximum allowed sd tolerance during relaxation.
+Default 0.25.}
+\item{relax_tail_tol_log_max}{Maximum tail tolerance during relaxation.
+Default log(2.0).}
+\item{relax_tail_p_step}{Step size for relaxing tail quantiles. Default
+0.02.}
+\item{relax_tail_p_low_max}{Maximum lower tail quantile during relaxation.
+Default 0.40.}
+\item{relax_tail_p_high_min}{Minimum upper tail quantile during relaxation.
+Default 0.40.}
+\item{relax_spectral_cor_step}{Decrement applied to spectral_cor_min during
+wavelet relaxation. Default 0.05.}
+\item{relax_spectral_cor_min}{Minimum spectral_cor_min allowed during
+relaxation. Default 0.30.}
+\item{relax_peak_match_frac_step}{Decrement applied to peak_match_frac_min
+during wavelet relaxation. Default 0.10.}
+\item{relax_peak_match_frac_min}{Minimum peak_match_frac_min allowed during
+relaxation. Default 0.00.}
+\item{relax_max_iter}{Maximum number of relaxation iterations. Default 20.}
 }
 }
 \keyword{internal}

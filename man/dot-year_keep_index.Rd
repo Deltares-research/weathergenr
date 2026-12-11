@@ -14,10 +14,10 @@
 \item{year_start_month}{Integer 1-12. When > 1, uses water-year grouping.}
 }
 \value{
-Logical vector, length `length(dates)`.
+Logical vector, length \code{length(dates)}.
 }
 \description{
-Every grid within `daily_obs` (and within one realization of `daily_sim`)
+Every grid within \code{daily_obs} (and within one realization of \code{daily_sim})
 shares a single date vector, so the row index is computed once here and
 reused across grids rather than recomputing the year vector per grid. With
 25 grids and 3 realizations that is one call instead of 100.

@@ -33,7 +33,7 @@
 #' (`year_start_month > 1`), a 20-water-year series spans 21 calendar years, and
 #' a factor matrix must then be `21 x 12`; a `20 x 12` matrix is rejected. When
 #' in doubt, size matrices from the date vector itself:
-#' `length(unique(format(date, "\%Y")))`. Supplying a length-12 vector instead of
+#' `length(unique(format(date, "%Y")))`. Supplying a length-12 vector instead of
 #' a matrix sidesteps the question entirely, since it applies to every year.
 #'
 #' @section Transient factors and year-varying matrices:
@@ -662,7 +662,6 @@ apply_climate_perturbations <- function(
 #'   comparison figures).
 #' @seealso [plot_perturbation_ensemble()], [run_weather_generator()]
 #' @export
-#' @md
 run_climate_perturbations <- function(baseline, grid, date, scenarios, out_dir = NULL,
                                      realization = NULL, save_plots = TRUE,
                                      plot_dpi = 300, plot_style = NULL) {

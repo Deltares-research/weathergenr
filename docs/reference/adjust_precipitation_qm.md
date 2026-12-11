@@ -1,19 +1,19 @@
 # Adjust Daily Precipitation with Gamma Quantile Mapping Under Monthly Scenario Factors
 
-Applies a month-wise \*\*Gamma quantile mapping (QM)\*\* to daily
-precipitation to impose prescribed changes in \*\*wet-day intensity\*\*
+Applies a month-wise **Gamma quantile mapping (QM)** to daily
+precipitation to impose prescribed changes in **wet-day intensity**
 (monthly wet-day mean and variance).
 
 The workflow is:
 
 1.  Identify "wet-day intensities" as `precip > intensity_threshold`.
 
-2.  For each calendar month, fit a \*\*baseline Gamma distribution\*\*
-    to wet-day intensities using
+2.  For each calendar month, fit a **baseline Gamma distribution** to
+    wet-day intensities using
     [`fitdistrplus::fitdist()`](https://lbbe-software.github.io/fitdistrplus/reference/fitdist.html).
 
 3.  For each **simulation year index** `y` and month `m`, construct a
-    \*\*target Gamma distribution\*\* by scaling baseline moments using
+    **target Gamma distribution** by scaling baseline moments using
     `mean_factor[y, m]` and `var_factor[y, m]` (and optionally
     `scale_var_with_mean`).
 

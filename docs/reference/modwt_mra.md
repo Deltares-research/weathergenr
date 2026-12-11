@@ -53,14 +53,28 @@ modwt_mra(
 ## Value
 
 A list with additive components and summary diagnostics. The list
-contains: - `components`: numeric matrix (n x n_components) with columns
-D1..DJ and optionally SJ - `periods`: numeric vector of representative
-periods per component - `variance`: component variances -
-`variance_fraction`: component variance divided by total variance of x -
-`total_variance`: variance of x - `sum_component_variance`: sum of
-component variances - `cross_covariance_sum`: sum of cross-covariances
-(pairwise, without doubles) - `variance_identity_error`: total_var -
-(sum_var + 2 \* cross_cov_sum) - `reconstruction_error`: max absolute
-error between x and reconstructed series - `n_levels`, `filter`,
-`filter_length`, `boundary`, `include_smooth`, `max_period_frac`, and
-`is_additive`
+contains:
+
+- `components`: numeric matrix (n x n_components) with columns D1..DJ
+  and optionally SJ
+
+- `periods`: numeric vector of representative periods per component
+
+- `variance`: component variances
+
+- `variance_fraction`: component variance divided by total variance of x
+
+- `total_variance`: variance of x
+
+- `sum_component_variance`: sum of component variances
+
+- `cross_covariance_sum`: sum of cross-covariances (pairwise, without
+  doubles)
+
+- `variance_identity_error`: total_var - (sum_var + 2 \* cross_cov_sum)
+
+- `reconstruction_error`: max absolute error between x and reconstructed
+  series
+
+- `n_levels`, `filter`, `filter_length`, `boundary`, `include_smooth`,
+  `max_period_frac`, and `is_additive`

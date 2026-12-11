@@ -34,7 +34,6 @@
 #'     ggplot2::aes(year, Observed))
 #' styled <- style_weather_plot(p, "annual_precip")
 #' @export
-#' @md
 style_weather_plot <- function(plot, id, plot_style = NULL, panel_layout = NULL) {
   ids <- c("obs_power_spectra", "warm_annual_precip", "warm_annual_stats",
     "warm_annual_wavelet", "daily_mean", "daily_sd", "spell_length",

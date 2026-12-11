@@ -37,10 +37,8 @@
 <url><loc>https://deltares-research.github.io/weathergenr/reference/compute_temporal_diagnostics.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/compute_water_year.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/create_all_diagnostic_plots.html</loc></url>
-<url><loc>https://deltares-research.github.io/weathergenr/reference/criteria_string_compact.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/diagnose_precip_qm.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-add_line_if_possible.html</loc></url>
-<url><loc>https://deltares-research.github.io/weathergenr/reference/dot-align_obs_sim_periods.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-as_numeric_series.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-as_pos_int_scalar.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-block_bootstrap.html</loc></url>
@@ -63,7 +61,6 @@
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-create_spell_length_plot.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-create_wetdry_days_plot.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-default_block_len.html</loc></url>
-<url><loc>https://deltares-research.github.io/weathergenr/reference/dot-export_multipanel_plot.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-fast_col_sd.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-filter_correlation_pairs.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-fit_arma_aic.html</loc></url>
@@ -80,7 +77,6 @@
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-make_spells_table.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-max_levels_by_period_frac.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-pet_monthly_hargreaves.html</loc></url>
-<url><loc>https://deltares-research.github.io/weathergenr/reference/dot-pick_contiguous_year_window.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-print_fit_summary_table.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-recommended_max_levels.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-reconstruct_series_from_components.html</loc></url>
@@ -113,9 +109,7 @@
 <url><loc>https://deltares-research.github.io/weathergenr/reference/fit_monthly_distributions.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/format_elapsed.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/generate_noleap_dates.html</loc></url>
-<url><loc>https://deltares-research.github.io/weathergenr/reference/generate_symmetric_dummy_points.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/generate_weather.html</loc></url>
-<url><loc>https://deltares-research.github.io/weathergenr/reference/get_result_index.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/gws_regrid.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/identify_significant_peaks.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/index.html</loc></url>
@@ -124,7 +118,6 @@
 <url><loc>https://deltares-research.github.io/weathergenr/reference/log_filter_iteration.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/log_final_summary.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/markov_next_state.html</loc></url>
-<url><loc>https://deltares-research.github.io/weathergenr/reference/match_transition_positions.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/modwt_decompose.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/modwt_mra.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/modwt_reconstruct.html</loc></url>
@@ -140,7 +133,6 @@
 <url><loc>https://deltares-research.github.io/weathergenr/reference/print.precip_qm_diagnostics.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/print.wavelet_additive.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/read_netcdf.html</loc></url>
-<url><loc>https://deltares-research.github.io/weathergenr/reference/relax_bounds_one_filter.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/resample_weather_dates.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/run_climate_perturbations.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/run_weather_generator.html</loc></url>

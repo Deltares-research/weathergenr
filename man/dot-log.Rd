@@ -23,11 +23,13 @@ Invisibly returns NULL.
 Unified internal logging helper for the package.
 
 Features:
-- Single entry point for all logging
-- Brace interpolation resolved in caller environment (base R, no glue)
-- Supports log levels (info, warn, error)
-- Silent unless verbose = TRUE
-- Lines are formatted as \code{HH:MM:SS - tag - message}, matching the
-  downstream `blueearth_cst` console syntax
+\itemize{
+\item Single entry point for all logging
+\item Brace interpolation resolved in caller environment (base R, no glue)
+\item Supports log levels (info, warn, error)
+\item Silent unless verbose = TRUE
+\item Lines are formatted as \code{HH:MM:SS - tag - message}, matching the
+downstream \code{blueearth_cst} console syntax
+}
 }
 \keyword{internal}

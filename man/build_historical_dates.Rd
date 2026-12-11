@@ -16,10 +16,10 @@ build_historical_dates(obs_dates, year_start_month, verbose = FALSE)
 \value{
 A list with three elements:
 \describe{
-  \item{dates_df}{Tibble with columns: dateo, year, wyear, month, day, date.}
-  \item{wyear_idx}{Integer vector of row indices in obs_dates corresponding
-    to complete years.}
-  \item{complete_wyears}{Integer vector of complete water years.}
+\item{dates_df}{Tibble with columns: dateo, year, wyear, month, day, date.}
+\item{wyear_idx}{Integer vector of row indices in obs_dates corresponding
+to complete years.}
+\item{complete_wyears}{Integer vector of complete water years.}
 }
 }
 \description{

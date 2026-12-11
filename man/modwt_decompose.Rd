@@ -26,12 +26,14 @@ conservative default is used based on series length and filter width.}
 \value{
 A list with class \code{"modwt_result"}.
 The object contains:
-- \code{coefficients}: coefficients returned by \code{waveslim::modwt()} (W1...WJ and VJ)
-- \code{filter}: filter name used
-- \code{n_levels}: number of decomposition levels (J)
-- \code{n}: series length
-- \code{boundary}: boundary method
-- \code{filter_length}: length of the wavelet filter
+\itemize{
+\item \code{coefficients}: coefficients returned by \code{waveslim::modwt()} (W1...WJ and VJ)
+\item \code{filter}: filter name used
+\item \code{n_levels}: number of decomposition levels (J)
+\item \code{n}: series length
+\item \code{boundary}: boundary method
+\item \code{filter_length}: length of the wavelet filter
+}
 }
 \description{
 Performs the Maximal Overlap Discrete Wavelet Transform using a specified wavelet filter.

@@ -19,7 +19,7 @@ while continuing to display output on the console."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -90,17 +90,17 @@ while continuing to display output on the console.</p>
 
 <dt id="arg-config">config<a class="anchor" aria-label="anchor" href="#arg-config"></a></dt>
 <dd><p>List. Full simulation/evaluation configuration. Entries are
-forwarded to [generate_weather()] and [evaluate_weather_generator()] under
-the same names, including `warm_filter_bounds`, `relax_order`,
-`variable_labels`, `plot_dpi`, `plot_device`, `plot_style` and `return_plots`.
-With `save_plots = FALSE, return_plots = TRUE`, generation diagnostics are in
-`gen_output$plots` and evaluation diagnostics are in `evaluation`, ready for
-[export_weather_plot()]. Presentation controls are not scientific parameters.
-`config$relax_priority` is
-the superseded spelling of `config$relax_order` and still works, with a
+forwarded to <code><a href="generate_weather.html">generate_weather()</a></code> and <code><a href="evaluate_weather_generator.html">evaluate_weather_generator()</a></code> under
+the same names, including <code>warm_filter_bounds</code>, <code>relax_order</code>,
+<code>variable_labels</code>, <code>plot_dpi</code>, <code>plot_device</code>, <code>plot_style</code> and <code>return_plots</code>.
+With <code>save_plots = FALSE, return_plots = TRUE</code>, generation diagnostics are in
+<code>gen_output$plots</code> and evaluation diagnostics are in <code>evaluation</code>, ready for
+<code><a href="export_weather_plot.html">export_weather_plot()</a></code>. Presentation controls are not scientific parameters.
+<code>config$relax_priority</code> is
+the superseded spelling of <code>config$relax_order</code> and still works, with a
 warning. An entry that is absent
-(`NULL`) is not forwarded at all, so it falls back to the receiving
-function's default – only `vars` and `n_realizations` are required. A
+(<code>NULL</code>) is not forwarded at all, so it falls back to the receiving
+function's default – only <code>vars</code> and <code>n_realizations</code> are required. A
 config therefore needs to name only what it wants to change.</p></dd>
 
 
@@ -125,7 +125,7 @@ config therefore needs to name only what it wants to change.</p></dd>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 2.2.0. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 2.2.1. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

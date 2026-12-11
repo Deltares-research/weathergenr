@@ -14,33 +14,33 @@ fit_monthly_distributions(
 }
 \arguments{
 \item{precip_wet}{Numeric vector of wet-day precipitation values (strictly > 0
-recommended). Length must match `month_wet`.}
+recommended). Length must match \code{month_wet}.}
 
 \item{month_wet}{Integer vector of months (1-12) corresponding to each element
-of `precip_wet`.}
+of \code{precip_wet}.}
 
 \item{months_ok}{Integer vector of months to attempt fitting (subset of 1-12).}
 
 \item{fit_method}{Character scalar. Estimation method forwarded to
-`fitdistrplus::fitdist()` (e.g., `"mle"`, `"mme"`).}
+\code{fitdistrplus::fitdist()} (e.g., \code{"mle"}, \code{"mme"}).}
 
-\item{verbose}{Logical. If `TRUE`, emits a warning when a monthly fit fails.}
+\item{verbose}{Logical. If \code{TRUE}, emits a warning when a monthly fit fails.}
 }
 \value{
-A `data.frame` with columns:
+A \code{data.frame} with columns:
 \itemize{
-  \item `month` Month number.
-  \item `shape` Gamma shape parameter.
-  \item `scale` Gamma scale parameter.
-  \item `mean` Implied mean (`shape * scale`).
-  \item `var` Implied variance (`shape * scale^2`).
+\item \code{month} Month number.
+\item \code{shape} Gamma shape parameter.
+\item \code{scale} Gamma scale parameter.
+\item \code{mean} Implied mean (\code{shape * scale}).
+\item \code{var} Implied variance (\code{shape * scale^2}).
 }
 Months with failed fits are removed. The returned data frame has an attribute
-`n_failed_fits` with the number of failed months.
+\code{n_failed_fits} with the number of failed months.
 }
 \description{
 Fits a gamma distribution to wet-day precipitation amounts for each month in
-`months_ok`. Uses `fitdistrplus::fitdist()` and returns month-specific gamma
+\code{months_ok}. Uses \code{fitdistrplus::fitdist()} and returns month-specific gamma
 parameters and implied moments. Months that fail to fit are dropped.
 }
 \keyword{internal}

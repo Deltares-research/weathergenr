@@ -18,26 +18,26 @@ apply_quantile_mapping(
 \arguments{
 \item{precip}{Numeric vector of precipitation values (subset, typically wet days).}
 
-\item{mon}{Integer vector of months (1-12), same length as `precip`.}
+\item{mon}{Integer vector of months (1-12), same length as \code{precip}.}
 
 \item{year}{Integer vector of year indices used to select columns in
-`target_gamma$shape/scale/mean`. This is an index (1..n_years), not
+\code{target_gamma$shape/scale/mean}. This is an index (1..n_years), not
 necessarily the calendar year value.}
 
-\item{base_gamma}{Data frame with `month`, `shape`, `scale`, and `mean` columns.}
+\item{base_gamma}{Data frame with \code{month}, \code{shape}, \code{scale}, and \code{mean} columns.}
 
-\item{target_gamma}{List produced by `compute_target_parameters()`, containing
-`shape`, `scale`, and `mean` matrices indexed as `[month_row, year_index]`.}
+\item{target_gamma}{List produced by \code{compute_target_parameters()}, containing
+\code{shape}, \code{scale}, and \code{mean} matrices indexed as \verb{[month_row, year_index]}.}
 
-\item{exaggerate_extremes}{Logical. If `TRUE`, modifies probabilities above
-`extreme_prob_threshold` as `u' = 1 - (1-u0) * ((1-u)/(1-u0))^k`.}
+\item{exaggerate_extremes}{Logical. If \code{TRUE}, modifies probabilities above
+\code{extreme_prob_threshold} as \verb{u' = 1 - (1-u0) * ((1-u)/(1-u0))^k}.}
 
-\item{extreme_prob_threshold}{Numeric in (0,1). Tail threshold `u0`.}
+\item{extreme_prob_threshold}{Numeric in (0,1). Tail threshold \code{u0}.}
 
-\item{extreme_k}{Positive numeric. Tail exponent `k`.}
+\item{extreme_k}{Positive numeric. Tail exponent \code{k}.}
 }
 \value{
-Numeric vector of mapped precipitation values, same length as `precip`.
+Numeric vector of mapped precipitation values, same length as \code{precip}.
 }
 \description{
 Internal helper implementing gamma-based quantile mapping for precipitation:

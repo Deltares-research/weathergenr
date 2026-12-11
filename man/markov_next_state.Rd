@@ -9,7 +9,7 @@ markov_next_state(state_prev, u_rand, idx, p00, p01, p10, p11, p20, p21)
 \arguments{
 \item{state_prev}{Integer. The current (previous) state (0, 1, or 2).}
 
-\item{u_rand}{Numeric. A random number in [0, 1] used to sample the next state.}
+\item{u_rand}{Numeric. A random number in \verb{[0, 1]} used to sample the next state.}
 
 \item{idx}{Integer. Index for selecting transition probabilities (e.g., time step or spatial location).}
 
@@ -29,15 +29,17 @@ markov_next_state(state_prev, u_rand, idx, p00, p01, p10, p11, p20, p21)
 Integer. The next state (0, 1, or 2).
 }
 \description{
-Given the previous state and a random number `u_rand`, this function returns the next
+Given the previous state and a random number \code{u_rand}, this function returns the next
 state in a 3-state first-order Markov chain. The transition probabilities are
 state- and index-specific.
 }
 \details{
 States are typically defined as:
-- 0: Dry
-- 1: Wet
-- 2: Extreme
+\itemize{
+\item 0: Dry
+\item 1: Wet
+\item 2: Extreme
+}
 
 The transition is determined using cumulative probabilities for the transitions
 to state 0 and 1. Any remaining probability is assigned to state 2.
