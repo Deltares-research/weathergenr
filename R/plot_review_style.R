@@ -624,7 +624,6 @@ for (i in 1:2) {
 # The power field includes its outer cell edges. Use those same bounds in the
 # spectrum instead of truncating its axis to the wavelet sample centres.
 limits <- range(c(left$data$ymin, left$data$ymax))
-old_build <- ggplot2::ggplot_build(left)
 period_ticks <- .year_axis_breaks(limits)
 period_breaks <- period_ticks$major
 minor_period <- period_ticks$minor
