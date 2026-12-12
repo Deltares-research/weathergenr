@@ -22,7 +22,8 @@ plot_filter_diagnostics(
 \arguments{
 \item{obs_series}{Numeric vector of observed values}
 
-\item{sim_series}{Numeric matrix of simulated values}
+\item{sim_series}{Numeric matrix of simulated values, years in rows. Its
+length may differ from \code{obs_series}.}
 
 \item{pool}{Integer vector of pool indices}
 

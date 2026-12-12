@@ -9,7 +9,8 @@
 #' Shows time series, statistics scatter, and wavelet GWS comparisons.
 #'
 #' @param obs_series Numeric vector of observed values
-#' @param sim_series Numeric matrix of simulated values
+#' @param sim_series Numeric matrix of simulated values, years in rows. Its
+#'   length may differ from \code{obs_series}.
 #' @param pool Integer vector of pool indices
 #' @param rel_diff_mean Relative differences in mean
 #' @param rel_diff_sd Relative differences in SD
@@ -54,9 +55,7 @@ plot_filter_diagnostics <- function(obs_series, sim_series, pool,
   if (!is.matrix(sim_series) || !is.numeric(sim_series)) {
     stop("sim_series must be numeric matrix.", call. = FALSE)
   }
-  if (nrow(sim_series) != length(obs_series)) {
-    stop("sim_series rows must match length(obs_series).", call. = FALSE)
-  }
+  # The series may differ in length: each is drawn whole from year 1.
   if (!is.numeric(wavelet_q) || length(wavelet_q) != 2L ||
       any(!is.finite(wavelet_q)) || any(wavelet_q <= 0) || any(wavelet_q >= 1) ||
       wavelet_q[1] >= wavelet_q[2]) {
@@ -125,7 +124,7 @@ plot_filter_diagnostics <- function(obs_series, sim_series, pool,
   # ===========================================================================
 
   df_ts_sim_long <- data.frame(
-    year = seq_along(obs_series),
+    year = seq_len(nrow(sim_pool)),
     as.data.frame(sim_pool, check.names = FALSE),
     check.names = FALSE) |>
     tidyr::pivot_longer(cols = -year, names_to = "series", values_to = "value")
