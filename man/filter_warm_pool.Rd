@@ -33,8 +33,7 @@ in rows and realizations in columns.}
 \code{selected} element.}
 
 \item{seed}{Integer scalar or NULL. If provided, sets the random seed used
-for selecting alignment windows when \code{obs_series} and \code{sim_series}
-have different lengths, and for sampling within the final candidate pool.}
+for sampling within the final candidate pool.}
 
 \item{relax_order}{Character vector. Relaxation priority ordering for the
 filter families. Must contain exactly: \code{"mean"}, \code{"sd"},
@@ -51,7 +50,7 @@ Expected entries include \code{signif_level}, \code{noise_type},
 
 \item{modwt_n_levels}{Integer or NULL. Number of MODWT levels used in WARM.
 This value is used only for diagnostics. If NULL, a value is estimated from
-the series length.}
+the observed record length.}
 
 \item{make_plots}{Logical scalar. If TRUE, compute diagnostic plots for the
 selected realizations and return them in \code{plots}.}
@@ -80,7 +79,7 @@ final set of filters. Subset of columns from \code{sim_series}.}
 the pool. Subset of columns from \code{sim_series}.}
 \item{summary}{Data frame. Pass counts and pass rates for each filter
 family, plus the selection mode used.}
-\item{diagnostics}{List. Window metadata, relaxation log, spectral
+\item{diagnostics}{List. Series lengths, relaxation log, spectral
 diagnostics, spectral metrics, and the final bounds used. When
 \code{cache_gws = TRUE}, includes \code{gws_cache}.}
 \item{plots}{NULL or a named list of ggplot objects when
@@ -108,26 +107,29 @@ If the pool is still smaller than \code{n_select} after relaxation, a
 deterministic fallback selects the \code{n_select} realizations with the
 smallest absolute relative mean difference.
 }
-\section{Length harmonisation}{
+\section{One observed record}{
 
-When \code{obs_series} and \code{sim_series} differ in length, both are
-truncated to the shorter of the two before any statistic is computed. The
-spectral criterion requires this: a 60-year series resolves low-frequency
-power that a 20-year one cannot, so comparing their spectra unmatched would
-score length rather than shape.
+Every criterion compares the candidates with the whole observed record, the
+same record the WARM components were fitted to. Neither series is truncated:
+the observed and simulated series may differ in length, and each statistic is
+computed on each series in full.
 
-The truncation takes the \strong{last} \code{min(n_obs, n_sim)} values of
-each series, deterministically and at the same position for every candidate.
-It is reported in the returned \code{diagnostics} as \code{obs_window} and
-\code{window_index}.
+The mean, standard deviation and tail mass need no common length. Truncating
+the observed record to the simulated length used to make them score the
+candidates against a different period than the one they were simulated from:
+when that period was calmer or wetter than the whole record, the standard
+deviation and tail criteria could not be met at their default bounds.
 
-Two consequences are worth knowing. Simulating more years than the observed
-record means each candidate is judged on a slice of itself -- a 60-year trace
-against a 20-year record is scored on 20 of its years, and the full-length
-trace is what \code{selected} returns. And the bounds in
-\code{\link{filter_warm_bounds_defaults}} are relative differences against
-statistics of that common length, so they are implicitly calibrated for it;
-scoring the criteria on full series instead was measured and moves the mean
-and standard-deviation criteria in opposite directions.
+The spectral criterion does depend on length, because a longer record
+resolves longer periods. It therefore compares the spectra only at periods
+inside the cone of influence of the shorter series, where both spectra rest
+on data rather than edge effects. Observed peaks beyond that range are left
+out of peak matching and counted in the spectral diagnostics. Both series
+need at least 16 years, the wavelet minimum; at that length six periods are
+compared.
+
+The default bounds in \code{\link{filter_warm_bounds_defaults}} are relative
+differences, so a simulated series shorter than the observed record passes
+the moment criteria less often purely through its larger sampling error.
 }
 

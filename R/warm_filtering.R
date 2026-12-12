@@ -21,26 +21,29 @@
 #' deterministic fallback selects the \code{n_select} realizations with the
 #' smallest absolute relative mean difference.
 #'
-#' @section Length harmonisation:
-#' When \code{obs_series} and \code{sim_series} differ in length, both are
-#' truncated to the shorter of the two before any statistic is computed. The
-#' spectral criterion requires this: a 60-year series resolves low-frequency
-#' power that a 20-year one cannot, so comparing their spectra unmatched would
-#' score length rather than shape.
+#' @section One observed record:
+#' Every criterion compares the candidates with the whole observed record, the
+#' same record the WARM components were fitted to. Neither series is truncated:
+#' the observed and simulated series may differ in length, and each statistic is
+#' computed on each series in full.
 #'
-#' The truncation takes the \strong{last} \code{min(n_obs, n_sim)} values of
-#' each series, deterministically and at the same position for every candidate.
-#' It is reported in the returned \code{diagnostics} as \code{obs_window} and
-#' \code{window_index}.
+#' The mean, standard deviation and tail mass need no common length. Truncating
+#' the observed record to the simulated length used to make them score the
+#' candidates against a different period than the one they were simulated from:
+#' when that period was calmer or wetter than the whole record, the standard
+#' deviation and tail criteria could not be met at their default bounds.
 #'
-#' Two consequences are worth knowing. Simulating more years than the observed
-#' record means each candidate is judged on a slice of itself -- a 60-year trace
-#' against a 20-year record is scored on 20 of its years, and the full-length
-#' trace is what \code{selected} returns. And the bounds in
-#' \code{\link{filter_warm_bounds_defaults}} are relative differences against
-#' statistics of that common length, so they are implicitly calibrated for it;
-#' scoring the criteria on full series instead was measured and moves the mean
-#' and standard-deviation criteria in opposite directions.
+#' The spectral criterion does depend on length, because a longer record
+#' resolves longer periods. It therefore compares the spectra only at periods
+#' inside the cone of influence of the shorter series, where both spectra rest
+#' on data rather than edge effects. Observed peaks beyond that range are left
+#' out of peak matching and counted in the spectral diagnostics. Both series
+#' need at least 16 years, the wavelet minimum; at that length six periods are
+#' compared.
+#'
+#' The default bounds in \code{\link{filter_warm_bounds_defaults}} are relative
+#' differences, so a simulated series shorter than the observed record passes
+#' the moment criteria less often purely through its larger sampling error.
 #'
 #' @param obs_series Numeric vector. Observed annual series used as the
 #'   reference target.
@@ -49,8 +52,7 @@
 #' @param n_select Integer scalar. Number of realizations to return in the
 #'   \code{selected} element.
 #' @param seed Integer scalar or NULL. If provided, sets the random seed used
-#'   for selecting alignment windows when \code{obs_series} and \code{sim_series}
-#'   have different lengths, and for sampling within the final candidate pool.
+#'   for sampling within the final candidate pool.
 #' @param relax_order Character vector. Relaxation priority ordering for the
 #'   filter families. Must contain exactly: \code{"mean"}, \code{"sd"},
 #'   \code{"tail_low"}, \code{"tail_high"}, \code{"wavelet"}.
@@ -63,7 +65,7 @@
 #'   \code{period_lower_limit}, and \code{detrend}.
 #' @param modwt_n_levels Integer or NULL. Number of MODWT levels used in WARM.
 #'   This value is used only for diagnostics. If NULL, a value is estimated from
-#'   the series length.
+#'   the observed record length.
 #' @param plot_style Optional presentation list; see the Plot styles section of
 #'   \code{\link{export_weather_plot}}. Default NULL preserves existing styling.
 #' @param make_plots Logical scalar. If TRUE, compute diagnostic plots for the
@@ -85,7 +87,7 @@
 #'   the pool. Subset of columns from \code{sim_series}.}
 #'   \item{summary}{Data frame. Pass counts and pass rates for each filter
 #'   family, plus the selection mode used.}
-#'   \item{diagnostics}{List. Window metadata, relaxation log, spectral
+#'   \item{diagnostics}{List. Series lengths, relaxation log, spectral
 #'   diagnostics, spectral metrics, and the final bounds used. When
 #'   \code{cache_gws = TRUE}, includes \code{gws_cache}.}
 #'   \item{plots}{NULL or a named list of ggplot objects when
@@ -227,46 +229,9 @@ filter_warm_pool <- function(
     .set_seed_fixed_kind(seed)
   }
 
-  # ---------------------------------------------------------------------------
-  # Length harmonisation
-  # ---------------------------------------------------------------------------
-  # The observed and simulated series are truncated to a common length because
-  # the spectral criterion needs like-for-like: a 60-year spectrum resolves
-  # low-frequency power that a 20-year one cannot, so comparing them unmatched
-  # would penalise length rather than shape.
-  #
-  # The window is taken deterministically, from the END of each series. It used
-  # to be drawn at random -- once for the observations, and independently per
-  # candidate for the simulations -- which had two consequences. Every
-  # acceptance threshold moved with the seed: across the windows of a 21-year
-  # record truncated to 15, the observed standard deviation spans 19 percent,
-  # against an sd tolerance of 3. And because each candidate got its own draw,
-  # candidates were not being compared on the same footing at all. Scoring a
-  # 60-year trace on 20 of its years is a real limitation of harmonisation, but
-  # it should at least be the same 20 years for every candidate.
-  n_use <- min(n_obs0, n_sim0)
-
-  if (n_obs0 > n_use) {
-    start_obs <- n_obs0 - n_use + 1L
-    obs_use <- obs_series[start_obs:n_obs0]
-    obs_window <- c(start = start_obs, end = n_obs0)
-  } else {
-    obs_use <- obs_series
-    obs_window <- NULL
-  }
-
-  if (n_sim0 > n_use) {
-    start_sim <- n_sim0 - n_use + 1L
-    window_index <- lapply(seq_len(n_rlz), function(j) c(start = start_sim, end = n_sim0))
-    sim_use <- sim_series[start_sim:n_sim0, , drop = FALSE]
-    colnames(sim_use) <- colnames(sim_series)
-  } else {
-    window_index <- NULL
-    sim_use <- sim_series
-  }
-
-  if (!is.matrix(sim_use)) sim_use <- as.matrix(sim_use)
-  if (nrow(sim_use) != n_use) stop("Internal error: sim_use row mismatch.", call. = FALSE)
+  # Both series are used whole; see the "One observed record" section above.
+  obs_use <- obs_series
+  sim_use <- if (is.matrix(sim_series)) sim_series else as.matrix(sim_series)
 
   # ---------------------------------------------------------------------------
   # Base statistics
@@ -334,6 +299,17 @@ filter_warm_pool <- function(
   gws_obs <- spectral_results$gws_obs
   gws_signif <- spectral_results$gws_signif
   gws_signif_display <- spectral_results$gws_signif_display
+
+  if (isTRUE(wavelet_active) && !is.null(spectral_diag$period_max)) {
+    .log(sprintf("Spectra compared at periods up to %.1f years (shorter series: %d years)",
+                 spectral_diag$period_max, min(n_obs0, n_sim0)),
+         tag = "FILTER", verbose = verbose)
+    if (isTRUE(spectral_diag$n_sig_peaks_beyond > 0L)) {
+      .log(sprintf("Observed significant peaks beyond that range, not matched: %d",
+                   spectral_diag$n_sig_peaks_beyond),
+           tag = "FILTER", verbose = verbose)
+    }
+  }
 
   # A wavelet criterion with no testable peak admits every candidate and then
   # reports a 100 percent pass rate, which is indistinguishable from a criterion
@@ -582,12 +558,9 @@ filter_warm_pool <- function(
   # Return
   # ---------------------------------------------------------------------------
   diagnostics <- list(
-    n_obs_original = n_obs0,
-    n_sim_original = n_sim0,
-    n_use = n_use,
+    n_obs = n_obs0,
+    n_sim = n_sim0,
     n_periods = length(period),
-    obs_window = obs_window,
-    window_index = window_index,
     pool_idx = pool_idx,
     selected_idx = idx_select,
     relax_log = relax_log,
@@ -1258,8 +1231,9 @@ compute_spectral_match_single <- function(gws_obs, gws_sim, period,
     }
   }
 
-  # Regrid onto target period if needed (obs and sim grids differ when
-  # n_obs != n_sim, but are identical after length harmonisation in the caller)
+  # Regrid onto target period if needed: the observed and simulated grids differ
+  # when the series differ in length. The caller keeps the target periods inside
+  # the shorter series' cone of influence, so rule = 2 never extrapolates there.
   if (!is.null(period) &&
       (length(period) != length(period_native) ||
        !isTRUE(all.equal(as.numeric(period_native), as.numeric(period))))) {
@@ -1287,8 +1261,9 @@ compute_spectral_match_single <- function(gws_obs, gws_sim, period,
 #'
 #' The observed series is analyzed once to obtain a period grid, an observed
 #' global wavelet spectrum, a significance curve, and a set of significant peaks.
-#' Each simulated realization is then analyzed on the same period grid and is
-#' scored using:
+#' The grid is limited to periods inside the cone of influence of the shorter of
+#' the observed and simulated series. Each simulated realization is then
+#' analyzed on that grid and is scored using:
 #' 1) correlation between log transformed spectra, and
 #' 2) significant peak match fraction and magnitude agreement.
 #'
@@ -1296,11 +1271,9 @@ compute_spectral_match_single <- function(gws_obs, gws_sim, period,
 #' Parallel execution uses a PSOCK cluster created by the base parallel package,
 #' which is typically the most portable option across operating systems.
 #'
-#' @param obs_use Numeric vector. Observed annual series after any window
-#'   alignment performed by the caller.
-#' @param sim_series_stats Numeric matrix. Simulated ensemble after any window
-#'   alignment performed by the caller. Rows are years and columns are
-#'   realizations.
+#' @param obs_use Numeric vector. Observed annual series.
+#' @param sim_series_stats Numeric matrix. Simulated ensemble, rows are years and
+#'   columns are realizations. Its length may differ from \code{obs_use}.
 #' @param wavelet_pars Named list. Parameters passed to
 #'   \code{analyze_wavelet_spectrum()}. Expected entries include \code{signif_level},
 #'   \code{noise_type}, \code{period_lower_limit}, and \code{detrend}.
@@ -1364,9 +1337,10 @@ compute_spectral_metrics <- function(obs_use, sim_series_stats, wavelet_pars,
     n_cores <- as.integer(n_cores)
   }
 
-  n_use <- length(obs_use)
   n_realizations <- ncol(sim_series_stats)
 
+  # WARM decomposes the observed record, so its length sets the levels.
+  n_use <- length(obs_use)
   if (is.null(modwt_n_levels) || !is.finite(modwt_n_levels) || modwt_n_levels < 1) {
     modwt_n_levels <- max(2L, floor(log2(n_use)) - 1L)
   }
@@ -1442,6 +1416,28 @@ compute_spectral_metrics <- function(obs_use, sim_series_stats, wavelet_pars,
   } else {
     gws_signif_display <- as.numeric(gws_signif_display)
   }
+
+  # Common period range. The observed record and the candidates may differ in
+  # length, and a spectrum is only comparable where both series resolve the
+  # period: inside the cone of influence of the shorter one, whose widest point
+  # is at mid-series. Beyond it the shorter series' spectrum is edge effects, or
+  # (for the candidates) an extrapolation of their native period grid.
+  n_short <- min(length(obs_use), nrow(sim_series_stats))
+  period_max <- unname(morlet_parameters(k0 = 6)["coi"]) * floor((n_short - 1L) / 2L)
+  all_peaks <- identify_significant_peaks(
+    gws = gws_obs, gws_signif = gws_signif, period = period,
+    n_max = length(period)
+  )
+  n_sig_peaks_beyond <- sum(all_peaks$period > period_max)
+  common <- period <= period_max
+  if (sum(common) < 2L) {
+    stop("The shorter series is too short for spectral matching: no two ",
+         "periods fall inside its cone of influence.", call. = FALSE)
+  }
+  period <- period[common]
+  gws_obs <- gws_obs[common]
+  if (!is.null(gws_signif)) gws_signif <- gws_signif[common]
+  if (!is.null(gws_signif_display)) gws_signif_display <- gws_signif_display[common]
 
   # Significant observed peaks only. Peak power comes from the unmasked curve so
   # it is comparable with the simulated spectra, which are unmasked by
@@ -1609,8 +1605,10 @@ compute_spectral_metrics <- function(obs_use, sim_series_stats, wavelet_pars,
   spectral_diag <- list(
     modwt_n_levels = modwt_n_levels,
     n_periods = length(period),
+    period_max = period_max,
     obs_peaks_sig = obs_peaks_sig,
     n_sig_peaks_found = nrow(obs_peaks_sig),
+    n_sig_peaks_beyond = n_sig_peaks_beyond,
     n_testable_scales = n_testable_scales,
     gws_obs_summary = c(
       min = min(gws_obs, na.rm = TRUE),

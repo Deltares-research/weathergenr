@@ -95,7 +95,8 @@ style_weather_plot <- function(plot, id, plot_style = NULL, panel_layout = NULL)
     precip_cond_cor = "precip_conditional_correlations")
   target <- if (id %in% names(names_map)) names_map[[id]] else id
   result <- suppressMessages(if (id == "obs_power_spectra") {
-    .diagnostic_wavelet(original, style$figures$obs_power_spectra, base)
+    .diagnostic_wavelet(original, style$figures$obs_power_spectra, base,
+                        style$facet_style$header_text)
   } else if (id %in% c("annual_precip", "warm_annual_precip")) {
     .diagnostic_annual(original, style$figures$warm_annual_precip,
                    style$annual_time_series, base)
@@ -153,7 +154,7 @@ style_weather_plot <- function(plot, id, plot_style = NULL, panel_layout = NULL)
     header_alignment = "left", panel_lettering = TRUE), annual_time_series = list(
     horizontal_grid_only = TRUE, colors = list(border = "#aabcc5",
         ticks = "#82939b", text = "#536875", axis_label = "#17303c",
-        grid = "#e6edef"), major_tick_step_years = 5L, minor_tick_step_years = 1L,
+        grid = "#e6edef"),
     minor_tick_length_pt = 1.5, border_linewidth_pt = 0.9), figures = list(
     monthly_cycle = list(simulated_linewidth_mm = 0.25, simulated_alpha = 0.6,
         observed_linewidth_mm = 0.45, x_label = "Month"), monthly_boxplots = list(
@@ -168,7 +169,7 @@ style_weather_plot <- function(plot, id, plot_style = NULL, panel_layout = NULL)
         x_title_per_panel = TRUE, y_label = "Simulated daily mean"),
     obs_power_spectra = list(colors = list(observed = "blue",
         significance = "red", cone_of_influence = "red", significance_contour = "black"),
-        spectrum_line_width = "standard", minor_tick_step_years = 1L,
+        spectrum_line_width = "standard",
         minor_tick_length_pt = 1.5, align_period_axes = TRUE,
         show_right_period_labels = FALSE, show_right_period_ticks = FALSE,
         panel_gap_mm = 1.5), warm_annual_precip = list(colors = list(
@@ -180,7 +181,7 @@ style_weather_plot <- function(plot, id, plot_style = NULL, panel_layout = NULL)
         realization_point_stroke_mm = 0.25, realization_dodge_width = 0.3),
     warm_annual_wavelet = list(ensemble_band_alpha = 0.18, x_label = "Period (years)",
         y_label = "mm\u00B2 day\u207B\u00B2", y_limits = list(
-            0L, 1.6), y_tick_step = 0.4, minor_tick_step_years = 1L,
+            0L, 1.6), y_tick_step = 0.4,
         minor_tick_length_pt = 1.5)))
 
 
@@ -447,6 +448,23 @@ panel_plots <- lapply(seq_len(nrow(layout)), function(i) {
 }
 
 
+# Tick positions for an axis in years (calendar, serial or period). Labels sit
+# on multiples of the smallest step in 1, 2, 5, 10, 20, 25, 50, ... that gives
+# at most eight of them; minor ticks mark every year over a span of 40 years or
+# less, and half-steps beyond, so a long record does not carry a tick per year.
+.year_axis_breaks <- function(limits, max_labels = 8L) {
+  limits <- range(limits, finite = TRUE)
+  span <- diff(limits)
+  ladder <- c(1, 2, 5) * rep(10^(0:4), each = 3L)
+  ladder <- sort(unique(c(ladder, 25 * 10^(0:3))))
+  step <- ladder[which(span / ladder <= max_labels)[1L]]
+  major <- seq(ceiling(limits[1] / step) * step, floor(limits[2] / step) * step, by = step)
+  minor_step <- if (span <= 40) 1 else step / 2
+  minor <- seq(ceiling(limits[1] / minor_step) * minor_step, floor(limits[2]), by = minor_step)
+  list(major = major, minor = setdiff(minor, major))
+}
+
+
 .diagnostic_annual <- function(original, style, annual_style, base) {
 result <- original
 for (i in seq_along(result$layers)) {
@@ -460,11 +478,9 @@ for (i in seq_along(result$layers)) {
 years <- unlist(lapply(original$layers, function(layer) layer$data$year), use.names = FALSE)
 years <- years[is.finite(years)]
 if (length(years) > 0L) {
-  first <- ceiling(min(years) / annual_style$major_tick_step_years) * annual_style$major_tick_step_years
-  major_years <- if (first <= max(years)) seq(first, max(years),
-    by = annual_style$major_tick_step_years) else unique(range(years))
-  minor_years <- setdiff(seq(min(years), max(years),
-    by = annual_style$minor_tick_step_years), major_years)
+  ticks <- .year_axis_breaks(years)
+  major_years <- ticks$major
+  minor_years <- ticks$minor
 } else {
   major_years <- ggplot2::waiver()
   minor_years <- ggplot2::waiver()
@@ -545,25 +561,27 @@ wavelet_style <- style$figures$warm_annual_wavelet
 values <- unlist(lapply(ggplot2::ggplot_build(original)$data, function(data) {
   unlist(data[intersect(c("y", "ymin", "ymax"), names(data))], use.names = FALSE)
 }), use.names = FALSE)
-maximum <- max(c(0, values[is.finite(values)]))
+# Shared axes with the observed global spectrum, when the generator set them.
+axes <- attr(original, "weathergenr_wavelet_axes")
+maximum <- if (is.null(axes)) max(c(0, values[is.finite(values)])) else axes$power[[2]]
 if (maximum == 0) maximum <- 1
 magnitude <- 10^floor(log10(maximum / 4))
 steps <- c(1, 2, 4, 5, 10) * magnitude
 step <- steps[steps >= maximum / 4][[1]]
 wavelet_style$y_tick_step <- step
 wavelet_style$y_limits <- c(0, ceiling(maximum / step) * step)
-period_range <- range(gws$layers[[2]]$data$period)
-major_periods <- ggplot2::ggplot_build(original)$layout$panel_params[[1]]$x$get_breaks()
-major_periods <- major_periods[is.finite(major_periods)]
-minor_periods <- setdiff(seq(ceiling(period_range[1]), floor(period_range[2]),
-  by = wavelet_style$minor_tick_step_years), major_periods)
+period_range <- if (is.null(axes)) range(gws$layers[[2]]$data$period) else axes$period
+period_ticks <- .year_axis_breaks(period_range)
+major_periods <- period_ticks$major
+minor_periods <- period_ticks$minor
 gws <- gws + ggplot2::scale_x_continuous(
   breaks = major_periods, minor_breaks = minor_periods,
+  expand = if (is.null(axes)) ggplot2::waiver() else c(0, 0),
   guide = ggplot2::guide_axis(minor.ticks = TRUE)
 ) + ggplot2::scale_y_continuous(
     breaks = seq(wavelet_style$y_limits[1], wavelet_style$y_limits[2],
       by = wavelet_style$y_tick_step), expand = c(0, 0)
-  ) + ggplot2::coord_cartesian(ylim = wavelet_style$y_limits) +
+  ) + ggplot2::coord_cartesian(xlim = axes$period, ylim = wavelet_style$y_limits) +
   ggplot2::labs(x = wavelet_style$x_label, y = wavelet_style$y_label) +
   ggplot2::theme(
     axis.ticks.x = ggplot2::element_line(colour = colors$axis,
@@ -582,7 +600,7 @@ gws
 }
 
 
-.diagnostic_wavelet <- function(original, variant, base) {
+.diagnostic_wavelet <- function(original, variant, base, title_colour) {
 left <- original[[1]]
 if (!is.null(variant$power_palette)) {
   scale <- left$scales$get_scales("fill")
@@ -606,16 +624,12 @@ for (i in 1:2) {
 # The power field includes its outer cell edges. Use those same bounds in the
 # spectrum instead of truncating its axis to the wavelet sample centres.
 limits <- range(c(left$data$ymin, left$data$ymax))
-old_build <- ggplot2::ggplot_build(left)
-period_breaks <- as.numeric(old_build$layout$panel_params[[1]]$y$get_labels())
-period_breaks <- period_breaks[is.finite(period_breaks)]
-time_breaks <- old_build$layout$panel_params[[1]]$x$get_breaks()
-time_breaks <- time_breaks[is.finite(time_breaks)]
-minor_period <- seq(ceiling(limits[1]), floor(limits[2]), by = variant$minor_tick_step_years)
-minor_period <- setdiff(minor_period, period_breaks)
-minor_time <- seq(ceiling(min(left$data$xmin)), floor(max(left$data$xmax)),
-                  by = variant$minor_tick_step_years)
-minor_time <- setdiff(minor_time, time_breaks)
+period_ticks <- .year_axis_breaks(limits)
+period_breaks <- period_ticks$major
+minor_period <- period_ticks$minor
+time_ticks <- .year_axis_breaks(c(min(left$data$xmin), max(left$data$xmax)))
+time_breaks <- time_ticks$major
+minor_time <- time_ticks$minor
 left <- suppressMessages(left +
   ggplot2::scale_y_reverse(breaks = period_breaks, minor_breaks = minor_period,
     expand = c(0, 0), guide = ggplot2::guide_axis(minor.ticks = TRUE)) +
@@ -625,6 +639,7 @@ right <- suppressMessages(right +
   ggplot2::scale_x_reverse(breaks = period_breaks, minor_breaks = minor_period,
     expand = c(0, 0), guide = ggplot2::guide_axis(minor.ticks = TRUE)) +
   ggplot2::coord_flip(xlim = if (isTRUE(variant$align_period_axes)) limits else range(right$data$period),
+                      ylim = attr(original, "weathergenr_wavelet_axes")$power,
                       expand = FALSE))
 ticks <- ggplot2::theme(
   axis.ticks = ggplot2::element_line(linewidth = 0.25),
@@ -677,6 +692,15 @@ for (period in period_breaks) {
 }
 stopifnot(identical(left$data, original[[1]]$data),
           identical(right$data, original[[2]]$data))
+# Lettered panel titles as one-panel facet headings, set like the headings of
+# the other diagnostics. A facet heading survives themes that blank plot titles.
+heading <- ggplot2::theme(
+  strip.background = ggplot2::element_rect(fill = "white", colour = NA),
+  strip.text = ggplot2::element_text(colour = title_colour, face = "plain",
+    size = base$charts$fonts$label, hjust = 0, vjust = 1,
+    margin = ggplot2::margin(t = 4, r = 0, b = 4, l = 0)))
+left <- left + ggplot2::facet_wrap(ggplot2::vars("a) Wavelet power spectrum")) + heading
+right <- right + ggplot2::facet_wrap(ggplot2::vars("b) Global wavelet spectrum")) + heading
 result <- left + right + patchwork::plot_layout(widths = c(3, 1.2))
 attr(result, "weathergenr_style_theme") <- attr(original, "weathergenr_style_theme")
 attr(result, "weathergenr_text_size") <- attr(original, "weathergenr_text_size")

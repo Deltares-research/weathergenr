@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,6 +32,19 @@
       <small>Source: <a href="https://github.com/Deltares-research/weathergenr/blob/HEAD/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2.2.2" id="weathergenr-222">weathergenr 2.2.2<a class="anchor" aria-label="anchor" href="#weathergenr-222"></a></h2>
+<ul><li>
+<code><a href="../reference/filter_warm_pool.html">filter_warm_pool()</a></code> now compares every candidate with the whole observed record, the same record the WARM components are fitted to. It previously truncated the observed record to the simulated length and kept its last years, so when that period was calmer or wetter than the whole record the standard deviation and tail criteria could not be met at their default bounds. The spectral criterion compares spectra at periods inside the cone of influence of the shorter series and reports observed peaks beyond that range. Selected realizations change for the same seed. The <code>diagnostics</code> element reports <code>n_obs</code> and <code>n_sim</code> in place of <code>n_obs_original</code>, <code>n_sim_original</code>, <code>n_use</code>, <code>obs_window</code> and <code>window_index</code>, and <code>diagnostics$spectral_diag</code> gains <code>period_max</code> and <code>n_sig_peaks_beyond</code>.</li>
+<li>The conditional precipitation correlation figure (<code>precip_cond_cor</code>) draws one panel per precipitation regime and variable pair, each with equal observed and simulated ranges so the reference line is the 1:1 diagonal. <code><a href="../reference/style_weather_plot.html">style_weather_plot()</a></code> now styles it like the other correlation figures.</li>
+<li>
+<code><a href="../reference/style_weather_plot.html">style_weather_plot()</a></code> gives the two panels of <code>obs_power_spectra</code> lettered titles.</li>
+<li>
+<code><a href="../reference/plot_wavelet_power.html">plot_wavelet_power()</a></code> shows periods up to half the record length when the record is longer than 30 years, and up to the whole record otherwise. It previously showed every computed period, up to the record length, where the longest are edge effects.</li>
+<li>
+<code><a href="../reference/generate_weather.html">generate_weather()</a></code> draws the observed global wavelet spectrum (<code>obs_power_spectra</code>, panel b) and the WARM filter spectrum comparison (<code>warm_annual_wavelet</code>) on the same axes: the periods of the power field and power from zero to a rounded maximum of both. The styled diagnostics keep these shared axes. In <code>warm_annual_wavelet</code> the observed spectrum and its significance line span the whole period axis; the simulated band and mean end where the filter stops comparing, at the cone of influence of the shorter series, and the periods beyond are shaded and labelled “Not compared”.</li>
+<li>Year axes (annual series, the wavelet time and period axes, perturbation annual series) label multiples of the smallest step in 1, 2, 5, 10, 20, 25, 50, … that gives at most eight labels. Minor ticks mark every year over spans of 40 years or less and half-steps beyond. Labels were previously every 5 years with a tick every year, whatever the span.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2.2.1" id="weathergenr-221">weathergenr 2.2.1<a class="anchor" aria-label="anchor" href="#weathergenr-221"></a></h2>
 <ul><li>
@@ -284,7 +297,7 @@
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 2.2.1. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 2.2.2. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

@@ -504,19 +504,6 @@ generate_weather <- function(
       plot_style = plot_style
     )
 
-    tryCatch(
-      # An explicit size rather than a family: this is a patchwork, and
-      # patchwork exposes no stable accessor for its panel grid, so
-      # .panel_dims() reports a single canvas. The 9.0 splits at the
-      # plot_layout(widths = c(3, 1.2)) ratio into a ~6.4 in power field and a
-      # ~2.6 in spectrum companion.
-      generation_plots$obs_power_spectra <- .export_figure(
-        p, "obs_power_spectra.png", out_dir = out_dir,
-        save_plots = save_plots, size = c(9.0, 4.5),
-        dpi = plot_dpi, device = plot_device),
-      error = function(e) .log("Failed to save wavelet spectra plot: {e$message}", level = "warn", verbose = verbose)
-    )
-
   }
 
   # Log significant periodicities from CWT analysis
@@ -562,6 +549,24 @@ generate_weather <- function(
     n_cores  = n_cores)
 
   if (save_plots || return_plots) {
+    # Read the observed and the filter spectra on the same period and power axes.
+    if (!is.null(sim_annual_sub$plots)) {
+      aligned <- .align_wavelet_axes(p, sim_annual_sub$plots[[3]])
+      p <- aligned$power
+      sim_annual_sub$plots[[3]] <- aligned$filter
+    }
+    tryCatch(
+      # An explicit size rather than a family: this is a patchwork, and
+      # patchwork exposes no stable accessor for its panel grid, so
+      # .panel_dims() reports a single canvas. The 9.0 splits at the
+      # plot_layout(widths = c(3, 1.2)) ratio into a ~6.4 in power field and a
+      # ~2.6 in spectrum companion.
+      generation_plots$obs_power_spectra <- .export_figure(
+        p, "obs_power_spectra.png", out_dir = out_dir,
+        save_plots = save_plots, size = c(9.0, 4.5),
+        dpi = plot_dpi, device = plot_device),
+      error = function(e) .log("Failed to save wavelet spectra plot: {e$message}", level = "warn", verbose = verbose)
+    )
     tryCatch(
       {
         # [[2]] is the four-panel jitter strip: one column of dots per panel, so

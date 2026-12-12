@@ -19,12 +19,10 @@ compute_spectral_metrics(
 )
 }
 \arguments{
-\item{obs_use}{Numeric vector. Observed annual series after any window
-alignment performed by the caller.}
+\item{obs_use}{Numeric vector. Observed annual series.}
 
-\item{sim_series_stats}{Numeric matrix. Simulated ensemble after any window
-alignment performed by the caller. Rows are years and columns are
-realizations.}
+\item{sim_series_stats}{Numeric matrix. Simulated ensemble, rows are years and
+columns are realizations. Its length may differ from \code{obs_use}.}
 
 \item{wavelet_pars}{Named list. Parameters passed to
 \code{analyze_wavelet_spectrum()}. Expected entries include \code{signif_level},
@@ -81,8 +79,9 @@ series and each realization in a simulated ensemble.
 
 The observed series is analyzed once to obtain a period grid, an observed
 global wavelet spectrum, a significance curve, and a set of significant peaks.
-Each simulated realization is then analyzed on the same period grid and is
-scored using:
+The grid is limited to periods inside the cone of influence of the shorter of
+the observed and simulated series. Each simulated realization is then
+analyzed on that grid and is scored using:
 \enumerate{
 \item correlation between log transformed spectra, and
 \item significant peak match fraction and magnitude agreement.

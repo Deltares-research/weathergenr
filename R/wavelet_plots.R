@@ -21,6 +21,9 @@
 #'   explicit cell boundaries, which avoids smoothing artifacts.
 #'   \item Color limits are set using robust quantiles (5th-95th percentile) to avoid
 #'   low-contrast fields when dynamic range is large.
+#'   \item Both panels show periods up to half the record length when the record
+#'   is longer than 30 time steps, and up to the whole record otherwise. The
+#'   longest periods are dominated by edge effects.
 #' }
 #'
 #' \strong{Inputs must be consistent}
@@ -108,6 +111,19 @@ plot_wavelet_power <- function(
 
   time_axis <- if (is.null(time)) seq_len(n_time) else time
 
+  # Show periods up to half the record when it is longer than 30 steps, else
+  # up to the whole record: the longest periods are edge effects.
+  step <- if (n_time > 1L) stats::median(diff(time_axis)) else 1
+  shown <- period <= (if (n_time > 30L) n_time / 2 else n_time) * step
+  if (sum(shown) >= 2L) {
+    period <- period[shown]
+    power <- power[shown, , drop = FALSE]
+    signif_mask <- signif_mask[shown, , drop = FALSE]
+    gws <- gws[shown]
+    gws_signif <- gws_signif[shown]
+    n_period <- length(period)
+  }
+
   .cell_bounds <- function(x) {
     mids <- (x[-1L] + x[-length(x)]) / 2
     list(
@@ -183,6 +199,57 @@ plot_wavelet_power <- function(
   p <- .style_plot(p_spectrum + p_gws + plot_layout(widths = c(3, 1.2)), plot_style)
   attr(p, "weathergenr_geometry") <- list(size = c(9, 4.5))
   p
+}
+
+
+# Put the observed global spectrum (panel b of plot_wavelet_power()) and the
+# WARM filter's spectrum comparison on the same axes: the periods the power
+# field shows and power from zero to a rounded maximum of both. The observed
+# spectrum and its significance line run over the whole axis in both. The filter
+# compares the simulated spectra over a shorter window, the cone of influence of
+# the shorter series, so their band and mean end there and the rest of the axis
+# is shaded as not compared. The axes are also recorded as an attribute, for
+# styling that rebuilds scales.
+.align_wavelet_axes <- function(power_plot, filter_plot) {
+  field <- power_plot[[1]]$data
+  gws <- power_plot[[2]]$data
+  periods <- range(c(field$ymin, field$ymax), finite = TRUE)
+  has <- function(layer, column) is.data.frame(layer$data) && column %in% names(layer$data)
+  compared <- max(unlist(lapply(filter_plot$layers, function(layer) {
+    if (has(layer, "mean")) layer$data$period
+  })))
+  observed <- data.frame(period = gws$period, obs = gws$gws, signif = gws$signif)
+  filter_plot$layers <- lapply(filter_plot$layers, function(layer) {
+    if (!has(layer, "obs")) return(layer)
+    copy <- ggplot2::ggproto(NULL, layer)
+    copy$data <- observed
+    copy
+  })
+  values <- c(gws$gws, gws$signif, unlist(lapply(filter_plot$layers, function(layer) {
+    data <- layer$data
+    if (!is.data.frame(data)) return(NULL)
+    unlist(data[intersect(names(data), c("lo", "hi", "mean", "obs", "signif"))])
+  })))
+  top <- max(pretty(c(0, max(values, na.rm = TRUE))))
+  geometry <- attr(power_plot, "weathergenr_geometry")
+  suppressMessages({
+    power_plot[[2]] <- power_plot[[2]] +
+      coord_flip(xlim = periods, ylim = c(0, top), expand = FALSE)
+    filter_plot <- filter_plot +
+      coord_cartesian(xlim = periods, ylim = c(0, top), expand = FALSE)
+    if (compared < periods[2]) {
+      filter_plot <- filter_plot +
+        annotate("rect", xmin = compared, xmax = periods[2], ymin = -Inf, ymax = Inf,
+                 fill = "grey50", alpha = 0.08) +
+        annotate("text", x = (compared + periods[2]) / 2, y = top * 0.95,
+                 label = "Not compared", colour = "grey40", size = 2.1, vjust = 1)
+    }
+  })
+  attr(power_plot, "weathergenr_geometry") <- geometry
+  axes <- list(period = periods, power = c(0, top))
+  attr(power_plot, "weathergenr_wavelet_axes") <- axes
+  attr(filter_plot, "weathergenr_wavelet_axes") <- axes
+  list(power = power_plot, filter = filter_plot)
 }
 
 

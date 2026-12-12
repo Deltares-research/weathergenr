@@ -73,3 +73,15 @@ test_that("wavelet style reaches both panels and semantic layers", {
                                     cbind(w$gws, w$gws), plot_style = style)
   expect_identical(p$layers[[3]]$aes_params$colour, "purple")
 })
+
+test_that(".year_axis_breaks scales the label step with the span", {
+  serial <- .year_axis_breaks(c(1, 72))
+  expect_equal(serial$major, seq(10, 70, by = 10))
+  expect_equal(serial$minor, c(5, 15, 25, 35, 45, 55, 65))
+  short <- .year_axis_breaks(c(1, 40))
+  expect_equal(short$major, seq(5, 40, by = 5))
+  expect_equal(short$minor, setdiff(1:40, seq(5, 40, by = 5)))
+  calendar <- .year_axis_breaks(c(1950, 2021))
+  expect_equal(calendar$major, seq(1950, 2020, by = 10))
+  expect_true(length(.year_axis_breaks(c(0, 500))$major) <= 8L)
+})

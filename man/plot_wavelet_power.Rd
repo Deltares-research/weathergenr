@@ -72,6 +72,9 @@ non-positive power.
 explicit cell boundaries, which avoids smoothing artifacts.
 \item Color limits are set using robust quantiles (5th-95th percentile) to avoid
 low-contrast fields when dynamic range is large.
+\item Both panels show periods up to half the record length when the record
+is longer than 30 time steps, and up to the whole record otherwise. The
+longest periods are dominated by edge effects.
 }
 
 \strong{Inputs must be consistent}

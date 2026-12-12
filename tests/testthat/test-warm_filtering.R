@@ -474,50 +474,60 @@ testthat::test_that(".compute_gws_batch is column-wise independent", {
 
 
 ################################################################################
-# Deterministic length harmonisation
+# One observed record: no truncation of either series
 ################################################################################
 
-testthat::test_that("the observed benchmark window does not depend on the seed", {
+testthat::test_that("the moment criteria compare with the whole observed record", {
+  # A record whose last half is calm: the old tail window had half the full
+  # record's spread, so candidates simulated from the full record failed it.
   set.seed(1)
-  obs <- as.numeric(stats::arima.sim(list(ar = 0.5), 40)) * 30 + 900
-  sim <- matrix(stats::rnorm(25 * 60, mean = 900, sd = 30), nrow = 25)
-
-  runs <- lapply(c(1L, 2L, 999L), function(s) {
-    filter_warm_pool(obs_series = obs, sim_series = sim, n_select = 3L,
-                     seed = s, make_plots = FALSE, verbose = FALSE)
+  obs <- c(stats::rnorm(40, 900, 60), stats::rnorm(40, 900, 20))
+  obs <- (obs - mean(obs)) / stats::sd(obs) * 45 + 900
+  sim <- replicate(400, {
+    x <- stats::rnorm(40)
+    (x - mean(x)) / stats::sd(x) * 45 + 900
   })
 
-  # The window is the tail of the observed record, identically for every seed.
-  for (r in runs) {
-    testthat::expect_equal(unname(r$diagnostics$obs_window),
-                           c(length(obs) - 25L + 1L, length(obs)))
-  }
+  res <- filter_warm_pool(obs_series = obs, sim_series = sim, n_select = 3L,
+                          seed = 1L, make_plots = FALSE, verbose = FALSE)
 
-  # The acceptance statistics derive from that window, so they must agree too.
-  # (Which traces are drawn from the pool still depends on the seed; that is
-  # ensemble sampling, not a moving criterion.)
-  pools <- vapply(runs, function(r) length(r$diagnostics$pool_idx), integer(1))
-  testthat::expect_equal(length(unique(pools)), 1L)
+  testthat::expect_equal(res$diagnostics$n_obs, 80L)
+  testthat::expect_equal(res$diagnostics$n_sim, 40L)
+  # Every candidate matches the full record's mean and standard deviation.
+  testthat::expect_equal(res$summary$n_passed[res$summary$filter == "sd"], 400L)
+  testthat::expect_equal(res$summary$n_passed[res$summary$filter == "mean"], 400L)
 })
 
-testthat::test_that("every candidate is scored on the same simulated window", {
-  # n_sim > n_obs is the direction the packaged baseline never exercises: each
-  # candidate used to get its own random window, so candidates were not
-  # compared on the same footing.
+testthat::test_that("spectra are compared inside the shorter series' cone of influence", {
   set.seed(2)
-  obs <- as.numeric(stats::arima.sim(list(ar = 0.5), 20)) * 30 + 900
-  sim <- matrix(stats::rnorm(60 * 40, mean = 900, sd = 30), nrow = 60)
+  coi <- unname(morlet_parameters()["coi"])
+  for (lengths in list(c(obs = 72L, sim = 40L), c(obs = 20L, sim = 60L))) {
+    obs <- as.numeric(stats::arima.sim(list(ar = 0.5), lengths[["obs"]])) * 30 + 900
+    sim <- matrix(stats::rnorm(lengths[["sim"]] * 40, mean = 900, sd = 30),
+                  nrow = lengths[["sim"]])
 
-  res <- filter_warm_pool(obs_series = obs, sim_series = sim, n_select = 3L,
-                          seed = 7L, make_plots = FALSE, verbose = FALSE)
+    res <- filter_warm_pool(obs_series = obs, sim_series = sim, n_select = 3L,
+                            seed = 7L, make_plots = TRUE, verbose = FALSE)
 
-  wi <- res$diagnostics$window_index
-  testthat::expect_equal(length(wi), 40L)
-  testthat::expect_equal(length(unique(lapply(wi, unname))), 1L)
-  testthat::expect_equal(unname(wi[[1]]), c(60L - 20L + 1L, 60L))
+    limit <- coi * floor((min(lengths) - 1L) / 2L)
+    testthat::expect_equal(res$diagnostics$spectral_diag$period_max, limit)
+    testthat::expect_true(res$diagnostics$n_periods >= 2L)
+    # Selected traces are returned at full length.
+    testthat::expect_equal(nrow(res$selected), lengths[["sim"]])
+    testthat::expect_true(is.list(res$plots))
+  }
+})
 
-  # Selected traces are returned at full length, not windowed.
-  testthat::expect_equal(nrow(res$selected), 60L)
+testthat::test_that("the shortest admissible simulation still compares several periods", {
+  set.seed(3)
+  obs <- as.numeric(stats::arima.sim(list(ar = 0.5), 72)) * 30 + 900
+  for (n_sim in c(16L, 20L)) {
+    sim <- matrix(stats::rnorm(n_sim * 50, mean = 900, sd = 30), nrow = n_sim)
+    res <- filter_warm_pool(obs_series = obs, sim_series = sim, n_select = 3L,
+                            seed = 1L, make_plots = TRUE, verbose = FALSE)
+    testthat::expect_gte(res$diagnostics$n_periods, 6L)
+    testthat::expect_true(is.list(res$plots), info = n_sim)
+  }
 })
 
 testthat::test_that("compute_tailmass_metrics normalises each side by its own length", {
