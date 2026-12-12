@@ -518,6 +518,18 @@ testthat::test_that("spectra are compared inside the shorter series' cone of inf
   }
 })
 
+testthat::test_that("the shortest admissible simulation still compares several periods", {
+  set.seed(3)
+  obs <- as.numeric(stats::arima.sim(list(ar = 0.5), 72)) * 30 + 900
+  for (n_sim in c(16L, 20L)) {
+    sim <- matrix(stats::rnorm(n_sim * 50, mean = 900, sd = 30), nrow = n_sim)
+    res <- filter_warm_pool(obs_series = obs, sim_series = sim, n_select = 3L,
+                            seed = 1L, make_plots = TRUE, verbose = FALSE)
+    testthat::expect_gte(res$diagnostics$n_periods, 6L)
+    testthat::expect_true(is.list(res$plots), info = n_sim)
+  }
+})
+
 testthat::test_that("compute_tailmass_metrics normalises each side by its own length", {
   set.seed(3)
   obs <- stats::rnorm(20, mean = 900, sd = 30)

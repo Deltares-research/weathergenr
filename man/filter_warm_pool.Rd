@@ -124,7 +124,9 @@ The spectral criterion does depend on length, because a longer record
 resolves longer periods. It therefore compares the spectra only at periods
 inside the cone of influence of the shorter series, where both spectra rest
 on data rather than edge effects. Observed peaks beyond that range are left
-out of peak matching and counted in the spectral diagnostics.
+out of peak matching and counted in the spectral diagnostics. Both series
+need at least 16 years, the wavelet minimum; at that length six periods are
+compared.
 
 The default bounds in \code{\link{filter_warm_bounds_defaults}} are relative
 differences, so a simulated series shorter than the observed record passes
