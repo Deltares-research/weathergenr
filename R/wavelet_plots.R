@@ -202,6 +202,36 @@ plot_wavelet_power <- function(
 }
 
 
+# Put the observed global spectrum (panel b of plot_wavelet_power()) and the
+# WARM filter's spectrum comparison on the same axes: the periods the power
+# field shows and power from zero to a rounded maximum of both. The filter
+# compares a shorter window, so its curves end inside the shared period axis.
+# The axes are also recorded as an attribute, for styling that rebuilds scales.
+.align_wavelet_axes <- function(power_plot, filter_plot) {
+  field <- power_plot[[1]]$data
+  gws <- power_plot[[2]]$data
+  periods <- range(c(field$ymin, field$ymax), finite = TRUE)
+  values <- c(gws$gws, gws$signif, unlist(lapply(filter_plot$layers, function(layer) {
+    data <- layer$data
+    if (!is.data.frame(data)) return(NULL)
+    unlist(data[intersect(names(data), c("lo", "hi", "mean", "obs", "signif"))])
+  })))
+  top <- max(pretty(c(0, max(values, na.rm = TRUE))))
+  geometry <- attr(power_plot, "weathergenr_geometry")
+  suppressMessages({
+    power_plot[[2]] <- power_plot[[2]] +
+      coord_flip(xlim = periods, ylim = c(0, top), expand = FALSE)
+    filter_plot <- filter_plot +
+      coord_cartesian(xlim = periods, ylim = c(0, top), expand = FALSE)
+  })
+  attr(power_plot, "weathergenr_geometry") <- geometry
+  axes <- list(period = periods, power = c(0, top))
+  attr(power_plot, "weathergenr_wavelet_axes") <- axes
+  attr(filter_plot, "weathergenr_wavelet_axes") <- axes
+  list(power = power_plot, filter = filter_plot)
+}
+
+
 #' Plot Global Wavelet Spectrum
 #'
 #' @description

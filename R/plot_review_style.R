@@ -546,25 +546,33 @@ wavelet_style <- style$figures$warm_annual_wavelet
 values <- unlist(lapply(ggplot2::ggplot_build(original)$data, function(data) {
   unlist(data[intersect(c("y", "ymin", "ymax"), names(data))], use.names = FALSE)
 }), use.names = FALSE)
-maximum <- max(c(0, values[is.finite(values)]))
+# Shared axes with the observed global spectrum, when the generator set them.
+axes <- attr(original, "weathergenr_wavelet_axes")
+maximum <- if (is.null(axes)) max(c(0, values[is.finite(values)])) else axes$power[[2]]
 if (maximum == 0) maximum <- 1
 magnitude <- 10^floor(log10(maximum / 4))
 steps <- c(1, 2, 4, 5, 10) * magnitude
 step <- steps[steps >= maximum / 4][[1]]
 wavelet_style$y_tick_step <- step
 wavelet_style$y_limits <- c(0, ceiling(maximum / step) * step)
-period_range <- range(gws$layers[[2]]$data$period)
-major_periods <- ggplot2::ggplot_build(original)$layout$panel_params[[1]]$x$get_breaks()
-major_periods <- major_periods[is.finite(major_periods)]
+period_range <- if (is.null(axes)) range(gws$layers[[2]]$data$period) else axes$period
+major_periods <- if (is.null(axes)) {
+  ggplot2::ggplot_build(original)$layout$panel_params[[1]]$x$get_breaks()
+} else {
+  pretty(period_range)
+}
+major_periods <- major_periods[is.finite(major_periods) &
+  major_periods >= period_range[1] & major_periods <= period_range[2]]
 minor_periods <- setdiff(seq(ceiling(period_range[1]), floor(period_range[2]),
   by = wavelet_style$minor_tick_step_years), major_periods)
 gws <- gws + ggplot2::scale_x_continuous(
   breaks = major_periods, minor_breaks = minor_periods,
+  expand = if (is.null(axes)) ggplot2::waiver() else c(0, 0),
   guide = ggplot2::guide_axis(minor.ticks = TRUE)
 ) + ggplot2::scale_y_continuous(
     breaks = seq(wavelet_style$y_limits[1], wavelet_style$y_limits[2],
       by = wavelet_style$y_tick_step), expand = c(0, 0)
-  ) + ggplot2::coord_cartesian(ylim = wavelet_style$y_limits) +
+  ) + ggplot2::coord_cartesian(xlim = axes$period, ylim = wavelet_style$y_limits) +
   ggplot2::labs(x = wavelet_style$x_label, y = wavelet_style$y_label) +
   ggplot2::theme(
     axis.ticks.x = ggplot2::element_line(colour = colors$axis,
@@ -626,6 +634,7 @@ right <- suppressMessages(right +
   ggplot2::scale_x_reverse(breaks = period_breaks, minor_breaks = minor_period,
     expand = c(0, 0), guide = ggplot2::guide_axis(minor.ticks = TRUE)) +
   ggplot2::coord_flip(xlim = if (isTRUE(variant$align_period_axes)) limits else range(right$data$period),
+                      ylim = attr(original, "weathergenr_wavelet_axes")$power,
                       expand = FALSE))
 ticks <- ggplot2::theme(
   axis.ticks = ggplot2::element_line(linewidth = 0.25),

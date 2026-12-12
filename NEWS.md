@@ -4,6 +4,7 @@
 * The conditional precipitation correlation figure (`precip_cond_cor`) draws one panel per precipitation regime and variable pair, each with equal observed and simulated ranges so the reference line is the 1:1 diagonal. `style_weather_plot()` now styles it like the other correlation figures.
 * `style_weather_plot()` gives the two panels of `obs_power_spectra` lettered titles.
 * `plot_wavelet_power()` shows periods up to half the record length when the record is longer than 30 years, and up to the whole record otherwise. It previously showed every computed period, up to the record length, where the longest are edge effects.
+* `generate_weather()` draws the observed global wavelet spectrum (`obs_power_spectra`, panel b) and the WARM filter spectrum comparison (`warm_annual_wavelet`) on the same axes: the periods of the power field and power from zero to a rounded maximum of both. The styled diagnostics keep these shared axes. The filter compares a shorter window, so its curves end inside the shared period axis.
 
 # weathergenr 2.2.1
 
