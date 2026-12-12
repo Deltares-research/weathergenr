@@ -204,13 +204,27 @@ plot_wavelet_power <- function(
 
 # Put the observed global spectrum (panel b of plot_wavelet_power()) and the
 # WARM filter's spectrum comparison on the same axes: the periods the power
-# field shows and power from zero to a rounded maximum of both. The filter
-# compares a shorter window, so its curves end inside the shared period axis.
-# The axes are also recorded as an attribute, for styling that rebuilds scales.
+# field shows and power from zero to a rounded maximum of both. The observed
+# spectrum and its significance line run over the whole axis in both. The filter
+# compares the simulated spectra over a shorter window, the cone of influence of
+# the shorter series, so their band and mean end there and the rest of the axis
+# is shaded as not compared. The axes are also recorded as an attribute, for
+# styling that rebuilds scales.
 .align_wavelet_axes <- function(power_plot, filter_plot) {
   field <- power_plot[[1]]$data
   gws <- power_plot[[2]]$data
   periods <- range(c(field$ymin, field$ymax), finite = TRUE)
+  has <- function(layer, column) is.data.frame(layer$data) && column %in% names(layer$data)
+  compared <- max(unlist(lapply(filter_plot$layers, function(layer) {
+    if (has(layer, "mean")) layer$data$period
+  })))
+  observed <- data.frame(period = gws$period, obs = gws$gws, signif = gws$signif)
+  filter_plot$layers <- lapply(filter_plot$layers, function(layer) {
+    if (!has(layer, "obs")) return(layer)
+    copy <- ggplot2::ggproto(NULL, layer)
+    copy$data <- observed
+    copy
+  })
   values <- c(gws$gws, gws$signif, unlist(lapply(filter_plot$layers, function(layer) {
     data <- layer$data
     if (!is.data.frame(data)) return(NULL)
@@ -223,6 +237,13 @@ plot_wavelet_power <- function(
       coord_flip(xlim = periods, ylim = c(0, top), expand = FALSE)
     filter_plot <- filter_plot +
       coord_cartesian(xlim = periods, ylim = c(0, top), expand = FALSE)
+    if (compared < periods[2]) {
+      filter_plot <- filter_plot +
+        annotate("rect", xmin = compared, xmax = periods[2], ymin = -Inf, ymax = Inf,
+                 fill = "grey50", alpha = 0.08) +
+        annotate("text", x = (compared + periods[2]) / 2, y = top * 0.95,
+                 label = "Not compared", colour = "grey40", size = 2.1, vjust = 1)
+    }
   })
   attr(power_plot, "weathergenr_geometry") <- geometry
   axes <- list(period = periods, power = c(0, top))
