@@ -112,6 +112,24 @@ testthat::test_that("plot_wavelet_power: returns a patchwork of the field and sp
   testthat::expect_s3_class(p, "ggplot")
 })
 
+testthat::test_that("plot_wavelet_power: shows half the record above 30 years, else all of it", {
+  shown <- function(series) {
+    w <- analyze_wavelet_spectrum(series, mode = "complete", seed = 1)
+    p <- plot_wavelet_power(
+      series = series, period = w$period, power = w$power, gws = w$gws,
+      gws_signif = w$gws_signif, coi = w$coi, signif_mask = w$sigm
+    )
+    list(all = w$period, shown = p[[2]]$data$period)
+  }
+  set.seed(3)
+  long <- shown(100 + rnorm(64, sd = 4))
+  testthat::expect_lte(max(long$shown), 32)
+  testthat::expect_identical(long$shown, long$all[long$all <= 32])
+
+  short <- shown(100 + rnorm(20, sd = 4))
+  testthat::expect_identical(short$shown, short$all[short$all <= 20])
+})
+
 testthat::test_that("plot_wavelet_power: time defaults to the series index", {
   fx <- wavelet_fixture()
 

@@ -21,6 +21,9 @@
 #'   explicit cell boundaries, which avoids smoothing artifacts.
 #'   \item Color limits are set using robust quantiles (5th-95th percentile) to avoid
 #'   low-contrast fields when dynamic range is large.
+#'   \item Both panels show periods up to half the record length when the record
+#'   is longer than 30 time steps, and up to the whole record otherwise. The
+#'   longest periods are dominated by edge effects.
 #' }
 #'
 #' \strong{Inputs must be consistent}
@@ -107,6 +110,19 @@ plot_wavelet_power <- function(
   if (!is.matrix(signif_mask)) stop("'signif_mask' must be a matrix.", call. = FALSE)
 
   time_axis <- if (is.null(time)) seq_len(n_time) else time
+
+  # Show periods up to half the record when it is longer than 30 steps, else
+  # up to the whole record: the longest periods are edge effects.
+  step <- if (n_time > 1L) stats::median(diff(time_axis)) else 1
+  shown <- period <= (if (n_time > 30L) n_time / 2 else n_time) * step
+  if (sum(shown) >= 2L) {
+    period <- period[shown]
+    power <- power[shown, , drop = FALSE]
+    signif_mask <- signif_mask[shown, , drop = FALSE]
+    gws <- gws[shown]
+    gws_signif <- gws_signif[shown]
+    n_period <- length(period)
+  }
 
   .cell_bounds <- function(x) {
     mids <- (x[-1L] + x[-length(x)]) / 2
