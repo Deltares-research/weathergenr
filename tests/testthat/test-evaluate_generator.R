@@ -972,10 +972,9 @@ test_that("create_all_diagnostic_plots calls ggsave when save_plots=TRUE (mocked
   expect_equal(unname(captured[["annual_precip.png"]][c("width", "height")]),
                list(8, 4.5))
 
-  # precip_conditional_correlations is facet_grid(regime ~ variable). Its rows
-  # were previously read from facet_wrap-only fields, so it was always written
-  # as a 2x2 -- 8.5 in tall -- regardless of how many regimes it drew. Assert it
-  # now tracks the real grid rather than that fallback.
+  # precip_conditional_correlations has one row of panels per regime. It was
+  # once always written as a 2x2 -- 8.5 in tall -- regardless of how many
+  # regimes it drew. Assert it tracks the real grid rather than that fallback.
   cond <- captured[["precip_conditional_correlations.png"]]
   n_regimes <- length(unique(stats_precip_cor_cond$regime))
   expect_equal(cond$height, .figure_size(n_regimes, 1, "square")[["height"]])

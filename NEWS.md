@@ -1,6 +1,8 @@
 # weathergenr (development version)
 
 * `filter_warm_pool()` now compares every candidate with the whole observed record, the same record the WARM components are fitted to. It previously truncated the observed record to the simulated length and kept its last years, so when that period was calmer or wetter than the whole record the standard deviation and tail criteria could not be met at their default bounds. The spectral criterion compares spectra at periods inside the cone of influence of the shorter series and reports observed peaks beyond that range. Selected realizations change for the same seed. The `diagnostics` element reports `n_obs` and `n_sim` in place of `n_obs_original`, `n_sim_original`, `n_use`, `obs_window` and `window_index`, and `diagnostics$spectral_diag` gains `period_max` and `n_sig_peaks_beyond`.
+* The conditional precipitation correlation figure (`precip_cond_cor`) draws one panel per precipitation regime and variable pair, each with equal observed and simulated ranges so the reference line is the 1:1 diagonal. `style_weather_plot()` now styles it like the other correlation figures.
+* `style_weather_plot()` gives the two panels of `obs_power_spectra` lettered titles.
 
 # weathergenr 2.2.1
 

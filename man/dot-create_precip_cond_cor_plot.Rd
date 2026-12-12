@@ -32,7 +32,8 @@ ggplot object (returned invisibly by \code{.export_figure()}).
 }
 \description{
 Observed-vs-simulated within-grid correlations between precipitation and other variables,
-stratified by precipitation regime (e.g., all/wet/dry). Faceted by regime (rows) and
-variable pair (columns).
+stratified by precipitation regime (e.g., all/wet/dry). One panel per regime (rows) and
+variable pair (columns), each with equal x and y ranges so the reference line is the
+1:1 diagonal.
 }
 \keyword{internal}

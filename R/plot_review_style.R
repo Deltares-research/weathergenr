@@ -95,7 +95,8 @@ style_weather_plot <- function(plot, id, plot_style = NULL, panel_layout = NULL)
     precip_cond_cor = "precip_conditional_correlations")
   target <- if (id %in% names(names_map)) names_map[[id]] else id
   result <- suppressMessages(if (id == "obs_power_spectra") {
-    .diagnostic_wavelet(original, style$figures$obs_power_spectra, base)
+    .diagnostic_wavelet(original, style$figures$obs_power_spectra, base,
+                        style$facet_style$header_text)
   } else if (id %in% c("annual_precip", "warm_annual_precip")) {
     .diagnostic_annual(original, style$figures$warm_annual_precip,
                    style$annual_time_series, base)
@@ -582,7 +583,7 @@ gws
 }
 
 
-.diagnostic_wavelet <- function(original, variant, base) {
+.diagnostic_wavelet <- function(original, variant, base, title_colour) {
 left <- original[[1]]
 if (!is.null(variant$power_palette)) {
   scale <- left$scales$get_scales("fill")
@@ -677,6 +678,15 @@ for (period in period_breaks) {
 }
 stopifnot(identical(left$data, original[[1]]$data),
           identical(right$data, original[[2]]$data))
+# Lettered panel titles as one-panel facet headings, set like the headings of
+# the other diagnostics. A facet heading survives themes that blank plot titles.
+heading <- ggplot2::theme(
+  strip.background = ggplot2::element_rect(fill = "white", colour = NA),
+  strip.text = ggplot2::element_text(colour = title_colour, face = "plain",
+    size = base$charts$fonts$label, hjust = 0, vjust = 1,
+    margin = ggplot2::margin(t = 4, r = 0, b = 4, l = 0)))
+left <- left + ggplot2::facet_wrap(ggplot2::vars("a) Wavelet power spectrum")) + heading
+right <- right + ggplot2::facet_wrap(ggplot2::vars("b) Global wavelet spectrum")) + heading
 result <- left + right + patchwork::plot_layout(widths = c(3, 1.2))
 attr(result, "weathergenr_style_theme") <- attr(original, "weathergenr_style_theme")
 attr(result, "weathergenr_text_size") <- attr(original, "weathergenr_text_size")

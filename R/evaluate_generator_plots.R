@@ -538,8 +538,9 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
 #' Create conditional precipitation correlation diagnostic plot
 #'
 #' Observed-vs-simulated within-grid correlations between precipitation and other variables,
-#' stratified by precipitation regime (e.g., all/wet/dry). Faceted by regime (rows) and
-#' variable pair (columns).
+#' stratified by precipitation regime (e.g., all/wet/dry). One panel per regime (rows) and
+#' variable pair (columns), each with equal x and y ranges so the reference line is the
+#' 1:1 diagonal.
 #'
 #' @param stats_precip_cor_cond Data frame of conditional correlation summaries with columns
 #'   \code{variable1}, \code{variable2}, \code{id1}, \code{id2}, \code{regime},
@@ -563,9 +564,11 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
     dplyr::mutate(variable = paste0(variable1, ":", variable2)) %>%
     dplyr::filter(id1 == id2)
 
+  # Equal x and y ranges per panel, not per row and column as facet_grid would
+  # share them, so the 1:1 line is each panel's diagonal.
   dummy_points <- generate_symmetric_dummy_points(
     df = dat,
-    facet_var = "variable",
+    facet_var = c("regime", "variable"),
     x_col = "Observed",
     y_col = "Simulated"
   )
@@ -585,7 +588,8 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
     stat_summary(fun = "median", geom = "point", alpha = plot_config$alpha,
                  size = .PLOT_GEOM$point$summary$size,
                  color = .plot_color(plot_config$plot_style, "simulated", "black")) +
-    facet_grid(regime ~ variable, scales = "free") +
+    facet_wrap(c("regime", "variable"), scales = "free",
+               ncol = dplyr::n_distinct(dat$variable)) +
     labs(x = "Observed", y = "Simulated")
 
   .export_figure(
@@ -891,17 +895,17 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
 generate_symmetric_dummy_points <- function(df, facet_var, x_col, y_col) {
 
   if (!is.data.frame(df)) stop("df must be a data.frame.", call. = FALSE)
-  if (!is.character(facet_var) || length(facet_var) != 1L) stop("facet_var must be a single character string.", call. = FALSE)
+  if (!is.character(facet_var) || length(facet_var) < 1L) stop("facet_var must name one or more columns.", call. = FALSE)
   if (!is.character(x_col) || length(x_col) != 1L) stop("x_col must be a single character string.", call. = FALSE)
   if (!is.character(y_col) || length(y_col) != 1L) stop("y_col must be a single character string.", call. = FALSE)
 
-  if (!facet_var %in% names(df)) stop("facet_var not found in df.", call. = FALSE)
+  if (!all(facet_var %in% names(df))) stop("facet_var not found in df.", call. = FALSE)
   if (!x_col %in% names(df)) stop("x_col not found in df.", call. = FALSE)
   if (!y_col %in% names(df)) stop("y_col not found in df.", call. = FALSE)
 
   # compute symmetric limits per facet
   out <- df %>%
-    dplyr::group_by(.data[[facet_var]]) %>%
+    dplyr::group_by(dplyr::across(dplyr::all_of(facet_var))) %>%
     dplyr::summarise(
       .min = min(c(.data[[x_col]], .data[[y_col]]), na.rm = TRUE),
       .max = max(c(.data[[x_col]], .data[[y_col]]), na.rm = TRUE),
@@ -910,8 +914,8 @@ generate_symmetric_dummy_points <- function(df, facet_var, x_col, y_col) {
 
   # two points per facet: (min,min) and (max,max)
   out <- dplyr::bind_rows(
-    out %>% dplyr::transmute(!!facet_var := .data[[facet_var]], !!x_col := .min, !!y_col := .min),
-    out %>% dplyr::transmute(!!facet_var := .data[[facet_var]], !!x_col := .max, !!y_col := .max)
+    out %>% dplyr::transmute(dplyr::across(dplyr::all_of(facet_var)), !!x_col := .min, !!y_col := .min),
+    out %>% dplyr::transmute(dplyr::across(dplyr::all_of(facet_var)), !!x_col := .max, !!y_col := .max)
   )
 
   out
