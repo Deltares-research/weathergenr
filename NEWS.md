@@ -5,6 +5,7 @@
 * `style_weather_plot()` gives the two panels of `obs_power_spectra` lettered titles.
 * `plot_wavelet_power()` shows periods up to half the record length when the record is longer than 30 years, and up to the whole record otherwise. It previously showed every computed period, up to the record length, where the longest are edge effects.
 * `generate_weather()` draws the observed global wavelet spectrum (`obs_power_spectra`, panel b) and the WARM filter spectrum comparison (`warm_annual_wavelet`) on the same axes: the periods of the power field and power from zero to a rounded maximum of both. The styled diagnostics keep these shared axes. In `warm_annual_wavelet` the observed spectrum and its significance line span the whole period axis; the simulated band and mean end where the filter stops comparing, at the cone of influence of the shorter series, and the periods beyond are shaded and labelled "Not compared".
+* Year axes (annual series, the wavelet time and period axes, perturbation annual series) label multiples of the smallest step in 1, 2, 5, 10, 20, 25, 50, ... that gives at most eight labels. Minor ticks mark every year over spans of 40 years or less and half-steps beyond. Labels were previously every 5 years with a tick every year, whatever the span.
 
 # weathergenr 2.2.1
 

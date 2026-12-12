@@ -56,8 +56,9 @@
 }
 
 .perturbation_annual_axis <- function(years) {
-  annual_breaks <- if (length(years) <= 6L) years else years[years %% 5L == 0L | years == 1L]
-  ggplot2::scale_x_continuous(breaks = annual_breaks, minor_breaks = NULL)
+  ticks <- .year_axis_breaks(years)
+  ggplot2::scale_x_continuous(breaks = ticks$major, minor_breaks = ticks$minor,
+                              guide = ggplot2::guide_axis(minor.ticks = TRUE))
 }
 
 # Put the legend in the top-left corner of the precipitation panel, or the bottom
