@@ -207,13 +207,13 @@ out <- evaluate_weather_generator(
   save_plots = FALSE,
   show_title = FALSE
 )
-#> 18:53:52 - eval - Evaluation Started: Variables = precip,temp
-#> 18:53:52 - eval - Parameters: wet.q = 0.2 | extreme.q = 0.8
-#> 18:53:52 - eval - Standardizing observed and simulated periods to full years
-#> 18:53:52 - eval - Standardized period | Obs = 2001-2001 | Sim = 2001-2001
-#> 18:53:52 - eval - Processing observed data
-#> 18:53:52 - eval - Processing simulated data (1 realizations)
-#> 18:53:52 - eval - Generating diagnostic plots
+#> 18:57:19 - eval - Evaluation Started: Variables = precip,temp
+#> 18:57:19 - eval - Parameters: wet.q = 0.2 | extreme.q = 0.8
+#> 18:57:19 - eval - Standardizing observed and simulated periods to full years
+#> 18:57:19 - eval - Standardized period | Obs = 2001-2001 | Sim = 2001-2001
+#> 18:57:19 - eval - Processing observed data
+#> 18:57:19 - eval - Processing simulated data (1 realizations)
+#> 18:57:19 - eval - Generating diagnostic plots
 #> Warning: There were 2 warnings in `dplyr::summarise()`.
 #> The first warning was:
 #> ℹ In argument: `.min = min(c(.data[["Observed"]], .data[["Simulated"]]), na.rm
@@ -221,14 +221,14 @@ out <- evaluate_weather_generator(
 #> Caused by warning in `min()`:
 #> ! no non-missing arguments to min; returning Inf
 #> ℹ Run `dplyr::last_dplyr_warnings()` to see the 1 remaining warning.
-#> 18:53:53 - eval - Computing fit metrics for all realizations
+#> 18:57:20 - eval - Computing fit metrics for all realizations
 #> Warning: There were 2 warnings in `dplyr::mutate()`.
 #> The first warning was:
 #> ℹ In argument: `dplyr::across(...)`.
 #> Caused by warning in `min()`:
 #> ! no non-missing arguments to min; returning Inf
 #> ℹ Run `dplyr::last_dplyr_warnings()` to see the 1 remaining warning.
-#> 18:53:53 - eval - Displaying fit assessment summary
+#> 18:57:20 - eval - Displaying fit assessment summary
 #> 
 #> =============================================================================================== 
 #>  FIT ASSESSMENT SUMMARY - ALL REALIZATIONS
@@ -255,7 +255,7 @@ out <- evaluate_weather_generator(
 #>   - Worst realization : 1 (score = 0.0000)
 #>   - Median score      : 0.0000
 #> 
-#> 18:53:53 - eval - Completed in 1.3 seconds
+#> 18:57:20 - eval - Completed in 0.9 seconds
 class(out)
 #> [1] "weather_assessment" "list"              
 ```

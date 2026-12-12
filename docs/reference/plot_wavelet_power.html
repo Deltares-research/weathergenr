@@ -11,7 +11,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -128,6 +128,9 @@ non-positive power.</p></li>
 explicit cell boundaries, which avoids smoothing artifacts.</p></li>
 <li><p>Color limits are set using robust quantiles (5th-95th percentile) to avoid
 low-contrast fields when dynamic range is large.</p></li>
+<li><p>Both panels show periods up to half the record length when the record
+is longer than 30 time steps, and up to the whole record otherwise. The
+longest periods are dominated by edge effects.</p></li>
 </ul><p><strong>Inputs must be consistent</strong></p><ul><li><p><code>n_time = length(series)</code> and <code>n_period = length(period)</code>.</p></li>
 <li><p><code>power</code> and <code>signif_mask</code> must have dimensions
 <code>n_period x n_time</code>.</p></li>
@@ -166,7 +169,7 @@ low-contrast fields when dynamic range is large.</p></li>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 2.2.1. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 2.2.2. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

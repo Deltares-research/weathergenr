@@ -5,8 +5,9 @@ annual series and each realization in a simulated ensemble.
 
 The observed series is analyzed once to obtain a period grid, an
 observed global wavelet spectrum, a significance curve, and a set of
-significant peaks. Each simulated realization is then analyzed on the
-same period grid and is scored using:
+significant peaks. The grid is limited to periods inside the cone of
+influence of the shorter of the observed and simulated series. Each
+simulated realization is then analyzed on that grid and is scored using:
 
 1.  correlation between log transformed spectra, and
 
@@ -39,13 +40,12 @@ compute_spectral_metrics(
 
 - obs_use:
 
-  Numeric vector. Observed annual series after any window alignment
-  performed by the caller.
+  Numeric vector. Observed annual series.
 
 - sim_series_stats:
 
-  Numeric matrix. Simulated ensemble after any window alignment
-  performed by the caller. Rows are years and columns are realizations.
+  Numeric matrix. Simulated ensemble, rows are years and columns are
+  realizations. Its length may differ from `obs_use`.
 
 - wavelet_pars:
 

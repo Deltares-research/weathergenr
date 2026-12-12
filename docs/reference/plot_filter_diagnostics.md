@@ -30,7 +30,8 @@ plot_filter_diagnostics(
 
 - sim_series:
 
-  Numeric matrix of simulated values
+  Numeric matrix of simulated values, years in rows. Its length may
+  differ from `obs_series`.
 
 - pool:
 

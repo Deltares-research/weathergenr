@@ -3,8 +3,9 @@
 series and each realization in a simulated ensemble.
 The observed series is analyzed once to obtain a period grid, an observed
 global wavelet spectrum, a significance curve, and a set of significant peaks.
-Each simulated realization is then analyzed on the same period grid and is
-scored using:
+The grid is limited to periods inside the cone of influence of the shorter of
+the observed and simulated series. Each simulated realization is then
+analyzed on that grid and is scored using:
 correlation between log transformed spectra, and
 significant peak match fraction and magnitude agreement.
 
@@ -15,8 +16,9 @@ which is typically the most portable option across operating systems."><meta pro
 series and each realization in a simulated ensemble.
 The observed series is analyzed once to obtain a period grid, an observed
 global wavelet spectrum, a significance curve, and a set of significant peaks.
-Each simulated realization is then analyzed on the same period grid and is
-scored using:
+The grid is limited to periods inside the cone of influence of the shorter of
+the observed and simulated series. Each simulated realization is then
+analyzed on that grid and is scored using:
 correlation between log transformed spectra, and
 significant peak match fraction and magnitude agreement.
 
@@ -31,7 +33,7 @@ which is typically the most portable option across operating systems."></head><b
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -62,8 +64,9 @@ which is typically the most portable option across operating systems."></head><b
 series and each realization in a simulated ensemble.</p>
 <p>The observed series is analyzed once to obtain a period grid, an observed
 global wavelet spectrum, a significance curve, and a set of significant peaks.
-Each simulated realization is then analyzed on the same period grid and is
-scored using:</p><ol><li><p>correlation between log transformed spectra, and</p></li>
+The grid is limited to periods inside the cone of influence of the shorter of
+the observed and simulated series. Each simulated realization is then
+analyzed on that grid and is scored using:</p><ol><li><p>correlation between log transformed spectra, and</p></li>
 <li><p>significant peak match fraction and magnitude agreement.</p></li>
 </ol><p>If <code>parallel = TRUE</code>, the per realization computation can run in parallel.
 Parallel execution uses a PSOCK cluster created by the base parallel package,
@@ -92,14 +95,12 @@ which is typically the most portable option across operating systems.</p>
 
 
 <dl><dt id="arg-obs-use">obs_use<a class="anchor" aria-label="anchor" href="#arg-obs-use"></a></dt>
-<dd><p>Numeric vector. Observed annual series after any window
-alignment performed by the caller.</p></dd>
+<dd><p>Numeric vector. Observed annual series.</p></dd>
 
 
 <dt id="arg-sim-series-stats">sim_series_stats<a class="anchor" aria-label="anchor" href="#arg-sim-series-stats"></a></dt>
-<dd><p>Numeric matrix. Simulated ensemble after any window
-alignment performed by the caller. Rows are years and columns are
-realizations.</p></dd>
+<dd><p>Numeric matrix. Simulated ensemble, rows are years and
+columns are realizations. Its length may differ from <code>obs_use</code>.</p></dd>
 
 
 <dt id="arg-wavelet-pars">wavelet_pars<a class="anchor" aria-label="anchor" href="#arg-wavelet-pars"></a></dt>
@@ -190,7 +191,7 @@ and observed spectrum summary statistics.</p></dd>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 2.2.1. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 2.2.2. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">
