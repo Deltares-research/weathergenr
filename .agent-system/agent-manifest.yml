@@ -5,6 +5,7 @@ roles:
   - dataviz-designer
   - geospatial-analyst
   - model-validator
+  - technical-writer
 
 skills:
   - climate-stress-testing
@@ -15,6 +16,9 @@ skills:
   - time-series
   - scientific-workflows
   - ggplot2
+  # Chart form, encoding and uncertainty display for the *_plots.R diagnostics
+  # the main agent edits directly; dataviz-designer binds it only role-side.
+  - data-visualization
 
   # Domain skill for this generator
   - weather-generation
