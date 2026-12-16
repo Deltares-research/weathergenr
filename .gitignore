@@ -39,6 +39,8 @@ vignettes/.quarto/
 /.claude/agents
 /.claude/skills
 /.codex/agents
+/.codex/config.toml
+/.codex/config.toml.*.bak
 /.github/agents/
 
 # Misc local / manual

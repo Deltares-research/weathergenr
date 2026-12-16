@@ -9,6 +9,20 @@ trunk: main
 # additional writer works in its own worktree, and board edits stay on trunk.
 worktree_policy: concurrent
 
+# Persistent reusable worktree at <workspace>/.worktrees/weathergenr/session-1.
+# R and its user library are machine-wide, so nothing is provisioned per
+# worktree; only the untracked agent configuration has to be linked in.
+session_slots: [session-1]
+slot_registry: advisory
+worktree_link:
+  - .agent-env.yml
+  - .agents/skills
+  - .claude/agents
+  - .claude/skills
+  - .claude/settings.local.json
+  - .codex/agents
+  - .codex/config.toml
+
 # This repository's remote is public/shared, so a push is a publishing act, not
 # a backup. git-workflow's auto-push checkpoint does not apply here.
 auto_push: false
