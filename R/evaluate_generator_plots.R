@@ -320,15 +320,17 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
     theme_weathergenr() +
     geom_abline(color = .plot_color(plot_config$plot_style, "reference", "blue"), linewidth = .PLOT_GEOM$line$reference$linewidth) +
     geom_point(data = dummy_points, color = "blue", alpha = 0) +
+    # A month in which no complete spell starts has no mean length to draw.
     stat_summary(
       geom = "linerange",
+      na.rm = TRUE,
       fun.max = max,
       fun.min = min,
       alpha = plot_config$alpha,
       color = .plot_color(plot_config$plot_style, "simulated", "black"),
       linewidth = .PLOT_GEOM$line$range$linewidth
     ) +
-    stat_summary(fun = "median", geom = "point", alpha = plot_config$alpha,
+    stat_summary(fun = "median", geom = "point", na.rm = TRUE, alpha = plot_config$alpha,
                  size = .PLOT_GEOM$point$summary$size,
                  color = .plot_color(plot_config$plot_style, "simulated", "black")) +
     facet_wrap(~ stat, ncol = 2, nrow = 1, scales = "free") +

@@ -742,6 +742,7 @@ generate_weather <- function(
 #'   forwarded to [generate_weather()] and [evaluate_weather_generator()] under
 #'   the same names, including `warm_filter_bounds`, `relax_order`,
 #'   `variable_labels`, `plot_dpi`, `plot_device`, `plot_style` and `return_plots`.
+#'   `wet_threshold` applies to the evaluation only; generation always uses `wet_q`.
 #'   With `save_plots = FALSE, return_plots = TRUE`, generation diagnostics are in
 #'   `gen_output$plots` and evaluation diagnostics are in `evaluation`, ready for
 #'   [export_weather_plot()]. Presentation controls are not scientific parameters.
@@ -988,7 +989,8 @@ run_weather_generator <- function(
       seed            = config$seed,
       plot_dpi        = if (is.null(config$plot_dpi)) 300 else config$plot_dpi,
       plot_device     = config$plot_device,
-      plot_style      = config$plot_style
+      plot_style      = config$plot_style,
+      wet_threshold   = config$wet_threshold
     )
 
     list(

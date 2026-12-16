@@ -396,6 +396,23 @@ testthat::test_that("run_weather_generator threads plot_dpi and plot_device into
   testthat::expect_identical(calls$evaluate$plot_device, grDevices::png)
 })
 
+testthat::test_that("run_weather_generator sends wet_threshold to the evaluation only", {
+  inputs <- make_generator_inputs()
+  calls <- new.env(parent = emptyenv())
+  .local_mock_run_steps(calls)
+
+  run_weather_generator(
+    obs_data  = inputs$obs_data,
+    obs_grid  = inputs$obs_grid,
+    obs_dates = inputs$obs_dates,
+    out_dir   = file.path(tempdir(), "weathergenr-run-wet-threshold"),
+    config    = .run_config(wet_threshold = 1)
+  )
+
+  testthat::expect_identical(calls$evaluate$wet_threshold, 1)
+  testthat::expect_false("wet_threshold" %in% names(calls$generate))
+})
+
 testthat::test_that("run_weather_generator defaults plot_dpi to 300 for both halves", {
   inputs <- make_generator_inputs()
   calls <- new.env(parent = emptyenv())

@@ -1,3 +1,8 @@
+# weathergenr (development version)
+
+* `evaluate_weather_generator()` now measures wet and dry spells on the continuous daily series. Each spell counts once, at its full length, in the month it starts. Spells were previously cut at month ends and joined across consecutive years. Spells cut off by the start or end of the series, or by missing data, are left out. Spell lengths, their errors and the overall fit score change, and the ranking of realizations can change.
+* `evaluate_weather_generator()` gains `wet_threshold`, an optional absolute wet-day threshold in precipitation units, such as 1 for 1 mm/day. It replaces the `wet_q` quantile in the wet and dry day counts, the spell lengths and the conditional correlations. `run_weather_generator()` forwards `config$wet_threshold`. The default still uses `wet_q`.
+
 # weathergenr 2.2.2
 
 * `filter_warm_pool()` now compares every candidate with the whole observed record, the same record the WARM components are fitted to. It previously truncated the observed record to the simulated length and kept its last years, so when that period was calmer or wetter than the whole record the standard deviation and tail criteria could not be met at their default bounds. The spectral criterion compares spectra at periods inside the cone of influence of the shorter series and reports observed peaks beyond that range. Selected realizations change for the same seed. The `diagnostics` element reports `n_obs` and `n_sim` in place of `n_obs_original`, `n_sim_original`, `n_use`, `obs_window` and `window_index`, and `diagnostics$spectral_diag` gains `period_max` and `n_sig_peaks_beyond`.

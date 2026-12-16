@@ -13,7 +13,8 @@
   extreme_q,
   verbose,
   parallel,
-  n_cores
+  n_cores,
+  wet_threshold = NULL
 )
 }
 \description{

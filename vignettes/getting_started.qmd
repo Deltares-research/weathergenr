@@ -387,7 +387,9 @@ Analysis of consecutive wet and dry periods:
 - Mean dry spell length
 - Distribution of spell durations
 
-This assesses the generator's ability to capture persistence in weather patterns.
+This assesses the generator's ability to capture persistence in weather patterns. Each spell counts once, at its full length, in the month it starts.
+
+The wet-day threshold is the `wet_q` quantile of the observed days with precipitation, by grid cell and month. To use an absolute threshold in the evaluation instead, such as 1 mm/day, set `wet_threshold = 1` in the `config` list.
 
 ### 4. Spatial Correlations
 
