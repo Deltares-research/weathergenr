@@ -2,6 +2,7 @@
 
 * `evaluate_weather_generator()` now measures wet and dry spells on the continuous daily series. Each spell counts once, at its full length, in the month it starts. Spells were previously cut at month ends and joined across consecutive years. Spells cut off by the start or end of the series, or by missing data, are left out. Spell lengths, their errors and the overall fit score change, and the ranking of realizations can change.
 * `evaluate_weather_generator()` gains `wet_threshold`, an optional absolute wet-day threshold in precipitation units, such as 1 for 1 mm/day. It replaces the `wet_q` quantile in the wet and dry day counts, the spell lengths and the conditional correlations. `run_weather_generator()` forwards `config$wet_threshold`. The default still uses `wet_q`.
+* Adds daily weather for twelve contrasting climates, from hyper-arid desert to tropical rainforest, in `inst/extdata/climates`. Each NetCDF file holds precipitation and mean, minimum and maximum temperature for four grid cells over 1981–2023, from NASA POWER, and can be read with `read_netcdf()`. The folder's `README.md` lists the climates, source and licence.
 
 # weathergenr 2.2.2
 
