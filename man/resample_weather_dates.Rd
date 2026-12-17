@@ -104,13 +104,20 @@ sequentially:
 \enumerate{
 \item The first day of each simulated year is sampled from observed
 days matching the simulated month and day, by year weight.
-\item Subsequent days are generated using a Markov chain to simulate
-wet and dry states.
-\item Conditional on the simulated state, candidate observed days are
+\item On 80 percent of the subsequent days the simulation continues with
+the next observed day, which preserves day-to-day persistence in all
+variables. These days follow the observed transition probabilities.
+When \code{dry_spell_factor} or \code{wet_spell_factor} changes those
+probabilities, just enough of these days are replaced by a jump to
+meet the changed probabilities.
+\item On the other days a Markov chain draws the next wet or dry state and
+the simulation jumps to another observed day. Candidate days are
 selected using calendar constraints and expanded search windows.
 \item A daily KNN step on precipitation and temperature anomalies,
 each scaled by its monthly standard deviation, is used to select the
 next-day weather values. Candidates from the observed year of the
-previous day are used when there are any.
+previous day are used when there are any, and candidates from closer
+years are more likely to be drawn. The previous day is not repeated
+unless no other day fits.
 }
 }

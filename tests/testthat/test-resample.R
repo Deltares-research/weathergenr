@@ -519,6 +519,42 @@ testthat::test_that("resampled days come only from the nearest observed years", 
   testthat::expect_true(all(format(out[1:365], "%Y") %in% nearest))
 })
 
+testthat::test_that("most simulated days continue with the next observed day", {
+  inputs <- .toy_resample_inputs()
+  pos <- match(do.call(resample_weather_dates, inputs), inputs$obs_dates_df$date)
+  step <- diff(pos)[-365]
+
+  testthat::expect_gt(mean(step == 1), 0.75)
+  testthat::expect_lt(mean(step == 1), 0.95)
+  testthat::expect_false(any(step == 0))
+})
+
+testthat::test_that(".coupled_state turns observed transitions into the adjusted probabilities", {
+  p <- c(0.6, 0.3, 0.1)
+  q <- c(0.8, 0.15, 0.05)
+  u <- (seq_len(400) - 0.5) / 400
+  grid <- expand.grid(keep = u, draw = u[c(TRUE, rep(FALSE, 9))])
+
+  # Share of each final state, for observed states occurring with probability p
+  final <- rowSums(vapply(0:2, function(s) {
+    new <- mapply(.coupled_state, u_keep = grid$keep, u_draw = grid$draw,
+                  MoreArgs = list(state = s, p = p, q = q))
+    new[is.na(new)] <- s
+    p[s + 1L] * tabulate(new + 1L, 3L) / length(new)
+  }, numeric(3)))
+
+  testthat::expect_equal(final, q, tolerance = 0.01)
+  testthat::expect_identical(.coupled_state(1L, p, p, 0.999, 0.5), NA_integer_)
+})
+
+testthat::test_that("candidate weights scale the rank probabilities", {
+  cand <- cbind(1:3, 0)
+  draw <- function(u) .knn_draw_one_rank(cand, c(1, 0), 3L, c(1, 1), u, candidate_weight = c(0, 2, 3))
+
+  # Rank probabilities 1, 1/2, 1/3 times the weights give 0, 1, 1
+  testthat::expect_identical(vapply(c(0.25, 0.49, 0.51, 0.99), draw, integer(1)), c(2L, 2L, 3L, 3L))
+})
+
 testthat::test_that("weighted statistics match repeating the observations", {
   x <- c(5, 1, 4, 2, 8)
   w <- c(1, 3, 2, 1, 1)

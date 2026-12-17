@@ -207,10 +207,13 @@ knn_sample <- function(
 #' @param k Integer. Neighbours to consider.
 #' @param weights Numeric vector of per-column weights, or `NULL` for equal.
 #' @param u Numeric scalar in `[0, 1]`. Non-finite values fall back to 0.5.
+#' @param candidate_weight Optional numeric vector, one weight per candidate,
+#'   multiplied into the rank probabilities. `knn_sample()` has no equivalent.
 #' @return Integer row index of the drawn candidate.
 #' @keywords internal
 #' @noRd
-.knn_draw_one_rank <- function(candidates, target, k, weights, u) {
+.knn_draw_one_rank <- function(candidates, target, k, weights, u,
+                               candidate_weight = NULL) {
   # The sole caller passes cbind(), which is already a matrix; as.matrix()
   # would dispatch once per simulated day for nothing.
   if (!is.matrix(candidates)) candidates <- as.matrix(candidates)
@@ -252,6 +255,7 @@ knn_sample <- function(
   if (k_eff == 1L) return(nn_indices[1L])
 
   probs <- 1 / seq_len(k_eff)
+  if (!is.null(candidate_weight)) probs <- probs * candidate_weight[nn_indices]
   probs <- probs / sum(probs)
   if (!is.finite(u)) u <- 0.5
   u <- min(max(u, 0), 1 - .Machine$double.eps)
@@ -325,14 +329,21 @@ knn_sample <- function(
 #' \enumerate{
 #'   \item The first day of each simulated year is sampled from observed
 #'         days matching the simulated month and day, by year weight.
-#'   \item Subsequent days are generated using a Markov chain to simulate
-#'         wet and dry states.
-#'   \item Conditional on the simulated state, candidate observed days are
+#'   \item On 80 percent of the subsequent days the simulation continues with
+#'         the next observed day, which preserves day-to-day persistence in all
+#'         variables. These days follow the observed transition probabilities.
+#'         When `dry_spell_factor` or `wet_spell_factor` changes those
+#'         probabilities, just enough of these days are replaced by a jump to
+#'         meet the changed probabilities.
+#'   \item On the other days a Markov chain draws the next wet or dry state and
+#'         the simulation jumps to another observed day. Candidate days are
 #'         selected using calendar constraints and expanded search windows.
 #'   \item A daily KNN step on precipitation and temperature anomalies,
 #'         each scaled by its monthly standard deviation, is used to select the
 #'         next-day weather values. Candidates from the observed year of the
-#'         previous day are used when there are any.
+#'         previous day are used when there are any, and candidates from closer
+#'         years are more likely to be drawn. The previous day is not repeated
+#'         unless no other day fits.
 #' }
 #'
 #' @return
@@ -422,12 +433,19 @@ resample_weather_dates <- function(
   sim_obs_idx <- integer(n_sim_day)
 
   # Constants
+  # Share of days on which the simulation continues with the next observed day.
+  # Between such days the Markov chain draws a state and the daily KNN picks a
+  # day to jump to. Every jump breaks day-to-day persistence, and 0.8 gives runs
+  # of about eight observed days.
+  continue_prob <- 0.8
   offsets7  <- -3:3
   offsets61 <- -30:30
 
   rn_all <- runif(n_sim_day)
   daily_knn_u <- runif(n_sim_day)
+  continue_u <- runif(n_sim_day)
   k_annual <- ceiling(sqrt(length(obs_annual_precip)))
+  use_spell_factors <- any(dry_spell_factor != 1) || any(wet_spell_factor != 1)
   obs_idx_by_year <- split(seq_along(obs_wyear), obs_wyear)
 
   for (y in seq_len(n_years)) {
@@ -536,7 +554,7 @@ resample_weather_dates <- function(
     # length-n_sim_day allocations per simulated year.
     sim_target_year <- if (use_water_year) (year_start + y) else (year_start + y - 1L)
     in_year <- sim_wyear == sim_target_year
-    markov_probs <- .markov_month_probs(
+    month_probs <- function(dry_factor, wet_factor) .markov_month_probs(
       precip_lag0 = obs_precip_sub[-1],
       precip_lag1 = obs_precip_sub[-length(obs_precip_sub)],
       month_lag0  = obs_month_sub[-1],
@@ -548,13 +566,15 @@ resample_weather_dates <- function(
       month_order = year_month_order,
       months_present = year_month_order %in% unique(sim_month[in_year]),
       use_water_year = use_water_year,
-      dry_spell_factor_month = dry_spell_factor,
-      wet_spell_factor_month = wet_spell_factor,
+      dry_spell_factor_month = dry_factor,
+      wet_spell_factor_month = wet_factor,
       dirichlet_alpha = 1.0,
       wet_q = wet_q,
       extreme_q = extreme_q,
       day_weight = obs_weight_sub[-1]
     )
+    markov_probs <- month_probs(dry_spell_factor, wet_spell_factor)
+    if (use_spell_factors) observed_probs <- month_probs(rep(1, 12), rep(1, 12))
 
     # FIRST DAY OF THIS SIM YEAR
     first_month <- sim_month[year_day0_idx]
@@ -599,21 +619,48 @@ resample_weather_dates <- function(
       m_idx_prev <- month_to_year_index[sim_month[t_prev]]
       if (is.na(m_idx_prev)) m_idx_prev <- 1L
 
-      sim_precip_state[t_sim] <- markov_next_state(
-        state_prev = sim_precip_state[t_prev],
-        u_rand = rn_all[t_prev],
-        idx = m_idx_prev,
-        p00 = markov_probs[, 1L],
-        p01 = markov_probs[, 2L],
-        p10 = markov_probs[, 4L],
-        p11 = markov_probs[, 5L],
-        p20 = markov_probs[, 7L],
-        p21 = markov_probs[, 8L]
-      )
-
       cur_month <- sim_month[t_sim]
       m_idx <- month_to_year_index[cur_month]
       if (is.na(m_idx)) m_idx <- 1L
+
+      # Continue with the next observed day. Over the observed record these days
+      # follow the observed transition probabilities, so the chain is kept.
+      next_state <- NA_integer_
+      i <- sim_obs_idx[t_prev] + 1L
+      if (continue_u[t_sim] < continue_prob && i > 1L && i <= length(obs_precip_sub) &&
+          obs_wyear_sub[i] == obs_wyear_sub[i - 1L]) {
+        state_obs <- (obs_precip_sub[i] > wet_threshold_by_month_order[m_idx]) +
+          (obs_precip_sub[i] > extreme_threshold_by_month_order[m_idx])
+        if (use_spell_factors) {
+          cols <- 3L * sim_precip_state[t_prev] + 1:3
+          next_state <- .coupled_state(state_obs, observed_probs[m_idx_prev, cols],
+            markov_probs[m_idx_prev, cols], continue_u[t_sim] / continue_prob, rn_all[t_prev])
+        }
+        if (is.na(next_state)) {
+          sim_daily_precip[t_sim] <- obs_precip_sub[i]
+          sim_daily_temp[t_sim] <- obs_temp_sub[i]
+          sim_obs_date[t_sim] <- obs_date_sub[i]
+          sim_obs_idx[t_sim] <- i
+          sim_precip_state[t_sim] <- state_obs
+          next
+        }
+      }
+
+      # Otherwise draw a state and jump to a matching observed day
+      if (is.na(next_state)) {
+        next_state <- markov_next_state(
+          state_prev = sim_precip_state[t_prev],
+          u_rand = rn_all[t_prev],
+          idx = m_idx_prev,
+          p00 = markov_probs[, 1L],
+          p01 = markov_probs[, 2L],
+          p10 = markov_probs[, 4L],
+          p11 = markov_probs[, 5L],
+          p20 = markov_probs[, 7L],
+          p21 = markov_probs[, 8L]
+        )
+      }
+      sim_precip_state[t_sim] <- next_state
 
       obs_day_candidates <- obs_day_lookup[[sim_monthday_key[t_sim]]]
       if (!length(obs_day_candidates)) obs_day_candidates <- which(obs_month_sub == cur_month)
@@ -694,6 +741,10 @@ resample_weather_dates <- function(
         next
       }
 
+      # Do not repeat the previous day while any other day offers the transition
+      repeats <- obs_day0_idx == sim_obs_idx[t_prev] - 1L
+      if (!all(repeats)) obs_day0_idx <- obs_day0_idx[!repeats]
+
       # Stay in the observed year of the previous day when it offers a matching
       # transition. Restricting before the KNN keeps the nearest-neighbour choice;
       # restricting after it would replace that choice with a random day.
@@ -725,7 +776,8 @@ resample_weather_dates <- function(
         target = c(cur_sim_daily_precip_anom, cur_sim_daily_temp_anom),
         k = knn_daily_k,
         weights = knn_weights_by_month[[m_idx]],
-        u = daily_knn_u[t_sim]
+        u = daily_knn_u[t_sim],
+        candidate_weight = obs_weight_sub[obs_day0_idx]
       )
 
       draw_idx <- get_result_index(idx = knn_draw_pos, candidate_precip = obs_precip_day1)
@@ -743,6 +795,28 @@ resample_weather_dates <- function(
 
   class(sim_obs_date) <- "Date"
   sim_obs_date
+}
+
+
+#' State that reconciles an observed transition with adjusted probabilities
+#'
+#' Continuing with the next observed day reproduces the observed transition
+#' probabilities `p`. When spell factors ask for other probabilities `q`, the
+#' observed state `s` is kept with probability `min(1, q[s] / p[s])`, and
+#' otherwise replaced by a state drawn in proportion to `max(0, q - p)`. The
+#' resulting states follow `q` exactly, with as few replacements as possible.
+#'
+#' @param state Integer 0, 1 or 2, the state of the next observed day.
+#' @param p,q Numeric vectors of length 3, observed and adjusted probabilities
+#'   of the next state.
+#' @param u_keep,u_draw Uniform random numbers for the two decisions.
+#' @return `NA` when the observed state is kept, otherwise the new state.
+#' @keywords internal
+#' @noRd
+.coupled_state <- function(state, p, q, u_keep, u_draw) {
+  if (u_keep * p[state + 1L] <= q[state + 1L]) return(NA_integer_)
+  excess <- cumsum(pmax(q - p, 0))
+  which(u_draw * excess[3L] <= excess)[1L] - 1L
 }
 
 
