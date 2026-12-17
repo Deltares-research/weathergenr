@@ -145,8 +145,10 @@
 #'   Supplying it still works but warns; supplying both is an error. Renamed in
 #'   2.0.0 so this argument and the \code{\link{filter_warm_pool}} argument it is
 #'   forwarded to share one name.
-#' @param annual_knn_n Integer number of historical analogue years considered in
-#'   the annual KNN step of the disaggregation.
+#' @param annual_knn_n Deprecated and ignored, with a warning when supplied. The
+#'   annual KNN step now gives each of the nearest observed years its exact
+#'   weight instead of drawing years at random; see
+#'   \code{\link{resample_weather_dates}}.
 #' @param wet_q Numeric in (0,1). Wet-day threshold quantile used in the daily
 #'   Markov chain classification.
 #' @param extreme_q Numeric in (0,1). Extreme-day threshold quantile used in the
@@ -219,7 +221,6 @@
 #'   warm_var = "precip",
 #'   warm_signif = 0.90,
 #'   warm_pool_size = 5000,
-#'   annual_knn_n = 120,
 #'   wet_q = 0.30,
 #'   extreme_q = 0.80,
 #'   out_dir = tempdir(),
@@ -252,7 +253,7 @@ generate_weather <- function(
     warm_filter_bounds = list(),
     relax_order = c("wavelet", "sd", "tail_low", "tail_high", "mean"),
     relax_priority = NULL,
-    annual_knn_n = 120,
+    annual_knn_n = NULL,
     wet_q = 0.3,
     extreme_q = 0.8,
     dry_spell_factor = rep(1, 12),
@@ -275,6 +276,7 @@ generate_weather <- function(
   save_plots <- isTRUE(save_plots)
   .validate_plot_style(plot_style)
   return_plots <- isTRUE(return_plots)
+  if (!is.null(annual_knn_n)) .warn_annual_knn_n()
   generation_plots <- list()
 
   # ---------------------------------------------------------------------------
@@ -633,7 +635,6 @@ generate_weather <- function(
         n_years     = n_years,
         obs_dates_df = dates_d,
         sim_dates_df = sim_dates_d,
-        annual_knn_n    = annual_knn_n,
         year_start_month = year_start_month,
         wet_q           = wet_q,
         extreme_q       = extreme_q,
@@ -663,7 +664,6 @@ generate_weather <- function(
         n_years     = n_years,
         obs_dates_df = dates_d,
         sim_dates_df = sim_dates_d,
-        annual_knn_n    = annual_knn_n,
         year_start_month = year_start_month,
         wet_q  = wet_q,
         extreme_q   = extreme_q,

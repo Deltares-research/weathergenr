@@ -228,8 +228,6 @@ Key parameters control different aspects of the weather generation:
   - `warm_var`: The primary driver variable (typically precipitation)
   - `warm_signif`: Significance threshold for retaining wavelet components (0.90 = 90% confidence)
   - `warm_pool_size`: Number of candidate annual traces to generate before filtering
-- **KNN parameters**: Control daily-scale resampling
-  - `annual_knn_n`: Number of historical analogue years to consider
 - **Markov Chain parameters**: Define precipitation state thresholds
   - `wet_q`: Threshold for wet day classification (0.3 = 30th percentile)
   - `extreme_q`: Threshold for extreme precipitation (0.8 = 80th percentile)
@@ -259,7 +257,6 @@ config <- list(
   warm_var         = "precip",
   warm_signif      = 0.90,
   warm_pool_size   = 10000,
-  annual_knn_n     = 100,
   wet_q            = 0.2,
   extreme_q        = 0.8,
   variable_labels  = variable_labels,
@@ -474,7 +471,7 @@ Good weather generator performance is indicated by:
 Discrepancies may indicate:
 
 - Parameter tuning needed - adjust WARM or Markov chain thresholds
-- Insufficient historical analogue pool - increase KNN sample size
+- Insufficient historical analogue pool - use a longer observed record
 - Structural limitations for specific climate regimes
 
 # Other Features

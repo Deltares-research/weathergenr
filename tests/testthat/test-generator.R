@@ -27,7 +27,7 @@ testthat::test_that("returning styled generation plots preserves scientific outp
   on.exit(unlink(out_dir, recursive = TRUE), add = TRUE)
   args <- c(inputs, list(
     n_years = 16, n_realizations = 2, warm_pool_size = 10,
-    annual_knn_n = 3, year_start_month = 1, seed = 42,
+    year_start_month = 1, seed = 42,
     out_dir = out_dir, save_plots = FALSE, verbose = FALSE
   ))
   plain <- suppressWarnings(do.call(generate_weather, args))
@@ -71,7 +71,6 @@ testthat::test_that("generate_weather returns expected structure quickly", {
     warm_var = "precip",
     warm_signif = 0.8,
     warm_pool_size = 3,
-    annual_knn_n = 3,
     wet_q = 0.3,
     extreme_q = 0.8,
     out_dir = out_dir,
@@ -105,7 +104,6 @@ testthat::test_that("generate_weather validates wet/extreme thresholds", {
       warm_var = "precip",
       warm_signif = 0.8,
       warm_pool_size = 3,
-      annual_knn_n = 3,
       wet_q = 0.8,
       extreme_q = 0.8,
       out_dir = tempdir(),
@@ -133,7 +131,6 @@ testthat::test_that("generate_weather validates required daily variables", {
       warm_var = "precip",
       warm_signif = 0.8,
       warm_pool_size = 3,
-      annual_knn_n = 3,
       wet_q = 0.3,
       extreme_q = 0.8,
       out_dir = tempdir(),

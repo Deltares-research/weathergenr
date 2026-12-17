@@ -57,7 +57,6 @@ config <- list(
 
   # Resampling parameters
   n_realizations   = 11L,                 # Number of synthetic realizations to generate
-  annual_knn_n     = 100L,                # K for annual KNN analogue selection
   wet_q            = 0.20,                # Wet-day threshold quantile
   extreme_q        = 0.80,                # Extreme-day threshold quantile
 
@@ -131,7 +130,6 @@ config$warm_filter_bounds <- list(
 #   warm_signif        = config$warm_signif,
 #   warm_pool_size     = config$warm_pool_size,
 #   warm_filter_bounds = config$warm_filter_bounds,
-#   annual_knn_n       = config$annual_knn_n,
 #   wet_q              = config$wet_q,
 #   extreme_q          = config$extreme_q,
 #   dry_spell_factor   = config$dry_spell_factor,

@@ -41,7 +41,6 @@ testthat::test_that("resample_weather_dates returns Date vector of correct lengt
     n_years           = 1,
     obs_dates_df      = obs_dates_df,
     sim_dates_df      = sim_dates_df,
-    annual_knn_n      = 3,
     year_start_month  = 1,
     seed              = 123
   )
@@ -142,7 +141,6 @@ testthat::test_that("water-year mode allows observed Dec->Jan transitions", {
     n_years           = 1,
     obs_dates_df      = obs_dates_df,
     sim_dates_df      = sim_dates_df,
-    annual_knn_n      = 3,
     year_start_month  = 10,
     seed              = 321
   )
@@ -230,7 +228,6 @@ testthat::test_that("resample_weather_dates handles length-1 index candidates de
     obs_dates_df = obs_dates_df,
     sim_dates_df = sim_dates_df,
     year_start_month = 7,
-    annual_knn_n = 1,
     seed = 101
   )
 
@@ -468,49 +465,91 @@ testthat::test_that("wet_q and extreme_q parameters work correctly", {
   testthat::expect_false(anyNA(out2))
 })
 
-testthat::test_that("annual_knn_n parameter works correctly", {
+# Ten observed years and two simulated calendar years
+.toy_resample_inputs <- function() {
   set.seed(500)
-
-  obs_dates <- seq.Date(as.Date("2000-01-01"), as.Date("2010-12-31"), by = "day")
-  obs_dates <- obs_dates[format(obs_dates, "%m-%d") != "02-29"]
-
-  obs_dates_df <- data.frame(
-    date  = obs_dates,
-    month = as.integer(format(obs_dates, "%m")),
-    day   = as.integer(format(obs_dates, "%d")),
-    wyear = as.integer(format(obs_dates, "%Y"))
-  )
-
-  obs_daily_precip <- rgamma(length(obs_dates), 2, 2)
-  obs_daily_temp <- rnorm(length(obs_dates), 10, 3)
-  obs_annual_precip <- tapply(obs_daily_precip, obs_dates_df$wyear, sum)
-
-  sim_dates <- seq.Date(as.Date("2020-01-01"), as.Date("2020-12-31"), by = "day")
-  sim_dates <- sim_dates[format(sim_dates, "%m-%d") != "02-29"]
-
-  sim_dates_df <- data.frame(
-    month = as.integer(format(sim_dates, "%m")),
-    day   = as.integer(format(sim_dates, "%d")),
-    wyear = 2020
-  )
-
-  for (n_samples in c(3, 10, 50)) {
-    out <- resample_weather_dates(
-      sim_annual_precip = 500,
-      obs_annual_precip = obs_annual_precip,
-      obs_daily_precip  = obs_daily_precip,
-      obs_daily_temp    = obs_daily_temp,
-      year_start        = 2020,
-      n_years           = 1,
-      obs_dates_df      = obs_dates_df,
-      sim_dates_df      = sim_dates_df,
-      annual_knn_n      = n_samples,
-      seed              = 333
+  no_leap <- function(d) d[format(d, "%m-%d") != "02-29"]
+  frame <- function(d) {
+    data.frame(
+      date = d, month = as.integer(format(d, "%m")),
+      day = as.integer(format(d, "%d")), wyear = as.integer(format(d, "%Y"))
     )
-
-    testthat::expect_length(out, 365)
-    testthat::expect_false(anyNA(out))
   }
+  obs <- frame(no_leap(seq.Date(as.Date("2001-01-01"), as.Date("2010-12-31"), by = "day")))
+  precip <- rgamma(nrow(obs), shape = 0.5, scale = 8)
+  annual <- tapply(precip, obs$wyear, sum)
+  list(
+    sim_annual_precip = unname(annual[c(3, 8)]) + 1,
+    obs_annual_precip = annual,
+    obs_daily_precip = precip,
+    obs_daily_temp = rnorm(nrow(obs), mean = 10, sd = 3),
+    year_start = 2020,
+    n_years = 2,
+    obs_dates_df = obs,
+    sim_dates_df = frame(no_leap(seq.Date(as.Date("2020-01-01"), as.Date("2021-12-31"), by = "day"))),
+    seed = 333
+  )
+}
+
+testthat::test_that("annual_knn_n warns and has no effect", {
+  inputs <- .toy_resample_inputs()
+  ref <- do.call(resample_weather_dates, inputs)
+
+  testthat::expect_warning(
+    out <- do.call(resample_weather_dates, c(inputs, annual_knn_n = 3)),
+    "'annual_knn_n' is deprecated and ignored"
+  )
+  testthat::expect_identical(out, ref)
+})
+
+testthat::test_that("resampled dates do not depend on the temperature unit", {
+  inputs <- .toy_resample_inputs()
+  ref <- do.call(resample_weather_dates, inputs)
+  inputs$obs_daily_temp <- 32 + 1.8 * inputs$obs_daily_temp
+
+  testthat::expect_identical(do.call(resample_weather_dates, inputs), ref)
+})
+
+testthat::test_that("resampled days come only from the nearest observed years", {
+  inputs <- .toy_resample_inputs()
+  out <- do.call(resample_weather_dates, inputs)
+
+  gap <- abs(inputs$obs_annual_precip - inputs$sim_annual_precip[1])
+  nearest <- names(sort(gap))[seq_len(ceiling(sqrt(length(gap))))]
+  testthat::expect_true(all(format(out[1:365], "%Y") %in% nearest))
+})
+
+testthat::test_that("weighted statistics match repeating the observations", {
+  x <- c(5, 1, 4, 2, 8)
+  w <- c(1, 3, 2, 1, 1)
+  long <- rep(x, w)
+
+  for (p in c(0.2, 0.5, 0.8)) {
+    testthat::expect_equal(.weighted_quantile(x, w, p), quantile(long, p, type = 1, names = FALSE))
+  }
+  testthat::expect_equal(.weighted_sd(x, w), sqrt(mean((long - mean(long))^2)))
+  testthat::expect_identical(.weighted_quantile(numeric(0), numeric(0), 0.5), NA_real_)
+})
+
+testthat::test_that("transition weights act as repeated transitions", {
+  set.seed(8)
+  n <- 300
+  p1 <- rexp(n)
+  p0 <- rexp(n)
+  w <- sample(1:4, n, replace = TRUE)
+  probs <- function(i, ...) {
+    .markov_month_probs(
+      precip_lag0 = p0[i], precip_lag1 = p1[i],
+      month_lag0 = rep(1L, length(i)), month_lag1 = rep(1L, length(i)),
+      year_lag0 = NULL, year_lag1 = NULL,
+      wet_threshold = 0.3, extreme_threshold = 1.5, month_order = 1L,
+      months_present = TRUE, use_water_year = FALSE,
+      dry_spell_factor_month = rep(1, 12), wet_spell_factor_month = rep(1, 12),
+      dirichlet_alpha = 0, ...
+    )
+  }
+
+  testthat::expect_equal(probs(seq_len(n), day_weight = w), probs(rep(seq_len(n), w)))
 })
 
 testthat::test_that("function handles minimal observed data", {
@@ -546,7 +585,6 @@ testthat::test_that("function handles minimal observed data", {
     n_years           = 1,
     obs_dates_df      = obs_dates_df,
     sim_dates_df      = sim_dates_df,
-    annual_knn_n      = 2,
     seed              = 444
   )
 

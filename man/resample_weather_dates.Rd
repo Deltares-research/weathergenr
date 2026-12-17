@@ -14,7 +14,7 @@ resample_weather_dates(
   obs_dates_df,
   sim_dates_df,
   year_start_month = 1,
-  annual_knn_n = 100,
+  annual_knn_n = NULL,
   wet_q = 0.2,
   extreme_q = 0.8,
   dry_spell_factor = rep(1, 12),
@@ -51,8 +51,9 @@ include columns \code{date}, \code{month}, \code{day}, and \code{wyear}.}
 Use 1 for calendar-year simulations, or another month for water-year
 simulations.}
 
-\item{annual_knn_n}{Integer. Number of historical years sampled in the
-annual KNN step.}
+\item{annual_knn_n}{Deprecated and ignored, with a warning when supplied. It
+set the number of random draws from the nearest observed years; those years
+now enter once each with their exact weights (see Details).}
 
 \item{wet_q}{Numeric between 0 and 1. Quantile used to define the wet
 threshold for daily precipitation states.}
@@ -93,22 +94,23 @@ if \code{year_start_month == 1}, calendar-year logic is used; otherwise, water-y
 logic is assumed.
 }
 \details{
-For each simulated year, a subset of observed water years is selected
-using annual KNN matching against \code{sim_annual_precip}. Daily weather is then
-generated sequentially:
+For each simulated year, the \code{ceiling(sqrt(N))} observed water years whose
+annual precipitation is closest to \code{sim_annual_precip} are selected from the
+\code{N} observed years. Their weights are proportional to \code{1 / rank}. Thresholds,
+monthly means and standard deviations, and transition probabilities are
+weighted statistics of these years. Daily weather is then generated
+sequentially:
 
 \enumerate{
 \item The first day of each simulated year is sampled from observed
-days matching the simulated month and day.
+days matching the simulated month and day, by year weight.
 \item Subsequent days are generated using a Markov chain to simulate
 wet and dry states.
 \item Conditional on the simulated state, candidate observed days are
 selected using calendar constraints and expanded search windows.
-\item A daily KNN step on precipitation and temperature anomalies is
-used to select the next-day weather values.
+\item A daily KNN step on precipitation and temperature anomalies,
+each scaled by its monthly standard deviation, is used to select the
+next-day weather values. Candidates from the observed year of the
+previous day are used when there are any.
 }
-
-In calendar-year mode (\code{year_start_month == 1}), transitions that cross
-December to January are explicitly excluded to avoid cross-year
-contamination.
 }
