@@ -2,14 +2,15 @@
 title: Wet and dry day counts are double-weighted in the fit score
 type: todo-item
 sequence: 11
-status: backlog
+status: active
 area: science
-waiting_on: owner
-waiting_for: decide if the score change needs a notice
+waiting_on: agent
+waiting_for: implement the single wet-day metric and panel
+branch: t011
 origin: getting-started-review
 queue:
 created: 2026-12-14
-updated: 2026-12-16
+updated: 2026-12-18
 ---
 
 > [!note] Overview
@@ -24,6 +25,12 @@ updated: 2026-12-16
 - [ ] S1 Drop one of the mirrored metrics from the score and one panel from wetdry_days_count
 - [ ] S2 Run the end-to-end baseline gate before and after, and review any moved keys
 - [ ] S3 Update tests and add a NEWS entry
+
+Next: record the baseline gate on the unchanged tree, then drop `mae_days_Dry` and the dry-day panel.
+
+## Work location
+
+Session `session-1`, branch `t011`.
 
 ## Evidence
 

@@ -8,24 +8,24 @@ cssclasses: [todo-board]
 | #   | ID                 | Item                                                              | Area    | Status        | Waiting on                                            |
 | --- | ------------------ | ----------------------------------------------------------------- | ------- | ------------- | ----------------------------------------------------- |
 |     | [t012][]           | Evaluation spell lengths are not true spell lengths               | science | active (6/6)  | You: confirm closure; choose the zero-rain-day rule   |
-|     | [t011][]           | Wet and dry day counts are double-weighted in the fit score       | science | backlog (0/3) | You: decide if the score change needs a notice        |
 |     | [t010][]           | Evaluation statistics are reachable only through plot layers      | code    | backlog (0/3) | You: choose how evaluation statistics are returned    |
 |     | [t009][]           | variable_labels and verbose settings do not take effect           | code    | backlog (0/3) | You: connect variable_labels to the plots, or drop it |
 |     | [t005][]           | Evaluation compares against a random slice of the observed record | code    | active (4/4)  | You: review the evaluation fix before it lands        |
 |     | [t004][]           | Journal figures for the perturbed climate                         | figures | active (6/7)  | You: accept the journal figures                       |
 |     | [t003][]           | Internal helpers use three competing naming conventions           | code    | active (2/3)  | You: review the naming rule in AGENTS.md              |
+|     | [t011][]           | Wet and dry day counts are double-weighted in the fit score       | science | active (0/3)  | Agent: implement the single wet-day metric and panel  |
 |     | [t008][]           | Annual precipitation plot aligns years that do not correspond     | figures | backlog (0/3) | Agent: ready to start                                 |
 |     | [t007][]           | Diagnostic plots hide what their marks and bands mean             | figures | backlog (0/5) | Agent: ready to start                                 |
 |     | [t006][]           | Simulated daily precipitation cannot exceed the observed record   | code    | backlog (0/5) | Agent: compare methods and propose a design           |
 |     | [t001][]           | warm_filtering.R and evaluate_generator.R are god modules         | code    | backlog (0/1) | Time: the next large change to either file            |
 
 [t012]: tasks/t012/t012-spell-length-definition.md
-[t011]: tasks/t011/t011-wetdry-double-weighting.md
 [t010]: tasks/t010/t010-expose-evaluation-statistics.md
 [t009]: tasks/t009/t009-ignored-settings.md
 [t005]: tasks/t005/t005-evaluation-compares-against-a-random.md
 [t004]: tasks/t004/t004-perturbed-climate-journal-figures.md
 [t003]: tasks/t003/t003-internal-helpers-use-three-competing-naming-conventions.md
+[t011]: tasks/t011/t011-wetdry-double-weighting.md
 [t008]: tasks/t008/t008-annual-precip-small-multiples.md
 [t007]: tasks/t007/t007-diagnostic-plot-legibility.md
 [t006]: tasks/t006/t006-simulated-daily-precipitation-cannot.md
