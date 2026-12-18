@@ -12,7 +12,7 @@ cssclasses: [todo-board]
 |     | [t005][]           | Evaluation compares against a random slice of the observed record | code    | active (4/4)  | You: review the evaluation fix before it lands        |
 |     | [t004][]           | Journal figures for the perturbed climate                         | figures | active (6/7)  | You: accept the journal figures                       |
 |     | [t003][]           | Internal helpers use three competing naming conventions           | code    | active (2/3)  | You: review the naming rule in AGENTS.md              |
-|     | [t008][]           | Annual precipitation plot aligns years that do not correspond     | figures | backlog (0/3) | Agent: ready to start                                 |
+|     | [t008][]           | Annual precipitation plot aligns years that do not correspond     | figures | active (0/3)  | Agent: redraw the plot as small multiples             |
 |     | [t007][]           | Diagnostic plots hide what their marks and bands mean             | figures | backlog (0/5) | Agent: ready to start                                 |
 |     | [t006][]           | Simulated daily precipitation cannot exceed the observed record   | code    | backlog (0/5) | Agent: compare methods and propose a design           |
 |     | [t001][]           | warm_filtering.R and evaluate_generator.R are god modules         | code    | backlog (0/1) | Time: the next large change to either file            |
