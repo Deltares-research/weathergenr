@@ -99,7 +99,7 @@ one directory argument has one name across \code{\link[=generate_weather]{genera
 
 \item{wet_threshold}{Optional positive number. Absolute wet-day threshold in
 the units of \code{precip}, for example 1 for 1 mm/day. When given, it replaces
-the \code{wet_q} quantile in every grid cell and month, for the wet and dry day
+the \code{wet_q} quantile in every grid cell and month, for the wet-day
 counts, the spell lengths and the wet and dry regimes of the conditional
 correlations. The default \code{NULL} uses \code{wet_q}.}
 }
@@ -115,7 +115,7 @@ The returned object also contains attributes:
 \description{
 Run a comprehensive diagnostic evaluation comparing synthetic weather
 simulations against historical observations across multiple grid cells.
-Computes summary statistics, wet/dry day counts, spell lengths, and
+Computes summary statistics, wet-day counts, wet and dry spell lengths, and
 inter-site correlations, and generates diagnostic plots to assess
 stochastic weather generator performance.
 }

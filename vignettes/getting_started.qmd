@@ -421,14 +421,15 @@ In this reanalysis more than 99% of days have some precipitation, so about 80% o
 Observed wet days therefore number 22 to 25 per month throughout the year, and dry spells are short.
 To use an absolute threshold in the evaluation instead, such as 1 mm/day, set `wet_threshold = 1` in the `config` list.
 
-@fig-wetdry-days-count shows the day counts.
+@fig-wetdry-days-count shows the wet-day counts.
+Dry days are the rest of each month, so they need no panel of their own.
 The median realization is within about one day per month of the observed count, and the observed count lies inside the range of the realizations in 68 of 72 cell-months.
 
 ```{r}
 #| label: fig-wetdry-days-count
-#| fig-cap: "Do wet and dry days occur as often as observed? Average number of dry and wet days per calendar month in each grid cell (72 points per panel): observed (horizontal) against the median across the nine realizations (vertical), with a bar from the lowest to the highest realization. The two panels mirror each other, because dry and wet days add up to the length of the month."
-#| fig-alt: "Two scatter plots. Observed dry days lie between 5.6 and 7.3 per month and observed wet days between 22 and 25. The medians are within about one day of the diagonal, and the bars, 1 to 3 days long, cross it in all but four cases."
-#| fig-width: 5.8
+#| fig-cap: "Do wet days occur as often as observed? Average number of wet days per calendar month in each grid cell (72 points): observed (horizontal) against the median across the nine realizations (vertical), with a bar from the lowest to the highest realization. Dry days are the length of the month minus the wet days."
+#| fig-alt: "One scatter plot. Observed wet days lie between 22 and 25 per month. The medians are within about one day of the diagonal, and the bars, 1 to 3 days long, cross it in all but four cases."
+#| fig-width: 3.2
 #| fig-height: 3.3
 show_diagnostic("wetdry_days_count", panel_width_mm = 60, panel_height_mm = 60)
 ```
