@@ -1519,6 +1519,49 @@ testthat::test_that("evaluate_weather_generator produces a full assessment witho
   testthat::expect_s3_class(md$assessment_date, "Date")
 
   # ---------------------------------------------------------------------------
+  # statistics: the table behind each plot, under the plot's name
+  # ---------------------------------------------------------------------------
+  st <- attr(out, "statistics")
+  testthat::expect_identical(names(st), names(out))
+
+  season_cols <- c("rlz", "id", "mon", "variable", "stat", "Simulated", "Observed")
+  wetdry_cols <- c(season_cols, "type")
+  cor_cols <- c("rlz", "id1", "variable1", "id2", "variable2", "Simulated", "Observed")
+  table_cols <- list(
+    daily_mean = season_cols,
+    daily_sd = season_cols,
+    monthly_cycle = season_cols,
+    spell_length = wetdry_cols,
+    wetdry_days_count = wetdry_cols,
+    crossgrid = cor_cols,
+    intergrid = c(cor_cols, "variable"),
+    precip_cond_cor = c(cor_cols, "regime", "transform", "n_sim", "n_obs")
+  )
+  for (nm in names(table_cols)) {
+    testthat::expect_s3_class(st[[nm]], "data.frame")
+    testthat::expect_contains(names(st[[nm]]), table_cols[[nm]])
+    testthat::expect_gt(nrow(st[[nm]]), 0)
+  }
+
+  pair_cols <- list(
+    annual_pattern_precip = c("year", "mon", "variable", "stat"),
+    annual_pattern_temp = c("year", "mon", "variable", "stat"),
+    annual_precip = c("year", "variable", "stat")
+  )
+  for (nm in names(pair_cols)) {
+    testthat::expect_named(st[[nm]], c("sim", "obs"))
+    testthat::expect_contains(
+      names(st[[nm]]$sim), c("rlz", pair_cols[[nm]], "Simulated")
+    )
+    testthat::expect_contains(names(st[[nm]]$obs), c(pair_cols[[nm]], "Observed"))
+  }
+
+  # Plots drawn from one table share it.
+  testthat::expect_identical(st$daily_sd, st$daily_mean)
+  testthat::expect_identical(st$monthly_cycle, st$daily_mean)
+  testthat::expect_identical(st$wetdry_days_count, st$spell_length)
+
+  # ---------------------------------------------------------------------------
   # the same inputs and seed reproduce the same metrics
   # ---------------------------------------------------------------------------
   again <- run_real()
