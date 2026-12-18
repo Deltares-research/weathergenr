@@ -6,10 +6,12 @@ former_id: t2611161814
 status: active
 branch: feat/optional-temperature-extrema
 area: figures
+waiting_on: owner
+waiting_for: accept the journal figures
 queue:
 doc: dev/tasks/t004/brief.md
 created: 2026-11-16
-updated: 2026-12-10
+updated: 2026-12-16
 ---
 
 > [!note] Overview

@@ -1,6 +1,6 @@
 ---
 title: "Getting Started with weathergenr"
-description: "Read NetCDF inputs, generate stochastic realizations, and evaluate generator skill."
+description: "Generate a historical-climate weather ensemble for a gridded basin and check it before use."
 format:
   html:
     toc: true
@@ -27,548 +27,555 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-# Introduction
+# What this tutorial covers
 
-The **weathergenr** package provides a comprehensive toolkit for stochastic weather generation and climate data analysis. It implements sophisticated statistical methods to create synthetic daily weather series that preserve the statistical properties of observed climate data while enabling scenario-based climate impact assessments.
+A bottom-up climate vulnerability assessment asks which weather would make a water system fail, and then how plausible that weather is.
+Answering it needs many daily weather sequences that are statistically consistent with the historical climate but differ from the single sequence history delivered.
+weathergenr produces those sequences from gridded daily observations.
 
-This vignette demonstrates the core workflow:
+This tutorial takes one example basin through the first half of that workflow.
+By the end you will be able to:
 
-1. Reading gridded meteorological data from NetCDF files
-2. Generating synthetic weather realizations using coupled statistical methods  
-3. Evaluating the quality of synthetic weather against historical observations
+- read gridded daily weather from NetCDF into the form the generator expects;
+- generate an ensemble of daily weather realizations under the historical climate;
+- read the diagnostics that compare the ensemble with the observations, and judge which properties they support;
+- turn a realization into daily values per grid cell, ready for a hydrological model or for climate perturbation.
 
-## Load Required Packages
+The tutorial assumes you know hydrology, statistics and R, and are new to the package.
+It needs only weathergenr and ggplot2, plus knitr to format one table, and runs the generator once on the data supplied with the package.
 
-```{r setup, echo = TRUE, results = "hide", warning = FALSE, message = FALSE}
+## The workflow
+
+A stress test with weathergenr runs in two stages, and this tutorial covers the first:
+
+1. **Read** daily observations for every grid cell in the study area.
+2. **Generate** an ensemble of realizations that represents the historical climate.
+3. **Evaluate** the ensemble against the observations.
+4. **Extract** daily values for each realization and pass them to your model.
+
+The second stage, covered in [Climate Perturbations](climate_perturbation.html), changes the evaluated ensemble deliberately to represent warmer, drier or otherwise altered climates.
+Evaluation comes first because it is the only point at which the generator can be compared with something real.
+Once a perturbation is applied, departures from the observed climate are intended, so a fault in the generator could no longer be told apart from the change you imposed.
+
+## Realizations, not forecasts
+
+Each realization is one possible daily sequence drawn from the historical climate.
+The years it carries are labels on a simulated calendar.
+Simulated 2031 says nothing about the weather of the real year 2031.
+What differs between realizations is the order and combination of wet and dry years, wet and dry spells, and hot and cool days; that spread of sequences is what a vulnerability assessment explores.
+
+```{r}
+#| label: setup
 library(weathergenr)
-library(dplyr)
 library(ggplot2)
 ```
 
-::: {.callout-note}
-## Related functions
+# Read the example data
 
-- [`read_netcdf()`]
-- [`run_weather_generator()`]
-- [`generate_weather()`]
-- [`evaluate_weather_generator()`]
-- [`write_netcdf()`]
-- [`apply_climate_perturbations()`]
-- [`analyze_wavelet_spectrum()`]
-:::
+The example uses ERA5 reanalysis for the Ntoum Basin in Gabon, supplied with the package.
+It holds daily precipitation and daily mean, minimum and maximum temperature on a 0.25-degree grid.
 
+![Location of the Ntoum Basin, about 30 km east of Libreville, Gabon. The six ERA5 grid cells used in this tutorial are each about 28 km across and are not drawn.](figures/ntoum_basin.png){width="65%" fig-align="left" fig-alt="Street map of the coast of Gabon around Libreville, with a 10 km scale bar. A shaded area about 20 km across, part of it outlined in red, lies east of the city."}
 
+`read_netcdf()` returns one daily data frame per grid cell, a table describing the cells, and the shared date vector.
+`keep_leap_day = FALSE` removes 29 February as the file is read.
 
-
-# Reading Gridded Multivariate Weather Data
-
-## About the Example Dataset
-
-For this tutorial, we use the ERA5 dataset (ECMWF Reanalysis v5) included with the package. The data covers the Ntoum Basin in Gabon, a tropical watershed in West Central Africa. The dataset includes daily precipitation, mean temperature, minimum temperature, and maximum temperature at a 0.25-degree spatial resolution.
-
-![Map of Ntoum Basin, Gabon](figures/ntoum_basin.png){width="65%", fig-align="left"}
-
-## Loading NetCDF Data
-
-The `read_netcdf()` function provides an efficient interface for extracting meteorological data from NetCDF files. It handles the complexities of NetCDF format and returns data in a tidy, analysis-ready structure optimized for the weathergenr workflow.
-
-### Key Features
-
-The function performs several important operations:
-
-- Extracts spatial coordinates and temporal information
-- Organizes data into per-grid-cell time series
-- Handles calendar systems including leap day management
-- Provides variable renaming capabilities
-- Optionally drops variables with all missing values to reduce memory usage
-
-```{r ncfile}
-# Locate the example NetCDF file
+```{r}
+#| label: read-weather
 ncfile <- system.file("extdata", "ntoum_era5_data.nc", package = "weathergenr")
-
-# Read the NetCDF file with default settings
-ncdata <- read_netcdf(ncfile)
-```
-
-### Understanding the Output Structure
-
-The `read_netcdf()` function returns a list with five components that organize different aspects of the climate data:
-
-```{r ncdata_structure}
-# Display the top-level structure
-names(ncdata)
-```
-
-#### 1. Time Series Data
-
-The `data` element contains a list of data frames, one for each grid cell. Each data frame represents a daily time series with columns for each meteorological variable:
-
-```{r ncdata_timeseries}
-# Examine the first grid cell's time series
+ncdata <- read_netcdf(ncfile, keep_leap_day = FALSE)
 head(ncdata$data[[1]])
 ```
 
-This structure allows efficient access to complete time series for individual locations while maintaining a compact memory footprint.
+The basin is covered by `r length(ncdata$data)` grid cells with daily data from `r format(min(ncdata$date))` to `r format(max(ncdata$date))`.
+`ncdata$grid` gives each cell's position and `ncdata$date` the time axis shared by all cells.
+The file also holds other ERA5 fields (`press_msl`, `kin`, `kout`) that this example does not use.
+It carries no unit metadata: precipitation is in mm/day and temperature in degrees Celsius.
 
-#### 2. Spatial Grid Information
+::: {.callout-note}
+## A 365-day calendar throughout
+The generator works on a no-leap calendar: every year has 365 days and 29 February never occurs.
+`generate_weather()` removes 29 February from its input even if you keep it on reading, and every date it returns skips that day.
+If your hydrological model expects a Gregorian calendar, account for the missing day when you pass the output on.
+When you write results with `write_netcdf()`, keep its default `calendar = "noleap"` so that CF-aware tools read the dates correctly.
+:::
 
-The `grid` element provides spatial metadata for each grid cell:
+Before replacing this example with your own data, check units, missing values and the length of the record.
+The generator draws every simulated day from the observed record, so the record defines the climate the ensemble represents.
 
-```{r ncdata_grid}
-# View grid metadata
-head(ncdata$grid)
-```
+# Generate an ensemble
 
-Each row describes a grid cell with:
+## How the generator builds a sequence
 
-- `id`: Sequential identifier for the grid cell
-- `xind`, `yind`: Array indices in the original NetCDF file
-- `x`, `y`: Spatial coordinates (longitude/latitude or projected coordinates)
+The generator follows the semiparametric approach of [Steinschneider and Brown (2013)](https://doi.org/10.1002/wrcr.20528), adapted to gridded data, and works at two time scales.
 
-#### 3. Temporal Information
+**Annual scale.**
+A wavelet autoregressive model (WARM) simulates basin-average annual precipitation.
+It reproduces year-to-year and multi-year variability, so runs of wet or dry years can occur in a realization in a way they would not if each year were drawn independently.
+The generator simulates a large pool of candidate annual series and keeps those that match the observed annual mean, standard deviation, both tails and wavelet spectrum.
 
-The `date` element contains the complete time axis as a vector of Date objects:
+**Daily scale.**
+For each simulated year, the generator draws historical years whose annual precipitation is close to the simulated value.
+It then builds the year day by day.
+A three-state Markov chain (dry, wet, extreme) sets day-to-day persistence by month.
+A nearest-neighbour step then picks, from days near the same calendar date in the drawn years, an observed day that makes the same state transition and whose preceding day resembles the previous simulated day in basin-average precipitation and temperature.
 
-```{r ncdata_dates}
-# Display the first and last few dates
-head(ncdata$date)
-tail(ncdata$date)
+The output of this step is not a set of new weather values.
+Each simulated day is a pointer to one historical date, and that date supplies the values for every grid cell and every variable.
+This has consequences you should keep in mind:
 
-# Confirm the total number of days
-length(ncdata$date)
-```
+- Relationships between cells and between variables on the same day are those of an observed day, including the ordering of minimum, mean and maximum temperature.
+- Wet and dry spells are generated for the basin average. Whether individual cells keep their own spell behaviour is something the evaluation checks, not something the design guarantees.
+- No simulated daily value lies outside the observed record. A realization can rearrange observed extremes but cannot exceed them.
+- WARM shapes annual precipitation only. Year-to-year variation in temperature comes from the historical years drawn, not from a model of its own.
 
-#### 4. Dimension Vectors
+## Configure and run the generator
 
-The `dimensions` element stores the raw dimension vectors from the NetCDF file:
-
-```{r ncdata_dimensions}
-# View available dimensions
-names(ncdata$dimensions)
-```
-
-#### 5. Metadata Attributes
-
-The `attributes` element preserves variable attributes, spatial reference information, and global metadata from the NetCDF file, ensuring traceability and documentation.
-
-### Advanced Usage
-
-The `read_netcdf()` function supports several optional parameters for customized data loading:
-
-```{r ncfile_advanced, eval = FALSE}
-# Example: Load specific variables and rename them
-ncdata <- read_netcdf(
-  nc_path = ncfile,
-  var = c("precip", "temp"),
-  var_name = c(precip = "precipitation", temp = "temperature")
-)
-
-# Example: Handle 365-day calendar data (no leap days)
-ncdata <- read_netcdf(
-  nc_path = ncfile,
-  keep_leap_day = FALSE
-)
-
-# Example: Round values to reduce precision and memory
-ncdata <- read_netcdf(
-  nc_path = ncfile,
-  signif_digits = 4,
-  drop_all_na = TRUE
-)
-```
-
-# Generating Stochastic Weather Realizations
-
-## Overview of the Weather Generation Method
-
-The `generate_weather()` function implements a sophisticated multi-scale weather generation framework that combines several statistical methods:
-
-### Statistical Components
-
-1. **Wavelet Autoregressive Modeling (WARM)**: Captures low-frequency (annual to multi-year) climate variability by decomposing annual precipitation signals into wavelet components and simulating their temporal evolution using ARIMA models.
-
-2. **Markov Chain Model**: Controls the persistence of wet and dry spells at the daily scale by modeling transitions between three precipitation states (dry, wet, extreme) with monthly-varying transition probabilities.
-
-3. **K-Nearest Neighbors (KNN) Resampling**: Selects historical analogue years based on similarity in annual precipitation patterns and resamples daily weather sequences from these analogues while preserving spatial and temporal correlations.
-
-This coupled approach ensures that synthetic weather series preserve both:
-
-- **Temporal structure**: Day-to-day persistence, seasonal cycles, and interannual variability
-- **Spatial coherence**: Correlations between grid cells and co-occurrence patterns of weather events
-- **Statistical properties**: Means, variances, extremes, and distributional characteristics
-
-The method is described in detail by [Steinschneider and Brown (2013)](https://agupubs.onlinelibrary.wiley.com/doi/full/10.1002/wrcr.20528).
-
-## Setting Up the Simulation
-
-First, define the output directory and specify which meteorological variables to simulate:
-
-```{r setup_simulation}
-# Create a temporary directory for outputs
-output_dir <- tempdir()
-
-# Define variables to simulate
-variables <- c("precip", "temp", "temp_min", "temp_max")
-
-# Labels for plotting (optional)
-variable_labels <- c("Precipitation", "Temperature (mean)", 
-                     "Temperature (min)", "Temperature (max)")
-
-# Number of stochastic realizations to generate
-realization_num <- 9
-```
-
-### Understanding Simulation Parameters
-
-Key parameters control different aspects of the weather generation:
-
-- **Temporal scope**: `n_years` and `start_year` define the simulation period
-- **Realization count**: `n_realizations` specifies how many independent synthetic series to create
-- **WARM parameters**: Control annual-scale variability simulation
-  - `warm_var`: The primary driver variable (typically precipitation)
-  - `warm_signif`: Significance threshold for retaining wavelet components (0.90 = 90% confidence)
-  - `warm_pool_size`: Number of candidate annual traces to generate before filtering
-- **KNN parameters**: Control daily-scale resampling
-  - `annual_knn_n`: Number of historical analogue years to consider
-- **Markov Chain parameters**: Define precipitation state thresholds
-  - `wet_q`: Threshold for wet day classification (0.3 = 30th percentile)
-  - `extreme_q`: Threshold for extreme precipitation (0.8 = 80th percentile)
-
-## Running the Weather Generator
-
-`run_weather_generator()` is the entry point for a complete run. It generates
-the synthetic series, reshapes them for evaluation, and evaluates them against
-the observed record, returning both halves.
-
-Settings are supplied as a single `config` list. Only `vars` and
-`n_realizations` are required; anything you leave out falls back to that
-function's own default, so a config names only what you want to change.
+`run_weather_generator()` generates the ensemble and evaluates it against the observations in one call.
+Settings go in a single `config` list.
+Only `vars` and `n_realizations` are required; any setting you leave out takes the default of the function it belongs to.
 
 ```{r}
 #| label: run-generator
 #| results: hide
-# Set a seed for reproducibility
-seed <- 123
-
+variables <- c("precip", "temp", "temp_min", "temp_max")
+output_dir <- tempdir()
 config <- list(
-  vars             = variables,
-  n_realizations   = realization_num,
-  n_years          = 20,
-  start_year       = 2020,
-  year_start_month = 1,
-  warm_var         = "precip",
-  warm_signif      = 0.90,
-  warm_pool_size   = 10000,
-  annual_knn_n     = 100,
-  wet_q            = 0.2,
-  extreme_q        = 0.8,
-  variable_labels  = variable_labels,
-  seed             = seed,
-  parallel         = FALSE,
-  verbose          = FALSE,
-  save_plots       = FALSE
+  vars = variables,
+  variable_labels = c("Precipitation", "Mean temperature",
+                      "Minimum temperature", "Maximum temperature"),
+  n_realizations = 9,
+  n_years = 20,
+  start_year = 2020,
+  warm_signif = 0.90,
+  warm_pool_size = 10000,
+  annual_knn_n = 100,
+  wet_q = 0.2,
+  extreme_q = 0.8,
+  seed = 123,
+  parallel = FALSE,
+  verbose = FALSE,
+  save_plots = FALSE,
+  return_plots = TRUE
 )
-
 result <- run_weather_generator(
-  obs_data  = ncdata$data,
-  obs_grid  = ncdata$grid,
-  obs_dates = ncdata$date,
-  out_dir   = output_dir,
-  config    = config
+  obs_data = ncdata$data, obs_grid = ncdata$grid, obs_dates = ncdata$date,
+  config = config, out_dir = output_dir
 )
 ```
 
-### Understanding the Output
+This run creates nine realizations of 20 years each.
+The settings fall into three groups.
 
-`run_weather_generator()` returns a list with two components:
+**Ensemble size and length.**
+`n_realizations` and `n_years` set how many sequences you get and how long each is.
+Nine realizations keep this example quick; they are not a recommendation for an assessment.
+Size the ensemble so that the system outcome you compare, such as reliability or the worst storage deficit, no longer changes materially when you add realizations.
+Leaving `n_years` out simulates as many years as the observed record has complete years.
+`start_year` only labels the simulated calendar, and `seed` makes the run reproducible: the same seed and settings give the same realizations.
 
-- `gen_output`: what the generator produced
-  - `resampled`: the historical dates selected as analogues for each simulation day
-  - `dates`: the simulated daily time axis (always 365-day calendar, Feb 29 excluded)
-- `evaluation`: the diagnostic plots comparing simulated against observed,
-  covered in the next section
+**Simulation year.**
+Years run January to December by default.
+Set `year_start_month` to simulate water years instead, for example `10` for October to September.
+If you do, pass the same value to `prepare_evaluation_data()` when you extract values later.
 
-```{r}
-#| label: examine-output
-# Top-level components
-names(result)
+**Method settings.**
+`wet_q` and `extreme_q` set the precipitation states the Markov chain uses.
+Within each month, days below the `wet_q` quantile of basin-average precipitation are dry, and days above the `extreme_q` quantile of days with rain are extreme.
+`warm_pool_size` is the number of candidate annual series WARM simulates before filtering, and `warm_signif` is the significance level of the wavelet spectrum check in that filter.
+`annual_knn_n` is the number of draws, with replacement, from the few observed years closest in annual precipitation to each simulated year.
+See the [function reference](../reference/run_weather_generator.html) for these and the remaining settings, including how the WARM filter is relaxed when too few candidates pass.
 
-# The generator's own output
-stochastic_weather <- result$gen_output
-names(stochastic_weather)
+`out_dir` receives the resampled dates as CSV files even when `save_plots = FALSE`; use a lasting location for your own runs.
+`return_plots = TRUE` keeps the generation diagnostics in the result, alongside the evaluation diagnostics, so you can view them below.
 
-# Check the simulated date range
-head(stochastic_weather$dates)
-tail(stochastic_weather$dates)
+For larger ensembles, `parallel = TRUE` with `n_cores` runs realizations on separate worker processes.
+Realizations are the unit of work, so more workers than realizations brings no gain; allow for the memory each worker uses.
 
-# Examine resampled dates for the first realization
-head(stochastic_weather$resampled[[1]])
-```
+## Look at the output
 
-### Interpreting Resampled Dates
-
-The resampled dates show which historical days were selected as analogues. This information reveals:
-
-- Whether the generator is drawing from wet or dry historical periods
-- The diversity of historical conditions being sampled
-- Temporal clustering patterns in the resampling scheme
-
-```{r resampled_summary}
-# Display resampled dates for all realizations
-stochastic_weather$resampled
-```
-
-## Extracting Synthetic Weather Data
-
-To access the actual weather values (not just the resampled dates), you need to extract the corresponding data from the historical record:
-
-```{r extract_synthetic, eval = FALSE}
-# Example: Extract synthetic weather for all realizations
-synthetic_data <- list()
-
-for (i in 1:realization_num) {
-  # Get the day order for this realization
-  day_order <- match(stochastic_weather$resampled[[i]], ncdata$date)
-  
-  # Extract corresponding weather data for each grid cell
-  synthetic_data[[i]] <- lapply(ncdata$data, function(cell_data) {
-    cell_data[day_order, variables] %>%
-      mutate(date = stochastic_weather$dates, .before = 1)
-  })
-}
-```
-
-# Evaluating Synthetic Weather Series
-
-## Purpose of Evaluation
-
-Validating the weather generator's performance is crucial to ensure that synthetic weather series are suitable for impact modeling. The `evaluate_weather_generator()` function provides comprehensive diagnostic comparisons between simulated and observed weather across multiple statistical dimensions.
-
-## Where the Evaluation Comes From
-
-The evaluation needs the synthetic series as daily values, not as the resampled
-dates the generator returns. `run_weather_generator()` does that reshaping
-internally, so the diagnostics are already in the result:
+`result$gen_output$resampled` has one column per realization.
+Each row is a simulated day, and each entry is the historical date that day was drawn from.
 
 ```{r}
-#| label: run-evaluation
-#| results: hide
-evaluation_plots <- result$evaluation
+#| label: inspect-resampled
+head(result$gen_output$resampled[, 1:4])
 ```
 
-If you call `generate_weather()` directly instead, you have to build that input
-yourself before calling `evaluate_weather_generator()` -- map each realization's
-resampled dates back onto the observed record, one grid cell at a time. The
-section below on extracting synthetic weather shows the same indexing.
+Row 1 of each column is simulated 1 January 2020.
+Consecutive rows often come from consecutive historical days, and the source year changes as the sequence moves between analogue years.
+`result$gen_output$dates` holds the simulated calendar these rows belong to.
 
-## Understanding Evaluation Metrics
+# Evaluate the ensemble
 
-The evaluation function computes and visualizes several key aspects of weather generator performance:
-
-### 1. Daily Statistics
-
-Comparison of mean, standard deviation, and skewness for each variable across all grid cells. This assesses whether the generator preserves the central tendency, variability, and distributional shape of observed weather.
-
-### 2. Wet and Dry Day Frequencies
-
-For precipitation, the evaluation examines:
-
-- Total number of wet days (above the wet threshold)
-- Number of extreme precipitation days (above the extreme threshold)
-- Dry day frequencies
-
-These metrics reveal whether the generator correctly reproduces precipitation occurrence patterns.
-
-### 3. Spell Length Distributions
-
-Analysis of consecutive wet and dry periods:
-
-- Mean wet spell length
-- Mean dry spell length
-- Distribution of spell durations
-
-This assesses the generator's ability to capture persistence in weather patterns.
-
-### 4. Spatial Correlations
-
-Inter-site correlation matrices for each variable, comparing observed versus simulated spatial coherence. This is critical for applications requiring realistic spatial patterns (e.g., regional hydrology).
-
-## Viewing Evaluation Results
-
-Each element of `evaluation_plots` is an ordinary ggplot object, so print one on
-its own or the whole list at once:
+The evaluation answers one question: does the ensemble reproduce the properties of the observed climate that matter for your system?
+`run_weather_generator()` has already computed it, so `result$evaluation` holds the diagnostic figures.
+Each is a ggplot object you can print, restyle or save with `export_weather_plot()`.
 
 ```{r}
-#| label: view-evaluation-usage
-#| eval: false
-# A single diagnostic
-evaluation_plots$daily_mean
-
-# ...or all of them
-evaluation_plots
+#| label: inspect-results
+names(result$evaluation)
 ```
 
+The comparison uses the full observed record and every realization.
+Each realization contributes its own statistic, so the spread across realizations shows how much a 20-year sequence can differ from the observed climate by chance.
+Wet and extreme days are classified per grid cell from observed rainy days, using the same `wet_q` and `extreme_q` values as the generator.
+These thresholds differ from the generator's basin-average states, so wet-day and spell diagnostics check the cell scale with a definition of their own.
+
+## Reading the diagnostics
+
+The run returns seventeen figures: the thirteen listed above and four from the annual model in `result$gen_output$plots`.
+This tutorial shows ten of them, grouped by the question each answers, and names the rest where they belong.
+The figures share a few conventions.
+
+- **Colour.** Blue is the observed record, including the line that marks agreement with it. Grey is simulated weather.
+- **Points and bars.** In the scatter plots each point is one statistic, for example the mean of one grid cell in one calendar month. Its horizontal position is the observed value and its vertical position the median across the nine realizations. The vertical bar runs from the lowest to the highest realization. It is a range of nine values, not a confidence interval.
+- **Agreement.** Look for systematic departures from the blue diagonal rather than expecting every point to sit on it. A cloud of points offset to one side, or a slope different from the diagonal, indicates bias. An observed value inside the bar is consistent with the generator, given only nine realizations.
+
+The figures are the returned plots passed through `style_weather_plot()`, which labels each panel with the variable name and unit and applies one colour scheme.
+The helper below also removes the plot titles, because the captions carry that information.
+
 ```{r}
-#| label: view-evaluation
-#| output: asis
-#| echo: false
-# The diagnostics do not all have the same shape: most are 2x2 panel grids, but
-# the spell-length and wet/dry-day comparisons are a single row and the annual
-# series is a single panel. Rendering every one at one fixed height stretches
-# the short ones, so height follows the number of panel rows each plot actually
-# draws while the width stays constant.
-#
-# One child chunk per plot because knitr does not recycle a vector fig-height
-# across the plots printed by a single chunk -- it applies the last value to all
-# of them.
-panel_rows <- function(p) max(ggplot2::ggplot_build(p)$layout$layout$ROW)
+#| label: figure-helper
+diagnostics <- c(result$gen_output$plots, result$evaluation)
+series_colours <- c(observed = "#0D38E0", simulated = "#707070")
+figure_text <- theme(
+  text = element_text(size = 9),
+  axis.title = element_text(size = 9),
+  axis.text = element_text(size = 8),
+  strip.text = element_text(size = 9)
+)
 
-# Caption and alt text come from the plot's own title and subtitle, so they stay
-# in step with the figure rather than drifting as a separate hand-kept list.
-#
-# Both are emitted as single-line quoted YAML scalars, and several of these
-# titles and subtitles carry embedded newlines for layout inside the plot, so
-# they have to be flattened first or the scalar never closes.
-yaml_scalar <- function(x) {
-  x <- gsub('"', "'", x, fixed = TRUE)
-  trimws(gsub("[[:space:]]+", " ", x))
-}
-
-for (nm in names(evaluation_plots)) {
-  p <- evaluation_plots[[nm]]
-  # Not `%||%`: that is base R only from 4.4.0 and this package supports 4.1.
-  caption <- yaml_scalar(if (is.null(p$labels$title)) nm else p$labels$title)
-  alt <- yaml_scalar(paste(c(caption, p$labels$subtitle), collapse = ". "))
-
-  cat(
-    knitr::knit_child(
-      text = c(
-        "```{r}",
-        sprintf("#| label: fig-%s", gsub("_", "-", nm)),
-        sprintf("#| fig-cap: \"%s\"", caption),
-        sprintf("#| fig-alt: \"%s\"", alt),
-        "#| fig-width: 10",
-        sprintf("#| fig-height: %s", 3.5 * panel_rows(p) + 1),
-        "#| echo: false",
-        sprintf("evaluation_plots[[%s]]", dQuote(nm, q = FALSE)),
-        "```"
-      ),
-      quiet = TRUE
-    ),
-    sep = "\n"
+# `...` sets panel sizes; see arrange_weather_panels().
+show_diagnostic <- function(id, ...) {
+  plot <- diagnostics[[id]] + labs(title = NULL, subtitle = NULL)
+  style_weather_plot(
+    plot, id,
+    plot_style = list(theme = figure_text, colors = series_colours),
+    panel_layout = list(...)
   )
 }
 ```
 
-### Interpreting the Plots
+Every statement below about this example describes one seed and nine realizations; check it again for your own data and ensemble size.
 
-Good weather generator performance is indicated by:
+## Annual variability
 
-- **Scatter plots near the 1:1 line**: Simulated statistics closely match observed values
-- **Overlapping distributions**: Similar shapes and ranges between observed and simulated
-- **Consistent correlation patterns**: Spatial correlations preserved in synthetic data
-- **Balanced residuals**: No systematic bias in any direction
+*Do the realizations vary from year to year as the observed record does?*
 
-Discrepancies may indicate:
-
-- Parameter tuning needed - adjust WARM or Markov chain thresholds
-- Insufficient historical analogue pool - increase KNN sample size
-- Structural limitations for specific climate regimes
-
-# Other Features
-
-The weathergenr package supports additional capabilities not covered in this basic tutorial:
-
-## Climate Scenario Analysis
-
-Use `apply_climate_perturbations()` to modify synthetic weather based on climate change scenarios:
-
-```{r climate_scenarios, eval = FALSE}
-# Example: Apply temperature increase and precipitation changes
-grid_with_lat <- ncdata$grid
-grid_with_lat$lat <- grid_with_lat$y
-
-perturbed_weather <- apply_climate_perturbations(
-  data = synthetic_data[[1]],
-  grid = grid_with_lat,
-  date = stochastic_weather$dates,
-  precip_mean_factor = rep(1.1, 12),
-  precip_var_factor = rep(1.0, 12),
-  temp_delta = rep(2.0, 12),
-  temp_transient = FALSE,
-  precip_transient = FALSE,
-  compute_pet = FALSE
-)
-```
-
-## Wavelet Spectral Analysis
-
-Explore low-frequency climate variability using wavelet transforms:
-
-```{r wavelet_analysis, eval = FALSE}
-# Analyze spectral characteristics of annual precipitation
-wavelet_results <- analyze_wavelet_spectrum(
-  series = annual_precip,
-  signif = 0.90,
-  noise = "red",
-  min_period = 2,
-  detrend = FALSE,
-  mode = "fast"
-)
-```
-
-## Parallel Computing
-
-For large spatial domains, enable parallel processing to accelerate computation:
+The annual model comes first, because the daily weather is built on its output.
+@fig-warm-annual-stats shows the nine annual precipitation series that the WARM filter kept, one dot each, as their relative difference from the observed series.
+All nine are within 2% of the observed mean and standard deviation, and between 6% below and 12% above the observed mass in the dry and wet tails.
 
 ```{r}
-#| label: parallel-example
+#| label: fig-warm-annual-stats
+#| fig-cap: "Do the annual series kept by the WARM filter match the observed record? Each dot is one of the nine retained 20-year series of basin-average annual precipitation, plotted as its relative difference from the 21 observed years (2000 to 2020) in mean, standard deviation, and the mass of the dry and wet tails. The blue line marks no difference."
+#| fig-alt: "Four panels of nine dots each on a scale from minus 50 to plus 50 percent. In the mean and standard deviation panels every dot lies within 2 percent of zero. In the dry and wet tail panels the dots spread between about minus 6 and plus 12 percent."
+#| fig-width: 7.1
+#| fig-height: 3.2
+show_diagnostic("warm_annual_stats")
+```
+
+@fig-warm-annual-wavelet compares the time scales of that variability.
+The observed spectrum rises to a peak at periods of 5 to 6 years, where it just reaches the significance threshold, and the retained series reproduce that rise.
+The comparison stops at about 6 years, the longest period that series of about 20 years support, so persistence over longer spans is not verified by this figure.
+
+```{r}
+#| label: fig-warm-annual-wavelet
+#| fig-cap: "Do the retained annual series vary at the same time scales as the observed record? Global wavelet spectrum of basin-average annual precipitation: observed (blue), mean of the nine retained series (black), and the span from their median to their 95th percentile (grey band). The dashed red line is the 90% significance threshold against red noise. Periods in the shaded region are not compared."
+#| fig-alt: "Line chart of wavelet power against period from 2 to 20 years. Observed power rises to a peak at 5 to 6 years, where it just reaches the dashed threshold, then falls. The mean of the retained series follows the observed line closely up to about 6 years. Beyond that only the observed line and the threshold are drawn, in a shaded region marked not compared."
+#| fig-width: 7.1
+#| fig-height: 3.2
+show_diagnostic("warm_annual_wavelet") +
+  labs(y = "Power (mm\u00b2 day\u207b\u00b2)")
+```
+
+@fig-annual-precip shows what the daily resampling made of those annual series: the annual mean precipitation of each finished realization, beside the observed record.
+A simulated year has no observed counterpart, so compare the panels by character, not year by year: the size of the swings and the runs of wet and dry years.
+The realizations have means of 7.3 to 7.5 mm/day and standard deviations of 0.6 to 0.8 mm/day, against 7.5 and 0.7 mm/day observed.
+No simulated day exceeds the observed record, but a simulated year can: four realizations contain one year wetter than any observed year, the wettest at 9.3 mm/day against 8.8 mm/day observed.
+None contains a year drier than the driest observed year.
+
+```{r}
+#| label: fig-annual-precip
+#| fig-cap: "Does basin-average precipitation vary from year to year as observed? Annual mean precipitation of the observed record (blue, 21 years, 2000 to 2020) and of each of the nine realizations (grey, 20 simulated years), one panel per series on shared axes. The horizontal line is the observed mean and the shaded band the range of the observed annual values. Years count from the start of each series."
+#| fig-alt: "Ten small line charts on the same axes, one observed and nine simulated. Every realization fluctuates around the observed mean of 7.5 millimetres per day with swings of similar size to the observed series, and stays almost entirely inside the observed range of 5.9 to 8.8. Four realizations each have one year above that range, the highest at 9.3."
+#| fig-width: 7.1
+#| fig-height: 3.6
+# The returned annual_precip plot draws every series on one axis. Its two
+# layers hold the simulated and the observed annual means.
+annual_sim <- result$evaluation$annual_precip$layers[[1]]$data
+annual_obs <- result$evaluation$annual_precip$layers[[2]]$data
+annual <- rbind(
+  data.frame(
+    series = "Observed", source = "observed",
+    year = annual_obs$year, value = annual_obs$Observed
+  ),
+  data.frame(
+    series = paste("Realization", annual_sim$rlz), source = "simulated",
+    year = annual_sim$year, value = annual_sim$Simulated
+  )
+)
+annual$series <- factor(annual$series, levels = unique(annual$series))
+observed_range <- range(annual_obs$Observed)
+
+ggplot(annual, aes(x = year, y = value, colour = source)) +
+  annotate(
+    "rect",
+    xmin = -Inf, xmax = Inf,
+    ymin = observed_range[1], ymax = observed_range[2],
+    fill = series_colours[["observed"]], alpha = 0.08
+  ) +
+  geom_hline(
+    yintercept = mean(annual_obs$Observed),
+    colour = series_colours[["observed"]], linewidth = 0.5
+  ) +
+  geom_line(linewidth = 0.5) +
+  geom_point(size = 0.8) +
+  facet_wrap(~series, nrow = 2) +
+  scale_colour_manual(values = series_colours, guide = "none") +
+  scale_x_continuous(breaks = c(1, 10, 20)) +
+  labs(
+    x = "Year of the series",
+    y = "Annual mean precipitation (mm day\u207b\u00b9)"
+  ) +
+  theme_weathergenr() +
+  figure_text +
+  theme(
+    strip.background = element_rect(fill = "white", colour = NA),
+    strip.text = element_text(colour = "#17303c", hjust = 0),
+    panel.grid.major.x = element_blank(),
+    panel.grid.minor = element_blank()
+  )
+```
+
+Two more figures from the annual model are in `result$gen_output$plots`: `warm_annual_precip`, the retained annual series before daily resampling, and `obs_power_spectra`, the observed wavelet power through time.
+
+## Seasonal cycle and daily statistics
+
+*Does each variable follow the observed seasonal cycle, and are its daily values distributed as observed in every grid cell and month?*
+
+@fig-monthly-cycle gives the overview.
+All nine realizations follow the observed cycle of each variable: the wet season that peaks in November, the dry season from June to August, and the cool season in July.
+Monthly precipitation stays within 1 mm/day of the observed mean and monthly temperature within 0.3 &deg;C.
+The largest temperature departure is in July, where most realizations are cooler than observed.
+
+```{r}
+#| label: fig-monthly-cycle
+#| fig-cap: "Does each variable follow the observed seasonal cycle? Monthly means over the six grid cells: observed (blue, 2000 to 2020) and one grey line for each of the nine realizations. Temperature in panel b is the daily mean. Vertical axes differ between panels."
+#| fig-alt: "Four line charts by calendar month, for precipitation and for mean, maximum and minimum temperature. The nine grey lines follow the blue observed line closely in every panel. Precipitation peaks near 13.5 millimetres per day in November and falls below 2 in July and August. Temperature is lowest in July, where most grey lines run up to a quarter of a degree below the observed line."
+#| fig-width: 6.6
+#| fig-height: 5.2
+show_diagnostic("monthly_cycle", panel_height_mm = 45)
+```
+
+@fig-annual-pattern-precip adds the spread between years for precipitation.
+Each box summarises one statistic of daily precipitation, computed for each month of each year: 21 values per month for the observed record and 180 for the simulations.
+Observed and simulated boxes agree in every month, with medians of the monthly mean within about 0.5 mm/day.
+The simulated boxes have longer whiskers and more outlying points, as expected from a sample more than eight times larger; do not read them as excess variability.
+
+```{r}
+#| label: fig-annual-pattern-precip
+#| fig-cap: "Is the spread of monthly precipitation between years reproduced? Box plots by calendar month of the mean, standard deviation and skewness of daily precipitation in each month of each year, over all six grid cells. In each pair the observed box (blue, left) holds 21 values and the simulated box (grey, right) 180, pooled from nine realizations of 20 years. Boxes span the quartiles with the median as a line, whiskers reach to 1.5 times the interquartile range, points lie beyond them, and diamonds mark means."
+#| fig-alt: "Three panels of paired box plots for the twelve calendar months. In every month the observed and simulated boxes have similar medians and quartiles, in all three statistics. The simulated boxes have longer whiskers and many more outlying points."
+#| fig-width: 6.5
+#| fig-height: 5.2
+show_diagnostic("annual_pattern_precip", panel_height_mm = 45)
+```
+
+@fig-daily-mean and @fig-daily-sd repeat the check for each grid cell separately.
+Means agree for every cell and month: the median realization is within 0.6 mm/day of the observed precipitation mean and within 0.2 &deg;C of the observed temperature means.
+The standard deviation of daily temperature agrees as well.
+The standard deviation of daily precipitation agrees for most cells and months, but falls short where the observed value is highest.
+In the eight cell-months with an observed standard deviation above 10 mm/day, six of them in November, the median realization is 7% to 24% lower, and in three of them every realization is lower.
+If your system responds to heavy daily rainfall, compare daily extremes directly before relying on the ensemble.
+
+```{r}
+#| label: fig-daily-mean
+#| fig-cap: "Is the mean of each variable reproduced in every grid cell and month? Each point is one grid cell in one calendar month (72 per panel): the observed mean of daily values (horizontal) against the median across the nine realizations (vertical), with a bar from the lowest to the highest realization. Points on the blue line agree with the observations. Axes differ between panels."
+#| fig-alt: "Four scatter plots, for precipitation and for mean, maximum and minimum temperature. In all four the points lie along the diagonal over the whole range. The bars are short, and widest for precipitation, where they reach up to 2 millimetres per day."
+#| fig-width: 5.9
+#| fig-height: 6.4
+show_diagnostic("daily_mean", panel_width_mm = 60, panel_height_mm = 60)
+```
+
+```{r}
+#| label: fig-daily-sd
+#| fig-cap: "Is day-to-day variability reproduced in every grid cell and month? Each point is one grid cell in one calendar month (72 per panel): the observed standard deviation of daily values (horizontal) against the median across the nine realizations (vertical), with a bar from the lowest to the highest realization. Axes differ between panels."
+#| fig-alt: "Four scatter plots, for precipitation and for mean, maximum and minimum temperature. The temperature points follow the diagonal. The precipitation points follow it up to about 8 millimetres per day; above that most medians lie below the diagonal, and for some of the highest observed values the whole bar lies below it."
+#| fig-width: 6
+#| fig-height: 6.4
+show_diagnostic("daily_sd", panel_width_mm = 60, panel_height_mm = 60)
+```
+
+The same box plots exist for the three temperature variables, as `annual_pattern_temp`, `annual_pattern_temp_min` and `annual_pattern_temp_max` in `result$evaluation`.
+
+## Wet and dry days and spells
+
+*Do wet and dry days occur as often, and in spells as long, as observed in each grid cell?*
+
+Read these two figures with the wet-day definition in mind.
+A day is wet in a grid cell when its precipitation exceeds the 20th percentile (`wet_q = 0.2`) of observed rainy days for that cell and calendar month.
+In this reanalysis more than 99% of days have some precipitation, so about 80% of days count as wet in every month, including the dry season.
+Observed wet days therefore number 22 to 25 per month throughout the year, and dry spells are short.
+
+@fig-wetdry-days-count shows the day counts.
+The median realization is within about one day per month of the observed count, and the observed count lies inside the range of the realizations in 71 of 72 cell-months.
+
+```{r}
+#| label: fig-wetdry-days-count
+#| fig-cap: "Do wet and dry days occur as often as observed? Average number of dry and wet days per calendar month in each grid cell (72 points per panel): observed (horizontal) against the median across the nine realizations (vertical), with a bar from the lowest to the highest realization. The two panels mirror each other, because dry and wet days add up to the length of the month."
+#| fig-alt: "Two scatter plots. Observed dry days lie between 5.6 and 7.3 per month and observed wet days between 22 and 25. The medians are within about one day of the diagonal, and the bars, 1 to 3 days long, cross it in all but one case."
+#| fig-width: 5.8
+#| fig-height: 3.3
+show_diagnostic("wetdry_days_count", panel_width_mm = 60, panel_height_mm = 60)
+```
+
+@fig-spell-length shows mean spell lengths, which agree for most cells and months.
+The observed value lies inside the range of the realizations in 65 of 72 cell-months for dry spells and 69 of 72 for wet spells.
+Where the observed spells are longest, in May and September, the median realization sits below the diagonal: by up to 0.25 days for dry spells and 1.6 days for wet spells.
+For a system sensitive to long dry spells, test spell-length extremes directly, with a wet-day threshold that suits your system, before relying on the ensemble.
+
+```{r}
+#| label: fig-spell-length
+#| fig-cap: "Do wet and dry spells last as long as observed? Mean length of dry and wet spells in each grid cell and calendar month (72 points per panel): observed (horizontal) against the median across the nine realizations (vertical), with a bar from the lowest to the highest realization. Spells are counted within each calendar month."
+#| fig-alt: "Two scatter plots. Dry spells average 1.3 to 2.2 days and wet spells 5 to 9 days. The points scatter around the diagonal and most bars cross it. For the longest observed spells, at the right of each panel, the medians lie below the diagonal."
+#| fig-width: 5.8
+#| fig-height: 3.3
+show_diagnostic("spell_length", panel_width_mm = 60, panel_height_mm = 60)
+```
+
+## Dependence between grid cells
+
+*Do the grid cells vary together as observed?*
+
+A water system responds to basin-wide wet and dry conditions, so the correlation between cells matters as much as the statistics of each cell.
+@fig-crossgrid compares it for every pair of cells.
+The median realization is within 0.03 of the observed correlation for every pair and variable.
+This agreement is expected: each simulated day takes its values for all cells from one observed day, so the figure confirms the design more than it tests it.
+
+```{r}
+#| label: fig-crossgrid
+#| fig-cap: "Do the grid cells vary together as observed? Correlation between pairs of grid cells in daily anomalies from the monthly mean, with one panel per variable and one point per pair (15 pairs): observed (horizontal) against the median across the nine realizations (vertical), with a bar from the lowest to the highest realization. Axes differ between panels."
+#| fig-alt: "Four scatter plots, for precipitation and for mean, maximum and minimum temperature. Observed correlations run from 0.66 to 0.99. Every point lies on or very close to the diagonal. The bars are longest for the least correlated pairs of cells in the precipitation panel."
+#| fig-width: 6.1
+#| fig-height: 6.4
+show_diagnostic("crossgrid", panel_width_mm = 60, panel_height_mm = 60)
+```
+
+Two related figures are in `result$evaluation`: `intergrid` compares the correlation between variables within each cell, and `precip_cond_cor` the correlation of precipitation with temperature on wet and on dry days.
+
+## Deciding whether the ensemble is fit for use
+
+Judge the diagnostics against the weather that could make your system fail.
+For a run-of-river supply that fails in short dry periods, dry-spell length and wet-day frequency in the dry season matter most.
+For a carryover reservoir, the sequence of dry years and the cumulative deficit over the storage horizon matter more than any daily statistic.
+
+@tbl-fit-summary puts numbers on the figures above, so that you can hold them against a tolerance you set for your system.
+`attr(result$evaluation, "fit_summary")` holds one row per realization.
+Each entry is the mean absolute difference between a simulated and an observed statistic, taken over all grid cells and months, or over all pairs for the correlations.
+The table summarises those differences across the nine realizations, in the unit of each statistic.
+
+```{r}
+#| label: tbl-fit-summary
+#| tbl-cap: "How far do the simulated statistics lie from the observed ones? Mean absolute difference between simulated and observed statistics over all grid cells and calendar months (correlations: over all pairs), computed for each realization. Columns give the median, lowest and highest of the nine realizations."
+fit <- attr(result$evaluation, "fit_summary")
+fit_rows <- data.frame(
+  metric = c(
+    "mae_mean_precip", "mae_sd_precip", "mae_mean_temp", "mae_sd_temp",
+    "mae_days_Wet", "mae_spell_Dry", "mae_spell_Wet",
+    "mae_cor_crossgrid", "mae_cor_intervariable"
+  ),
+  statistic = c(
+    "Mean of daily precipitation", "Standard deviation of daily precipitation",
+    "Mean of daily mean temperature",
+    "Standard deviation of daily mean temperature",
+    "Wet days per month", "Mean dry-spell length", "Mean wet-spell length",
+    "Correlation between grid cells", "Correlation between variables"
+  ),
+  unit = c(
+    "mm/day", "mm/day", "\u00b0C", "\u00b0C", "days", "days", "days", "-", "-"
+  )
+)
+# One number of decimals per row: two significant digits of its lowest value.
+summarise_row <- function(x) {
+  decimals <- as.integer(1 - floor(log10(min(x))))
+  sprintf("%.*f", decimals, c(stats::median(x), min(x), max(x)))
+}
+differences <- t(vapply(fit[fit_rows$metric], summarise_row, character(3)))
+knitr::kable(
+  data.frame(fit_rows$statistic, fit_rows$unit, differences),
+  col.names = c("Statistic", "Unit", "Median", "Lowest", "Highest"),
+  align = "llrrr", row.names = FALSE
+)
+```
+
+Set each value against the scale of its statistic in the matching figure: the monthly means of daily precipitation in @fig-daily-mean, for example, run from 1 to 15 mm/day.
+`fit_summary` also ranks the realizations by an overall score.
+The score rescales each difference between the best and the worst realization of this ensemble, so it orders the realizations against each other and says nothing about whether any of them is adequate.
+Do not use it to discard realizations: removing the lowest-ranked ones narrows the spread between realizations, which is part of what the ensemble represents.
+
+Agreement in these diagnostics supports use of the ensemble for the properties they test, on the data and period tested.
+It does not show that every extreme or multi-year event is represented well.
+Two limits are worth stating explicitly in an assessment:
+
+- The diagnostics compare climatological statistics: means, variability, spell averages, correlations and seasonal cycles. They do not test multi-year drought persistence or the longest dry spell directly.
+- Statistics such as the longest spell or the worst multi-year deficit grow with record length. Compare them only between records of equal length, for example by generating realizations as long as the observed record.
+
+If a property that matters fails, revise the generator settings or narrow the conclusions the ensemble is used for, and record which diagnostic failed.
+
+# Extract daily values for your model
+
+The generator returns dates, so one more step turns a realization into daily values.
+`prepare_evaluation_data()` looks up each resampled date in the observations and returns one data frame per grid cell, with a `date` column followed by the requested variables.
+This is the same step `run_weather_generator()` ran internally before the evaluation.
+
+```{r}
+#| label: extract-values
+series <- prepare_evaluation_data(
+  gen_output = result$gen_output,
+  obs_data = ncdata$data, obs_dates = ncdata$date,
+  grid_ids = seq_along(ncdata$data), variables = variables, verbose = FALSE
+)
+first_realization <- series$sim_data[[1]]
+head(first_realization[[1]])
+```
+
+`series$sim_data` holds one list of grid-cell data frames per realization, and `series$obs_data` holds the observations in the same layout.
+The preparation step keeps only complete simulation years, so its time axis can be shorter than `result$gen_output$dates`.
+Always take dates from the extracted data frames, as below, rather than from the generator output.
+
+To pass a realization to another tool, write it to NetCDF.
+The following example writes the first realization; it is not run when this article is built.
+
+```{r}
+#| label: export-netcdf
 #| eval: false
-# Parallelism is a config entry like any other. Realizations are the unit of
-# work, so there is nothing to gain from more cores than realizations.
-result <- run_weather_generator(
-  obs_data  = ncdata$data,
-  obs_grid  = ncdata$grid,
-  obs_dates = ncdata$date,
-  out_dir   = output_dir,
-  config    = modifyList(config, list(parallel = TRUE, n_cores = 4))
-)
-```
-
-## Saving and Exporting Results
-
-Results can be written back to NetCDF format for use in other tools:
-
-```{r save_results, eval = FALSE}
-# Example: Write synthetic weather to NetCDF
-data_to_write <- lapply(synthetic_data[[1]], function(df) {
-  as.list(df[variables])
-})
-
 write_netcdf(
-  data = data_to_write,
-  grid = ncdata$grid,
-  out_dir = output_dir,
-  # origin_date is the date of the *first* time step, not a reference epoch:
-  # the time coordinate is written relative to it. Passing `dates` as well has
-  # write_netcdf() check that rather than take it on trust.
-  origin_date = stochastic_weather$dates[1],
-  dates = stochastic_weather$dates,
-  calendar = "noleap",
-  template_path = ncfile,
-  file_prefix = "synthetic_weather",
-  file_suffix = "rlz1"
+  data = lapply(first_realization, function(cell) as.list(cell[variables])),
+  grid = ncdata$grid, out_dir = output_dir,
+  origin_date = first_realization[[1]]$date[1],
+  dates = first_realization[[1]]$date,
+  calendar = "noleap", template_path = ncfile,
+  file_prefix = "synthetic_weather", file_suffix = "rlz1"
 )
 ```
 
-# Further Reading
-- **Methodological details**: See Steinschneider and Brown (2013) for the theoretical foundation
-- **Package documentation**: Use `?function_name` to access detailed help for any function
+`origin_date` must be the date of the first time step, not a reference epoch, and `template_path` supplies the dimensions, spatial reference and global attributes from the source file.
 
----
+# Next steps
 
-**Session Information**
+You have generated an ensemble under the historical climate, checked which of its properties match the observations, and extracted daily values per grid cell.
+That evaluated ensemble is the baseline for a stress test.
 
-```{r session_info, echo = FALSE}
+- [Climate Perturbations](climate_perturbation.html#sec-realizations) applies changes in precipitation and temperature to generated realizations, and shows how to run several scenarios across an ensemble.
+- [Perturbation Parameters](perturbation_parameters.html) explains how choices about variability, extremes and gradual change shape the resulting scenarios.
+- The [function reference](../reference/index.html) documents every argument and output.
+
+# Session information
+
+```{r}
+#| label: session-info
+#| echo: false
 sessionInfo()
 ```

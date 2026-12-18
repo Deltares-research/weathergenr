@@ -13,6 +13,9 @@ skills:
   - quarto
   - software-documentation
   - r-discipline
+  # testthat mechanics (mock scope, snapshots, fixtures, skips) for the main
+  # agent, which updates tests/testthat/ on every behaviour change.
+  - r-testthat
   - time-series
   - scientific-workflows
   - ggplot2
