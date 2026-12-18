@@ -566,6 +566,12 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
     dplyr::mutate(variable = paste0(variable1, ":", variable2)) %>%
     dplyr::filter(id1 == id2)
 
+  # A regime with too few days reports no correlation (for example wet days in
+  # an arid climate). It has nothing to draw and no finite limits, so its
+  # panel is left out.
+  drawable <- is.finite(dat$Observed) & is.finite(dat$Simulated)
+  if (any(drawable)) dat <- dat[drawable, , drop = FALSE]
+
   # Equal x and y ranges per panel, not per row and column as facet_grid would
   # share them, so the 1:1 line is each panel's diagonal.
   dummy_points <- generate_symmetric_dummy_points(
