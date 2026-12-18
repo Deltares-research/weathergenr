@@ -19,8 +19,8 @@ generate_weather(
   warm_filter_bounds = list(),
   relax_order = c("wavelet", "sd", "tail_low", "tail_high", "mean"),
   relax_priority = NULL,
-  annual_knn_n = 120,
-  wet_q = 0.3,
+  annual_knn_n = NULL,
+  wet_q = 0.2,
   extreme_q = 0.8,
   dry_spell_factor = rep(1, 12),
   wet_spell_factor = rep(1, 12),
@@ -102,8 +102,10 @@ Supplying it still works but warns; supplying both is an error. Renamed in
 2.0.0 so this argument and the \code{\link{filter_warm_pool}} argument it is
 forwarded to share one name.}
 
-\item{annual_knn_n}{Integer number of historical analogue years considered in
-the annual KNN step of the disaggregation.}
+\item{annual_knn_n}{Deprecated and ignored, with a warning when supplied. The
+annual KNN step now gives each of the nearest observed years its exact
+weight instead of drawing years at random; see
+\code{\link{resample_weather_dates}}.}
 
 \item{wet_q}{Numeric in (0,1). Wet-day threshold quantile used in the daily
 Markov chain classification.}
@@ -274,8 +276,7 @@ out <- generate_weather(
   warm_var = "precip",
   warm_signif = 0.90,
   warm_pool_size = 5000,
-  annual_knn_n = 120,
-  wet_q = 0.30,
+  wet_q = 0.20,
   extreme_q = 0.80,
   out_dir = tempdir(),
   seed = 123,

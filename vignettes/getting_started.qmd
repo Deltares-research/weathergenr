@@ -115,10 +115,12 @@ It reproduces year-to-year and multi-year variability, so runs of wet or dry yea
 The generator simulates a large pool of candidate annual series and keeps those that match the observed annual mean, standard deviation, both tails and wavelet spectrum.
 
 **Daily scale.**
-For each simulated year, the generator draws historical years whose annual precipitation is close to the simulated value.
+For each simulated year, the generator selects the observed years whose annual precipitation is closest to the simulated value, and gives the closest years the most weight.
 It then builds the year day by day.
-A three-state Markov chain (dry, wet, extreme) sets day-to-day persistence by month.
-A nearest-neighbour step then picks, from days near the same calendar date in the drawn years, an observed day that makes the same state transition and whose preceding day resembles the previous simulated day in basin-average precipitation and temperature.
+On 60 percent of days the simulation continues with the day that followed the previous one in the observed record, which carries observed day-to-day persistence into the simulation.
+On the other days it jumps to another part of the record.
+A three-state Markov chain (dry, wet, extreme), fitted by month to the selected years, sets the state of the new day.
+A nearest-neighbour step then picks, from days near the same calendar date in those years, an observed day that makes the same state transition and whose preceding day resembles the previous simulated day in basin-average precipitation and temperature.
 
 The output of this step is not a set of new weather values.
 Each simulated day is a pointer to one historical date, and that date supplies the values for every grid cell and every variable.
@@ -127,7 +129,7 @@ This has consequences you should keep in mind:
 - Relationships between cells and between variables on the same day are those of an observed day, including the ordering of minimum, mean and maximum temperature.
 - Wet and dry spells are generated for the basin average. Whether individual cells keep their own spell behaviour is something the evaluation checks, not something the design guarantees.
 - No simulated daily value lies outside the observed record. A realization can rearrange observed extremes but cannot exceed them.
-- WARM shapes annual precipitation only. Year-to-year variation in temperature comes from the historical years drawn, not from a model of its own.
+- WARM shapes annual precipitation only. Year-to-year variation in temperature comes from the observed years selected, not from a model of its own.
 
 ## Configure and run the generator
 
@@ -149,7 +151,6 @@ config <- list(
   start_year = 2020,
   warm_signif = 0.90,
   warm_pool_size = 10000,
-  annual_knn_n = 100,
   wet_q = 0.2,
   extreme_q = 0.8,
   seed = 123,
@@ -183,7 +184,6 @@ If you do, pass the same value to `prepare_evaluation_data()` when you extract v
 `wet_q` and `extreme_q` set the precipitation states the Markov chain uses.
 Within each month, days below the `wet_q` quantile of basin-average precipitation are dry, and days above the `extreme_q` quantile of days with rain are extreme.
 `warm_pool_size` is the number of candidate annual series WARM simulates before filtering, and `warm_signif` is the significance level of the wavelet spectrum check in that filter.
-`annual_knn_n` is the number of draws, with replacement, from the few observed years closest in annual precipitation to each simulated year.
 See the [function reference](../reference/run_weather_generator.html) for these and the remaining settings, including how the WARM filter is relaxed when too few candidates pass.
 
 `out_dir` receives the resampled dates as CSV files even when `save_plots = FALSE`; use a lasting location for your own runs.
@@ -292,14 +292,14 @@ show_diagnostic("warm_annual_wavelet") +
 
 @fig-annual-precip shows what the daily resampling made of those annual series: the annual mean precipitation of each finished realization, beside the observed record.
 A simulated year has no observed counterpart, so compare the panels by character, not year by year: the size of the swings and the runs of wet and dry years.
-The realizations have means of 7.3 to 7.5 mm/day and standard deviations of 0.6 to 0.8 mm/day, against 7.5 and 0.7 mm/day observed.
-No simulated day exceeds the observed record, but a simulated year can: four realizations contain one year wetter than any observed year, the wettest at 9.3 mm/day against 8.8 mm/day observed.
-None contains a year drier than the driest observed year.
+The realizations have means of 7.3 to 7.6 mm/day and standard deviations of 0.4 to 0.9 mm/day, against 7.5 and 0.7 mm/day observed.
+No simulated day exceeds the observed record, but a simulated year can: four realizations contain one or two years wetter than any observed year, the wettest at 9.2 mm/day against 8.8 mm/day observed.
+One contains a year drier than the driest observed year, at 5.8 against 5.9 mm/day.
 
 ```{r}
 #| label: fig-annual-precip
 #| fig-cap: "Does basin-average precipitation vary from year to year as observed? Annual mean precipitation of the observed record (blue, 21 years, 2000 to 2020) and of each of the nine realizations (grey, 20 simulated years), one panel per series on shared axes. The horizontal line is the observed mean and the shaded band the range of the observed annual values. Years count from the start of each series."
-#| fig-alt: "Ten small line charts on the same axes, one observed and nine simulated. Every realization fluctuates around the observed mean of 7.5 millimetres per day with swings of similar size to the observed series, and stays almost entirely inside the observed range of 5.9 to 8.8. Four realizations each have one year above that range, the highest at 9.3."
+#| fig-alt: "Ten small line charts on the same axes, one observed and nine simulated. Every realization fluctuates around the observed mean of 7.5 millimetres per day with swings of similar size to the observed series, and stays almost entirely inside the observed range of 5.9 to 8.8. Four realizations have one or two years above that range, the highest at 9.2, and one has a year just below it."
 #| fig-width: 7.1
 #| fig-height: 3.6
 # The returned annual_precip plot draws every series on one axis. Its two
@@ -358,7 +358,7 @@ Two more figures from the annual model are in `result$gen_output$plots`: `warm_a
 @fig-monthly-cycle gives the overview.
 All nine realizations follow the observed cycle of each variable: the wet season that peaks in November, the dry season from June to August, and the cool season in July.
 Monthly precipitation stays within 1 mm/day of the observed mean and monthly temperature within 0.3 &deg;C.
-The largest temperature departure is in July, where most realizations are cooler than observed.
+The largest temperature departures, of about 0.2 &deg;C, are in July and August, and in July most realizations are cooler than observed.
 
 ```{r}
 #| label: fig-monthly-cycle
@@ -371,7 +371,7 @@ show_diagnostic("monthly_cycle", panel_height_mm = 45)
 
 @fig-annual-pattern-precip adds the spread between years for precipitation.
 Each box summarises one statistic of daily precipitation, computed for each month of each year: 21 values per month for the observed record and 180 for the simulations.
-Observed and simulated boxes agree in every month, with medians of the monthly mean within about 0.5 mm/day.
+Observed and simulated boxes agree in every month, with medians of the monthly mean within about 0.8 mm/day.
 The simulated boxes have longer whiskers and more outlying points, as expected from a sample more than eight times larger; do not read them as excess variability.
 
 ```{r}
@@ -387,7 +387,8 @@ show_diagnostic("annual_pattern_precip", panel_height_mm = 45)
 Means agree for every cell and month: the median realization is within 0.6 mm/day of the observed precipitation mean and within 0.2 &deg;C of the observed temperature means.
 The standard deviation of daily temperature agrees as well.
 The standard deviation of daily precipitation agrees for most cells and months, but falls short where the observed value is highest.
-In the eight cell-months with an observed standard deviation above 10 mm/day, six of them in November, the median realization is 7% to 24% lower, and in three of them every realization is lower.
+In the eight cell-months with an observed standard deviation above 10 mm/day, six of them in November, the median realization is 4% to 19% lower.
+In September every realization is lower than observed, in all six cells.
 If your system responds to heavy daily rainfall, compare daily extremes directly before relying on the ensemble.
 
 ```{r}
@@ -402,7 +403,7 @@ show_diagnostic("daily_mean", panel_width_mm = 60, panel_height_mm = 60)
 ```{r}
 #| label: fig-daily-sd
 #| fig-cap: "Is day-to-day variability reproduced in every grid cell and month? Each point is one grid cell in one calendar month (72 per panel): the observed standard deviation of daily values (horizontal) against the median across the nine realizations (vertical), with a bar from the lowest to the highest realization. Axes differ between panels."
-#| fig-alt: "Four scatter plots, for precipitation and for mean, maximum and minimum temperature. The temperature points follow the diagonal. The precipitation points follow it up to about 8 millimetres per day; above that most medians lie below the diagonal, and for some of the highest observed values the whole bar lies below it."
+#| fig-alt: "Four scatter plots, for precipitation and for mean, maximum and minimum temperature. The temperature points follow the diagonal. The precipitation points follow it up to about 8 millimetres per day; above that most medians lie below the diagonal, though nearly all bars still reach it."
 #| fig-width: 6
 #| fig-height: 6.4
 show_diagnostic("daily_sd", panel_width_mm = 60, panel_height_mm = 60)
@@ -418,28 +419,30 @@ Read these two figures with the wet-day definition in mind.
 A day is wet in a grid cell when its precipitation exceeds the 20th percentile (`wet_q = 0.2`) of observed rainy days for that cell and calendar month.
 In this reanalysis more than 99% of days have some precipitation, so about 80% of days count as wet in every month, including the dry season.
 Observed wet days therefore number 22 to 25 per month throughout the year, and dry spells are short.
+To use an absolute threshold in the evaluation instead, such as 1 mm/day, set `wet_threshold = 1` in the `config` list.
 
 @fig-wetdry-days-count shows the day counts.
-The median realization is within about one day per month of the observed count, and the observed count lies inside the range of the realizations in 71 of 72 cell-months.
+The median realization is within about one day per month of the observed count, and the observed count lies inside the range of the realizations in 68 of 72 cell-months.
 
 ```{r}
 #| label: fig-wetdry-days-count
 #| fig-cap: "Do wet and dry days occur as often as observed? Average number of dry and wet days per calendar month in each grid cell (72 points per panel): observed (horizontal) against the median across the nine realizations (vertical), with a bar from the lowest to the highest realization. The two panels mirror each other, because dry and wet days add up to the length of the month."
-#| fig-alt: "Two scatter plots. Observed dry days lie between 5.6 and 7.3 per month and observed wet days between 22 and 25. The medians are within about one day of the diagonal, and the bars, 1 to 3 days long, cross it in all but one case."
+#| fig-alt: "Two scatter plots. Observed dry days lie between 5.6 and 7.3 per month and observed wet days between 22 and 25. The medians are within about one day of the diagonal, and the bars, 1 to 3 days long, cross it in all but four cases."
 #| fig-width: 5.8
 #| fig-height: 3.3
 show_diagnostic("wetdry_days_count", panel_width_mm = 60, panel_height_mm = 60)
 ```
 
 @fig-spell-length shows mean spell lengths, which agree for most cells and months.
-The observed value lies inside the range of the realizations in 65 of 72 cell-months for dry spells and 69 of 72 for wet spells.
-Where the observed spells are longest, in May and September, the median realization sits below the diagonal: by up to 0.25 days for dry spells and 1.6 days for wet spells.
+Each spell counts once, at its full length, in the month it starts.
+The observed value lies inside the range of the realizations in 71 of 72 cell-months for dry spells and 64 of 72 for wet spells.
+Where the observed spells are longest, in May and September, the median realization sits below the diagonal in most cells: by up to 0.3 days for dry spells and 1.6 days for wet spells.
 For a system sensitive to long dry spells, test spell-length extremes directly, with a wet-day threshold that suits your system, before relying on the ensemble.
 
 ```{r}
 #| label: fig-spell-length
-#| fig-cap: "Do wet and dry spells last as long as observed? Mean length of dry and wet spells in each grid cell and calendar month (72 points per panel): observed (horizontal) against the median across the nine realizations (vertical), with a bar from the lowest to the highest realization. Spells are counted within each calendar month."
-#| fig-alt: "Two scatter plots. Dry spells average 1.3 to 2.2 days and wet spells 5 to 9 days. The points scatter around the diagonal and most bars cross it. For the longest observed spells, at the right of each panel, the medians lie below the diagonal."
+#| fig-cap: "Do wet and dry spells last as long as observed? Mean length of dry and wet spells in each grid cell and calendar month (72 points per panel): observed (horizontal) against the median across the nine realizations (vertical), with a bar from the lowest to the highest realization. Each spell is counted once, in the month it starts."
+#| fig-alt: "Two scatter plots. Dry spells average 1.3 to 2.3 days and wet spells 5 to 10 days. The points scatter around the diagonal and most bars cross it. For the longest observed spells, at the right of each panel, most medians lie below the diagonal."
 #| fig-width: 5.8
 #| fig-height: 3.3
 show_diagnostic("spell_length", panel_width_mm = 60, panel_height_mm = 60)
@@ -451,7 +454,7 @@ show_diagnostic("spell_length", panel_width_mm = 60, panel_height_mm = 60)
 
 A water system responds to basin-wide wet and dry conditions, so the correlation between cells matters as much as the statistics of each cell.
 @fig-crossgrid compares it for every pair of cells.
-The median realization is within 0.03 of the observed correlation for every pair and variable.
+The median realization is within 0.02 of the observed correlation for every pair and variable.
 This agreement is expected: each simulated day takes its values for all cells from one observed day, so the figure confirms the design more than it tests it.
 
 ```{r}

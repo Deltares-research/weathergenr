@@ -22,6 +22,16 @@
 #' with many realizations and/or large grid counts. Use `seed` for reproducible
 #' grid subsampling; the original RNG state is restored on exit.
 #'
+#' A day is wet when its precipitation exceeds the wet-day threshold of its own
+#' grid cell and calendar month. Spells are runs of wet or dry days in the
+#' continuous daily series. Each spell counts once, at its full length, in the
+#' month it starts, so a spell can run past the end of that month. February 28
+#' and March 1 are consecutive. Spells cut off by the start or end of the
+#' series, by a missing value or by a gap in the dates have an unknown length
+#' and are left out. These rules apply equally to observed and simulated series.
+#' A month in which no complete spell starts has no mean spell length and is
+#' left out of the spell errors.
+#'
 #' @param daily_sim List of simulated weather realizations. Each element should be
 #'   a list of data frames (one per grid cell), containing daily values and a `date` column.
 #' @param daily_obs List of observed weather data frames (one per grid cell). Each
@@ -36,7 +46,9 @@
 #'   water-year simulations (e.g., 10 for October). Used to correctly identify
 #'   complete observed and simulated years.
 #' @param wet_q Numeric between 0 and 1. Quantile threshold for wet days
-#'   (default = 0.2).
+#'   (default = 0.2), taken from the observed days with precipitation of each
+#'   grid cell and calendar month. Not used when `wet_threshold` is given, but
+#'   still validated, including against `extreme_q`.
 #' @param extreme_q Numeric between 0 and 1. Quantile threshold for extremely
 #'   wet days (default = 0.8).
 #' @param out_dir Character. Directory path to save generated plots. If `NULL`,
@@ -59,6 +71,11 @@
 #'   simplest way to speed up iterative work. Ignored when `save_plots = FALSE`.
 #' @param plot_style Optional presentation list; see the Plot styles section of
 #'   \code{\link{export_weather_plot}}. Default NULL preserves existing styling.
+#' @param wet_threshold Optional positive number. Absolute wet-day threshold in
+#'   the units of `precip`, for example 1 for 1 mm/day. When given, it replaces
+#'   the `wet_q` quantile in every grid cell and month, for the wet and dry day
+#'   counts, the spell lengths and the wet and dry regimes of the conditional
+#'   correlations. The default `NULL` uses `wet_q`.
 #' @param plot_device Optional graphics device passed to [ggplot2::ggsave()]
 #'   (default `NULL`, letting `ggsave()` infer it from the file extension).
 #'   Supplying a faster device, for example `ragg::agg_png`, typically halves
@@ -129,7 +146,8 @@ evaluate_weather_generator <- function(
     plot_dpi = 300,
     plot_device = NULL,
     output_dir = NULL,
-    plot_style = NULL
+    plot_style = NULL,
+    wet_threshold = NULL
 ) {
 
   # ============================================================================
@@ -161,7 +179,8 @@ evaluate_weather_generator <- function(
     extreme_q = extreme_q,
     verbose = verbose,
     parallel = parallel,
-    n_cores = n_cores
+    n_cores = n_cores,
+    wet_threshold = wet_threshold
   )
 
   if (!.is_int_scalar(eval_max_grids) || eval_max_grids < 1L) {
@@ -204,8 +223,13 @@ evaluate_weather_generator <- function(
     verbose = verbose,
     tag = "EVAL"
   )
+  wet_note <- if (is.null(wet_threshold)) {  # nolint: object_usage_linter. used in a .log() glue string
+    paste0("wet.q = ", wet_q)
+  } else {
+    paste0("wet.threshold = ", wet_threshold)
+  }
   .log(
-    paste0("Parameters: wet.q = {wet_q} | extreme.q = {extreme_q}"),
+    "Parameters: {wet_note} | extreme.q = {extreme_q}",
     verbose = verbose,
     tag = "EVAL"
   )
@@ -295,7 +319,8 @@ evaluate_weather_generator <- function(
     grid_count = grid_count,
     wet_quantile = wet_q,
     extreme_quantile = extreme_q,
-    year_start_month = year_start_month)
+    year_start_month = year_start_month,
+    wet_threshold = wet_threshold)
 
   # ============================================================================
   # PROCESS SIMULATED DATA
@@ -714,7 +739,8 @@ evaluate_weather_generator <- function(
     extreme_q,
     verbose,
     parallel,
-    n_cores
+    n_cores,
+    wet_threshold = NULL
 ) {
 
   if (is.null(daily_sim)) stop("'daily_sim' must not be NULL", call. = FALSE)
@@ -767,6 +793,12 @@ evaluate_weather_generator <- function(
     stop("'extreme_q' must be greater than 'wet_q'", call. = FALSE)
   }
 
+  if (!is.null(wet_threshold) &&
+      (!is.numeric(wet_threshold) || length(wet_threshold) != 1L ||
+       !is.finite(wet_threshold) || wet_threshold <= 0)) {
+    stop("'wet_threshold' must be NULL or a single positive number", call. = FALSE)
+  }
+
   if (!is.logical(verbose) || length(verbose) != 1L) {
     stop("'verbose' must be TRUE or FALSE", call. = FALSE)
   }
@@ -788,7 +820,8 @@ evaluate_weather_generator <- function(
 #' @keywords internal
 .summarize_observed_data <- function(daily_obs, variables, grid_count,
                                      wet_quantile, extreme_quantile,
-                                     year_start_month = 1L) {
+                                     year_start_month = 1L,
+                                     wet_threshold = NULL) {
 
   his.date <- daily_obs[[1]]$date
 
@@ -828,6 +861,7 @@ evaluate_weather_generator <- function(
       },
       .groups = "drop")
 
+  if (!is.null(wet_threshold)) mc_thresholds$wet.th <- wet_threshold
 
   his.stats <- .compute_timeseries_stats(
     data = his,
@@ -1131,8 +1165,9 @@ evaluate_weather_generator <- function(
   ) %>%
     dplyr::mutate(year = .data$year - min(.data$year) + 1)
 
-  wetdry <- data %>%
-    dplyr::left_join(mc_thresholds, by = c("id", "mon")) %>%
+  data_th <- dplyr::left_join(data, mc_thresholds, by = c("id", "mon"))
+
+  wetdry <- data_th %>%
     dplyr::group_by(.data$id, .data$mon) %>%
     dplyr::summarize(
       Wet_days = {
@@ -1146,20 +1181,9 @@ evaluate_weather_generator <- function(
         if (!is.finite(th) || th <= 0) sum(.data$precip <= 0, na.rm = TRUE) / year.num
         else sum(.data$precip <= th, na.rm = TRUE) / year.num
       },
-      Dry_spells = {
-        th <- .data$wet.th[1]
-        threshold <- if (!is.finite(th) || th <= 0) 0 else th
-        spells <- compute_spell_lengths(.data$precip, threshold = threshold, below = TRUE)
-        if (length(spells) == 0) NA_real_ else mean(spells)
-      },
-      Wet_spells = {
-        th <- .data$wet.th[1]
-        threshold <- if (!is.finite(th) || th <= 0) 0 else th
-        spells <- compute_spell_lengths(.data$precip, threshold = threshold, below = FALSE)
-        if (length(spells) == 0) NA_real_ else mean(spells)
-      },
       .groups = "drop"
     ) %>%
+    dplyr::left_join(.summarize_monthly_spells(data_th), by = c("id", "mon")) %>%
     tidyr::pivot_longer(
       cols = c("Wet_days", "Dry_days", "Dry_spells", "Wet_spells"),
       names_to = "stat.full",
@@ -1190,6 +1214,57 @@ evaluate_weather_generator <- function(
     cor = cor.data,
     cor.cond = cor.cond
   )
+}
+
+#' Mean wet and dry spell lengths by start month
+#'
+#' Finds spells in the continuous daily series of each grid cell, so a spell can
+#' cross month and year boundaries. Each day is classified with its own
+#' threshold. Only complete spells count: both neighbouring days must be
+#' observed and in the opposite state.
+#'
+#' @param data Data frame with one row per grid cell and day, and columns `id`,
+#'   `date`, `mon`, `precip` and `wet.th` (the wet-day threshold).
+#' @return Data frame with `id`, `mon`, `Dry_spells` and `Wet_spells` (mean
+#'   lengths in days, `NA` when no complete spell of that type starts in the
+#'   month). Months without any complete spell have no row.
+#' @keywords internal
+.summarize_monthly_spells <- function(data) {
+
+  data <- data[order(data$id, data$date), , drop = FALSE]
+  n <- nrow(data)
+
+  # Same fallback as the day counts: without a usable threshold, wet is > 0.
+  threshold <- ifelse(is.finite(data$wet.th) & data$wet.th > 0, data$wet.th, 0)
+  wet <- data$precip > threshold
+  observed <- !is.na(wet)
+
+  # A two-day step from the 28th to the 1st can only skip February 29.
+  step <- as.numeric(diff(data$date))
+  day <- .date_parts(data$date)$day
+  leap_step <- step == 2 & day[-n] == 28L & day[-1] == 1L
+  linked <- diff(data$id) == 0 & (step == 1 | leap_step) &
+    observed[-n] & observed[-1]
+
+  same_spell <- linked & wet[-n] == wet[-1]
+  first <- which(c(TRUE, !same_spell))
+  last <- which(c(!same_spell, TRUE))
+  complete <- c(FALSE, linked)[first] & c(linked, FALSE)[last]
+  first <- first[complete]
+  last <- last[complete]
+
+  dplyr::tibble(
+    id = data$id[first],
+    mon = data$mon[first],
+    wet = wet[first],
+    n_days = last - first + 1L
+  ) %>%
+    dplyr::group_by(.data$id, .data$mon) %>%
+    dplyr::summarize(
+      Dry_spells = if (all(.data$wet)) NA_real_ else mean(.data$n_days[!.data$wet]),
+      Wet_spells = if (any(.data$wet)) mean(.data$n_days[.data$wet]) else NA_real_,
+      .groups = "drop"
+    )
 }
 
 #' Summarize grouped statistics

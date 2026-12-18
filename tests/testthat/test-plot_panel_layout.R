@@ -113,3 +113,20 @@ test_that("compact facets handle four variables and keep singleton units", {
   styled <- style_weather_plot(p, "annual_pattern_temp_min")
   expect_equal(styled[[1]]$labels$y, "Mean (\u00b0C)")
 })
+
+test_that("the conditional correlation figure leaves out a regime without values", {
+  cond <- expand.grid(id1 = 1:4, rlz = 1:3, regime = c("all", "wet", "dry"),
+    stringsAsFactors = FALSE)
+  cond$id2 <- cond$id1
+  cond$variable1 <- "precip"
+  cond$variable2 <- "temp"
+  cond$Observed <- cond$id1 / 10
+  cond$Simulated <- cond$Observed + cond$rlz / 100
+  # An arid climate has too few wet days to report a wet-day correlation.
+  cond[cond$regime == "wet", c("Observed", "Simulated")] <- NA_real_
+  p <- .create_precip_cond_cor_plot(cond, list(alpha = 0.4), FALSE, FALSE, NULL)
+  built <- expect_no_warning(ggplot2::ggplot_build(p))
+  expect_equal(as.character(built$layout$layout$regime), c("all", "dry"))
+  styled <- style_weather_plot(p, "precip_cond_cor")
+  expect_equal(nrow(attr(styled, "weathergenr_panel_layout")$cells), 2)
+})

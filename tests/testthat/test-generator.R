@@ -27,7 +27,7 @@ testthat::test_that("returning styled generation plots preserves scientific outp
   on.exit(unlink(out_dir, recursive = TRUE), add = TRUE)
   args <- c(inputs, list(
     n_years = 16, n_realizations = 2, warm_pool_size = 10,
-    annual_knn_n = 3, year_start_month = 1, seed = 42,
+    year_start_month = 1, seed = 42,
     out_dir = out_dir, save_plots = FALSE, verbose = FALSE
   ))
   plain <- suppressWarnings(do.call(generate_weather, args))
@@ -71,7 +71,6 @@ testthat::test_that("generate_weather returns expected structure quickly", {
     warm_var = "precip",
     warm_signif = 0.8,
     warm_pool_size = 3,
-    annual_knn_n = 3,
     wet_q = 0.3,
     extreme_q = 0.8,
     out_dir = out_dir,
@@ -105,7 +104,6 @@ testthat::test_that("generate_weather validates wet/extreme thresholds", {
       warm_var = "precip",
       warm_signif = 0.8,
       warm_pool_size = 3,
-      annual_knn_n = 3,
       wet_q = 0.8,
       extreme_q = 0.8,
       out_dir = tempdir(),
@@ -133,7 +131,6 @@ testthat::test_that("generate_weather validates required daily variables", {
       warm_var = "precip",
       warm_signif = 0.8,
       warm_pool_size = 3,
-      annual_knn_n = 3,
       wet_q = 0.3,
       extreme_q = 0.8,
       out_dir = tempdir(),
@@ -396,6 +393,23 @@ testthat::test_that("run_weather_generator threads plot_dpi and plot_device into
   testthat::expect_identical(calls$evaluate$plot_device, grDevices::png)
 })
 
+testthat::test_that("run_weather_generator sends wet_threshold to the evaluation only", {
+  inputs <- make_generator_inputs()
+  calls <- new.env(parent = emptyenv())
+  .local_mock_run_steps(calls)
+
+  run_weather_generator(
+    obs_data  = inputs$obs_data,
+    obs_grid  = inputs$obs_grid,
+    obs_dates = inputs$obs_dates,
+    out_dir   = file.path(tempdir(), "weathergenr-run-wet-threshold"),
+    config    = .run_config(wet_threshold = 1)
+  )
+
+  testthat::expect_identical(calls$evaluate$wet_threshold, 1)
+  testthat::expect_false("wet_threshold" %in% names(calls$generate))
+})
+
 testthat::test_that("run_weather_generator defaults plot_dpi to 300 for both halves", {
   inputs <- make_generator_inputs()
   calls <- new.env(parent = emptyenv())
@@ -595,4 +609,10 @@ test_that("the renamed-argument helper resolves on suppliedness, not on value", 
     )
   )
   expect_identical(val, "default")
+})
+
+test_that("generation, resampling and evaluation share the default wet_q", {
+  expect_identical(formals(generate_weather)$wet_q, 0.2)
+  expect_identical(formals(resample_weather_dates)$wet_q, 0.2)
+  expect_identical(formals(evaluate_weather_generator)$wet_q, 0.2)
 })

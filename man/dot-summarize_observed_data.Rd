@@ -10,7 +10,8 @@
   grid_count,
   wet_quantile,
   extreme_quantile,
-  year_start_month = 1L
+  year_start_month = 1L,
+  wet_threshold = NULL
 )
 }
 \description{

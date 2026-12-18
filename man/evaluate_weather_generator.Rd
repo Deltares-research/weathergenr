@@ -24,7 +24,8 @@ evaluate_weather_generator(
   plot_dpi = 300,
   plot_device = NULL,
   output_dir = NULL,
-  plot_style = NULL
+  plot_style = NULL,
+  wet_threshold = NULL
 )
 }
 \arguments{
@@ -48,7 +49,9 @@ water-year simulations (e.g., 10 for October). Used to correctly identify
 complete observed and simulated years.}
 
 \item{wet_q}{Numeric between 0 and 1. Quantile threshold for wet days
-(default = 0.2).}
+(default = 0.2), taken from the observed days with precipitation of each
+grid cell and calendar month. Not used when \code{wet_threshold} is given, but
+still validated, including against \code{extreme_q}.}
 
 \item{extreme_q}{Numeric between 0 and 1. Quantile threshold for extremely
 wet days (default = 0.8).}
@@ -93,6 +96,12 @@ one directory argument has one name across \code{\link[=generate_weather]{genera
 
 \item{plot_style}{Optional presentation list; see the Plot styles section of
 \code{\link{export_weather_plot}}. Default NULL preserves existing styling.}
+
+\item{wet_threshold}{Optional positive number. Absolute wet-day threshold in
+the units of \code{precip}, for example 1 for 1 mm/day. When given, it replaces
+the \code{wet_q} quantile in every grid cell and month, for the wet and dry day
+counts, the spell lengths and the wet and dry regimes of the conditional
+correlations. The default \code{NULL} uses \code{wet_q}.}
 }
 \value{
 A named list of \code{ggplot2} plot objects with class "weather_assessment".
@@ -124,6 +133,16 @@ physical cores and is capped at \code{n_realizations}. For small/medium workload
 cluster startup overhead can outweigh gains; parallelization is most beneficial
 with many realizations and/or large grid counts. Use \code{seed} for reproducible
 grid subsampling; the original RNG state is restored on exit.
+
+A day is wet when its precipitation exceeds the wet-day threshold of its own
+grid cell and calendar month. Spells are runs of wet or dry days in the
+continuous daily series. Each spell counts once, at its full length, in the
+month it starts, so a spell can run past the end of that month. February 28
+and March 1 are consecutive. Spells cut off by the start or end of the
+series, by a missing value or by a gap in the dates have an unknown length
+and are left out. These rules apply equally to observed and simulated series.
+A month in which no complete spell starts has no mean spell length and is
+left out of the spell errors.
 }
 \examples{
 set.seed(1)

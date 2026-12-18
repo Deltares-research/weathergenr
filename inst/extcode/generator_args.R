@@ -10,7 +10,6 @@ warm_var         = config$warm_var
 warm_signif      = config$warm_signif
 warm_pool_size   = config$warm_pool_size
 warm_filter_bounds = config$warm_filter_bounds
-annual_knn_n     = config$annual_knn_n
 wet_q            = config$wet_q
 extreme_q        = config$extreme_q
 dry_spell_factor = config$dry_spell_factor

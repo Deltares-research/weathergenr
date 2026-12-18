@@ -207,10 +207,13 @@ knn_sample <- function(
 #' @param k Integer. Neighbours to consider.
 #' @param weights Numeric vector of per-column weights, or `NULL` for equal.
 #' @param u Numeric scalar in `[0, 1]`. Non-finite values fall back to 0.5.
+#' @param candidate_weight Optional numeric vector, one weight per candidate,
+#'   multiplied into the rank probabilities. `knn_sample()` has no equivalent.
 #' @return Integer row index of the drawn candidate.
 #' @keywords internal
 #' @noRd
-.knn_draw_one_rank <- function(candidates, target, k, weights, u) {
+.knn_draw_one_rank <- function(candidates, target, k, weights, u,
+                               candidate_weight = NULL) {
   # The sole caller passes cbind(), which is already a matrix; as.matrix()
   # would dispatch once per simulated day for nothing.
   if (!is.matrix(candidates)) candidates <- as.matrix(candidates)
@@ -252,6 +255,7 @@ knn_sample <- function(
   if (k_eff == 1L) return(nn_indices[1L])
 
   probs <- 1 / seq_len(k_eff)
+  if (!is.null(candidate_weight)) probs <- probs * candidate_weight[nn_indices]
   probs <- probs / sum(probs)
   if (!is.finite(u)) u <- 0.5
   u <- min(max(u, 0), 1 - .Machine$double.eps)
@@ -294,8 +298,9 @@ knn_sample <- function(
 #' @param year_start_month Integer in 1:12. First month of the simulation year.
 #'   Use 1 for calendar-year simulations, or another month for water-year
 #'   simulations.
-#' @param annual_knn_n Integer. Number of historical years sampled in the
-#'   annual KNN step.
+#' @param annual_knn_n Deprecated and ignored, with a warning when supplied. It
+#'   set the number of random draws from the nearest observed years; those years
+#'   now enter once each with their exact weights (see Details).
 #' @param wet_q Numeric between 0 and 1. Quantile used to define the wet
 #'   threshold for daily precipitation states.
 #' @param extreme_q Numeric between 0 and 1. Quantile used to define the very
@@ -314,24 +319,32 @@ knn_sample <- function(
 #' @param seed Optional integer. Base random seed for reproducibility.
 #'
 #' @details
-#' For each simulated year, a subset of observed water years is selected
-#' using annual KNN matching against `sim_annual_precip`. Daily weather is then
-#' generated sequentially:
+#' For each simulated year, the `ceiling(sqrt(N))` observed water years whose
+#' annual precipitation is closest to `sim_annual_precip` are selected from the
+#' `N` observed years. Their weights are proportional to `1 / rank`. Thresholds,
+#' monthly means and standard deviations, and transition probabilities are
+#' weighted statistics of these years. Daily weather is then generated
+#' sequentially:
 #'
 #' \enumerate{
 #'   \item The first day of each simulated year is sampled from observed
-#'         days matching the simulated month and day.
-#'   \item Subsequent days are generated using a Markov chain to simulate
-#'         wet and dry states.
-#'   \item Conditional on the simulated state, candidate observed days are
+#'         days matching the simulated month and day, by year weight.
+#'   \item On 60 percent of the subsequent days the simulation continues with
+#'         the next observed day, which preserves day-to-day persistence in all
+#'         variables. These days follow the observed transition probabilities.
+#'         When `dry_spell_factor` or `wet_spell_factor` changes those
+#'         probabilities, just enough of these days are replaced by a jump to
+#'         meet the changed probabilities.
+#'   \item On the other days a Markov chain draws the next wet or dry state and
+#'         the simulation jumps to another observed day. Candidate days are
 #'         selected using calendar constraints and expanded search windows.
-#'   \item A daily KNN step on precipitation and temperature anomalies is
-#'         used to select the next-day weather values.
+#'   \item A daily KNN step on precipitation and temperature anomalies,
+#'         each scaled by its monthly standard deviation, is used to select the
+#'         next-day weather values. Candidates from the observed year of the
+#'         previous day are used when there are any, and candidates from closer
+#'         years are more likely to be drawn. The previous day is not repeated
+#'         unless no other day fits.
 #' }
-#'
-#' In calendar-year mode (`year_start_month == 1`), transitions that cross
-#' December to January are explicitly excluded to avoid cross-year
-#' contamination.
 #'
 #' @return
 #' A `Date` vector of length equal to `nrow(sim_dates_df)`, giving the
@@ -349,7 +362,7 @@ resample_weather_dates <- function(
     obs_dates_df,
     sim_dates_df,
     year_start_month = 1,
-    annual_knn_n = 100,
+    annual_knn_n = NULL,
     wet_q = 0.2,
     extreme_q = 0.8,
     dry_spell_factor = rep(1, 12),
@@ -362,11 +375,13 @@ resample_weather_dates <- function(
     stop("year_start_month must be a single integer between 1 and 12", call. = FALSE)
   }
 
+  if (!is.null(annual_knn_n)) .warn_annual_knn_n()
+
   # SET RNG
   base_seed <- if (is.null(seed)) NULL else seed
 
-  .draw_one <- function(x) {
-    if (length(x) == 1L) x else sample(x, 1L)
+  .draw_one <- function(x, weight) {
+    if (length(x) == 1L) x else x[sample.int(length(x), 1L, prob = weight[x])]
   }
 
   if (!is.null(base_seed)) {
@@ -417,46 +432,42 @@ resample_weather_dates <- function(
   sim_obs_date <- rep(NA_real_, n_sim_day)
   sim_obs_idx <- integer(n_sim_day)
 
-  # Weights used in daily KNN sampling
-  knn_weight_precip <- 100
-  knn_weight_temp <- 10
-
   # Constants
+  # Share of days on which the simulation continues with the next observed day.
+  # Between such days the Markov chain draws a state and the daily KNN picks a
+  # day to jump to. Every jump breaks day-to-day persistence, while long runs
+  # copy the observed record. At 0.6 runs average about five observed days and
+  # a simulated month is almost never an exact copy of an observed one.
+  continue_prob <- 0.6
   offsets7  <- -3:3
   offsets61 <- -30:30
 
   rn_all <- runif(n_sim_day)
   daily_knn_u <- runif(n_sim_day)
+  continue_u <- runif(n_sim_day)
   k_annual <- ceiling(sqrt(length(obs_annual_precip)))
+  use_spell_factors <- any(dry_spell_factor != 1) || any(wet_spell_factor != 1)
   obs_idx_by_year <- split(seq_along(obs_wyear), obs_wyear)
-  annual_seed_by_year <- if (is.null(base_seed)) NULL else base_seed + seq_len(n_years)
 
   for (y in seq_len(n_years)) {
 
     year_day0_idx <- (y - 1L) * 365L + 1L
     if (year_day0_idx > n_sim_day) break
 
-    # Annual KNN: select observed years
-    obs_year_draw_idx <- knn_sample(
-      candidates = obs_annual_precip,
-      target = sim_annual_precip[y],
-      k = k_annual,
-      n = annual_knn_n,
-      prob = TRUE,
-      seed = if (is.null(annual_seed_by_year)) NULL else annual_seed_by_year[y]
-    )
+    # Annual KNN: the k_annual observed years closest to this year's target.
+    # Each year enters once, and its influence on every statistic below comes
+    # from its rank weight (1, 1/2, 1/3, ...) rather than from repeated draws.
+    obs_year_rank <- order(abs(obs_annual_precip - sim_annual_precip[y]))[seq_len(k_annual)]
+    obs_year_near <- obs_wyear_levels[obs_year_rank]
+    year_weight <- 1 / seq_len(k_annual)
 
-    obs_year_draw <- obs_wyear_levels[obs_year_draw_idx]
+    obs_year_rows <- obs_idx_by_year[as.character(obs_year_near)]
+    obs_subset_idx <- unlist(obs_year_rows, use.names = FALSE)
 
-    # Built fresh each simulated year. A cache keyed on the drawn year sequence
-    # used to wrap this block, but `obs_year_draw` is `annual_knn_n` (100-120)
-    # order-dependent draws with replacement, so two years never produced the
-    # same key -- measured hit rate was 0 for every (n_years, annual_knn_n)
-    # combination tried. It cost a per-year `paste()` over 120 values and, worse,
-    # retained every subset (7 vectors of ~40,000 elements plus a lookup list)
-    # for the whole call, in every parallel worker.
-    obs_subset_idx <- unlist(obs_idx_by_year[as.character(obs_year_draw)], use.names = FALSE)
-    obs_subset_idx <- obs_subset_idx[!is.na(obs_subset_idx)]
+    # Scaled to average 1 per day, so weighted counts still measure the number
+    # of observed days behind them.
+    obs_weight_sub <- rep(year_weight, lengths(obs_year_rows))
+    obs_weight_sub <- obs_weight_sub / mean(obs_weight_sub)
 
     obs_precip_sub  <- obs_daily_precip[obs_subset_idx]
     obs_temp_sub  <- obs_daily_temp[obs_subset_idx]
@@ -476,6 +487,7 @@ resample_weather_dates <- function(
 
     obs_precip_by_month <- split(obs_precip_sub, obs_month_sub)
     obs_temp_by_month <- split(obs_temp_sub, obs_month_sub)
+    obs_weight_by_month <- split(obs_weight_sub, obs_month_sub)
 
     month_chr <- as.character(1:12)
     obs_month_mean_precip <- setNames(rep(NA_real_, 12L), month_chr)
@@ -486,23 +498,23 @@ resample_weather_dates <- function(
     for (m in month_chr) {
       vals_p <- obs_precip_by_month[[m]]
       if (!is.null(vals_p) && length(vals_p)) {
-        obs_month_mean_precip[m] <- mean(vals_p)
-        obs_month_sd_precip[m] <- stats::sd(vals_p)
+        obs_month_mean_precip[m] <- stats::weighted.mean(vals_p, obs_weight_by_month[[m]])
+        obs_month_sd_precip[m] <- .weighted_sd(vals_p, obs_weight_by_month[[m]])
       }
 
       vals_t <- obs_temp_by_month[[m]]
       if (!is.null(vals_t) && length(vals_t)) {
-        obs_month_mean_temp[m] <- mean(vals_t)
-        obs_month_sd_temp[m] <- stats::sd(vals_t)
+        obs_month_mean_temp[m] <- stats::weighted.mean(vals_t, obs_weight_by_month[[m]])
+        obs_month_sd_temp[m] <- .weighted_sd(vals_t, obs_weight_by_month[[m]])
       }
     }
 
-    obs_month_mean_precip[is.na(obs_month_mean_precip)] <- mean(obs_precip_sub)
-    obs_month_mean_temp[is.na(obs_month_mean_temp)] <- mean(obs_temp_sub)
+    obs_month_mean_precip[is.na(obs_month_mean_precip)] <- stats::weighted.mean(obs_precip_sub, obs_weight_sub)
+    obs_month_mean_temp[is.na(obs_month_mean_temp)] <- stats::weighted.mean(obs_temp_sub, obs_weight_sub)
 
     # Global fallback
-    obs_month_sd_precip[is.na(obs_month_sd_precip)] <- sd(obs_precip_sub)
-    obs_month_sd_temp[is.na(obs_month_sd_temp)] <- sd(obs_temp_sub)
+    obs_month_sd_precip[is.na(obs_month_sd_precip)] <- .weighted_sd(obs_precip_sub, obs_weight_sub)
+    obs_month_sd_temp[is.na(obs_month_sd_temp)] <- .weighted_sd(obs_temp_sub, obs_weight_sub)
 
     # Apply SD floor (numerical consistency)
     sd_floor_precip <- 0.1
@@ -510,27 +522,30 @@ resample_weather_dates <- function(
     obs_month_sd_precip <- pmax(obs_month_sd_precip, sd_floor_precip)
     obs_month_sd_temp <- pmax(obs_month_sd_temp, sd_floor_temp)
 
+    # Weights multiply squared differences, so 1 / SD^2 puts precipitation and
+    # temperature on the same unit-free scale.
     knn_weights_by_month <- lapply(seq_along(year_month_order), function(i) {
-      c(knn_weight_precip / obs_month_sd_precip[year_month_order[i]],
-        knn_weight_temp / obs_month_sd_temp[year_month_order[i]])
+      c(1 / obs_month_sd_precip[year_month_order[i]]^2,
+        1 / obs_month_sd_temp[year_month_order[i]]^2)
     })
 
     # Thresholds aligned to year_month_order
     wet_threshold_by_month_order <- sapply(year_month_order, function(m) {
-      vals <- obs_precip_by_month[[as.character(m)]]
-      if (is.null(vals) || !length(vals)) NA_real_ else quantile(vals, wet_q, names = FALSE)
+      m <- as.character(m)
+      .weighted_quantile(obs_precip_by_month[[m]], obs_weight_by_month[[m]], wet_q)
     })
 
     extreme_threshold_by_month_order <- sapply(year_month_order, function(m) {
-      vals <- obs_precip_by_month[[as.character(m)]]
-      if (is.null(vals) || !length(vals)) return(NA_real_)
-      vals <- vals[vals > 0]
-      if (!length(vals)) NA_real_ else quantile(vals, extreme_q, names = FALSE)
+      m <- as.character(m)
+      pos <- obs_precip_by_month[[m]] > 0
+      .weighted_quantile(obs_precip_by_month[[m]][pos], obs_weight_by_month[[m]][pos], extreme_q)
     })
 
-    wet_threshold_by_month_order[is.na(wet_threshold_by_month_order)] <- quantile(obs_precip_sub, wet_q)
+    wet_threshold_by_month_order[is.na(wet_threshold_by_month_order)] <-
+      .weighted_quantile(obs_precip_sub, obs_weight_sub, wet_q)
+    pos <- obs_precip_sub > 0
     extreme_threshold_by_month_order[is.na(extreme_threshold_by_month_order)] <-
-      quantile(obs_precip_sub[obs_precip_sub > 0], extreme_q)
+      .weighted_quantile(obs_precip_sub[pos], obs_weight_sub[pos], extreme_q)
 
     # Markov probabilities, one row per month of the simulation year.
     # .markov_month_probs() rather than the exported
@@ -540,7 +555,7 @@ resample_weather_dates <- function(
     # length-n_sim_day allocations per simulated year.
     sim_target_year <- if (use_water_year) (year_start + y) else (year_start + y - 1L)
     in_year <- sim_wyear == sim_target_year
-    markov_probs <- .markov_month_probs(
+    month_probs <- function(dry_factor, wet_factor) .markov_month_probs(
       precip_lag0 = obs_precip_sub[-1],
       precip_lag1 = obs_precip_sub[-length(obs_precip_sub)],
       month_lag0  = obs_month_sub[-1],
@@ -552,12 +567,15 @@ resample_weather_dates <- function(
       month_order = year_month_order,
       months_present = year_month_order %in% unique(sim_month[in_year]),
       use_water_year = use_water_year,
-      dry_spell_factor_month = dry_spell_factor,
-      wet_spell_factor_month = wet_spell_factor,
+      dry_spell_factor_month = dry_factor,
+      wet_spell_factor_month = wet_factor,
       dirichlet_alpha = 1.0,
       wet_q = wet_q,
-      extreme_q = extreme_q
+      extreme_q = extreme_q,
+      day_weight = obs_weight_sub[-1]
     )
+    markov_probs <- month_probs(dry_spell_factor, wet_spell_factor)
+    if (use_spell_factors) observed_probs <- month_probs(rep(1, 12), rep(1, 12))
 
     # FIRST DAY OF THIS SIM YEAR
     first_month <- sim_month[year_day0_idx]
@@ -569,16 +587,8 @@ resample_weather_dates <- function(
     if (!length(day0_candidates)) day0_candidates <- which(obs_month_sub == first_month)
     if (!length(day0_candidates)) day0_candidates <- seq_along(obs_precip_sub)
 
-    # Calendar-year safeguard: forbid observed Dec->Jan cross-year transitions
-    if (!use_water_year && y > 1L) {
-      prev_obs_year <- obs_wyear_sub[sim_obs_idx[year_day0_idx - 1L]]
-      day0_candidates <- day0_candidates[obs_wyear_sub[day0_candidates] == prev_obs_year]
-      if (!length(day0_candidates)) {
-        day0_candidates <- which(obs_wyear_sub == prev_obs_year & obs_month_sub == first_month)
-      }
-    }
-
-    obs_i0 <- .draw_one(day0_candidates)
+    # The observed year that starts a simulated year is drawn by its rank weight
+    obs_i0 <- .draw_one(day0_candidates, obs_weight_sub)
     sim_daily_precip[year_day0_idx] <- obs_precip_sub[obs_i0]
     sim_daily_temp[year_day0_idx] <- obs_temp_sub[obs_i0]
     sim_obs_date[year_day0_idx] <- obs_date_sub[obs_i0]
@@ -610,21 +620,48 @@ resample_weather_dates <- function(
       m_idx_prev <- month_to_year_index[sim_month[t_prev]]
       if (is.na(m_idx_prev)) m_idx_prev <- 1L
 
-      sim_precip_state[t_sim] <- markov_next_state(
-        state_prev = sim_precip_state[t_prev],
-        u_rand = rn_all[t_prev],
-        idx = m_idx_prev,
-        p00 = markov_probs[, 1L],
-        p01 = markov_probs[, 2L],
-        p10 = markov_probs[, 4L],
-        p11 = markov_probs[, 5L],
-        p20 = markov_probs[, 7L],
-        p21 = markov_probs[, 8L]
-      )
-
       cur_month <- sim_month[t_sim]
       m_idx <- month_to_year_index[cur_month]
       if (is.na(m_idx)) m_idx <- 1L
+
+      # Continue with the next observed day. Over the observed record these days
+      # follow the observed transition probabilities, so the chain is kept.
+      next_state <- NA_integer_
+      i <- sim_obs_idx[t_prev] + 1L
+      if (continue_u[t_sim] < continue_prob && i > 1L && i <= length(obs_precip_sub) &&
+          obs_wyear_sub[i] == obs_wyear_sub[i - 1L]) {
+        state_obs <- (obs_precip_sub[i] > wet_threshold_by_month_order[m_idx]) +
+          (obs_precip_sub[i] > extreme_threshold_by_month_order[m_idx])
+        if (use_spell_factors) {
+          cols <- 3L * sim_precip_state[t_prev] + 1:3
+          next_state <- .coupled_state(state_obs, observed_probs[m_idx_prev, cols],
+            markov_probs[m_idx_prev, cols], continue_u[t_sim] / continue_prob, rn_all[t_prev])
+        }
+        if (is.na(next_state)) {
+          sim_daily_precip[t_sim] <- obs_precip_sub[i]
+          sim_daily_temp[t_sim] <- obs_temp_sub[i]
+          sim_obs_date[t_sim] <- obs_date_sub[i]
+          sim_obs_idx[t_sim] <- i
+          sim_precip_state[t_sim] <- state_obs
+          next
+        }
+      }
+
+      # Otherwise draw a state and jump to a matching observed day
+      if (is.na(next_state)) {
+        next_state <- markov_next_state(
+          state_prev = sim_precip_state[t_prev],
+          u_rand = rn_all[t_prev],
+          idx = m_idx_prev,
+          p00 = markov_probs[, 1L],
+          p01 = markov_probs[, 2L],
+          p10 = markov_probs[, 4L],
+          p11 = markov_probs[, 5L],
+          p20 = markov_probs[, 7L],
+          p21 = markov_probs[, 8L]
+        )
+      }
+      sim_precip_state[t_sim] <- next_state
 
       obs_day_candidates <- obs_day_lookup[[sim_monthday_key[t_sim]]]
       if (!length(obs_day_candidates)) obs_day_candidates <- which(obs_month_sub == cur_month)
@@ -639,7 +676,7 @@ resample_weather_dates <- function(
       obs_window_idx <- expand_indices(obs_day_candidates, offsets7, length(obs_precip_sub))
 
       if (!length(obs_window_idx)) {
-        i <- .draw_one(obs_day_candidates)
+        i <- .draw_one(obs_day_candidates, obs_weight_sub)
         sim_daily_precip[t_sim] <- obs_precip_sub[i]
         sim_daily_temp[t_sim] <- obs_temp_sub[i]
         sim_obs_date[t_sim] <- obs_date_sub[i]
@@ -676,7 +713,7 @@ resample_weather_dates <- function(
           fb <- fb[obs_wyear_sub[fb] == obs_wyear_sub[fb + 1L]]
         }
 
-        i <- .draw_one(fb)
+        i <- .draw_one(fb, obs_weight_sub)
         sim_daily_precip[t_sim] <- obs_precip_sub[i]
         sim_daily_temp[t_sim] <- obs_temp_sub[i]
         sim_obs_date[t_sim] <- obs_date_sub[i]
@@ -697,13 +734,23 @@ resample_weather_dates <- function(
           fb <- fb[obs_wyear_sub[fb] == obs_wyear_sub[fb + 1L]]
         }
 
-        i <- .draw_one(fb)
+        i <- .draw_one(fb, obs_weight_sub)
         sim_daily_precip[t_sim] <- obs_precip_sub[i]
         sim_daily_temp[t_sim] <- obs_temp_sub[i]
         sim_obs_date[t_sim] <- obs_date_sub[i]
         sim_obs_idx[t_sim] <- i
         next
       }
+
+      # Do not repeat the previous day while any other day offers the transition
+      repeats <- obs_day0_idx == sim_obs_idx[t_prev] - 1L
+      if (!all(repeats)) obs_day0_idx <- obs_day0_idx[!repeats]
+
+      # Stay in the observed year of the previous day when it offers a matching
+      # transition. Restricting before the KNN keeps the nearest-neighbour choice;
+      # restricting after it would replace that choice with a random day.
+      same_year <- obs_wyear_sub[obs_day0_idx] == obs_wyear_sub[sim_obs_idx[t_prev]]
+      if (any(same_year)) obs_day0_idx <- obs_day0_idx[same_year]
 
       obs_day1_idx <- obs_day0_idx + 1L
       obs_precip_day1 <- obs_precip_sub[obs_day1_idx]
@@ -730,18 +777,11 @@ resample_weather_dates <- function(
         target = c(cur_sim_daily_precip_anom, cur_sim_daily_temp_anom),
         k = knn_daily_k,
         weights = knn_weights_by_month[[m_idx]],
-        u = daily_knn_u[t_sim]
+        u = daily_knn_u[t_sim],
+        candidate_weight = obs_weight_sub[obs_day0_idx]
       )
 
       draw_idx <- get_result_index(idx = knn_draw_pos, candidate_precip = obs_precip_day1)
-
-      # Enforce same-year constraint AFTER KNN (both calendar- and water-year modes)
-      {
-        prev_obs_year <- obs_wyear_sub[sim_obs_idx[t_prev]]
-        valid <- which(obs_wyear_sub[obs_day1_idx] == prev_obs_year)
-        if (length(valid)) draw_idx <- draw_idx[draw_idx %in% valid]
-        if (!length(draw_idx)) draw_idx <- .draw_one(valid)
-      }
 
       if (is.na(draw_idx) || draw_idx < 1L || draw_idx > length(obs_precip_day1)) {
         draw_idx <- sample(seq_along(obs_precip_day1), 1L)
@@ -756,6 +796,53 @@ resample_weather_dates <- function(
 
   class(sim_obs_date) <- "Date"
   sim_obs_date
+}
+
+
+#' State that reconciles an observed transition with adjusted probabilities
+#'
+#' Continuing with the next observed day reproduces the observed transition
+#' probabilities `p`. When spell factors ask for other probabilities `q`, the
+#' observed state `s` is kept with probability `min(1, q[s] / p[s])`, and
+#' otherwise replaced by a state drawn in proportion to `max(0, q - p)`. The
+#' resulting states follow `q` exactly, with as few replacements as possible.
+#'
+#' @param state Integer 0, 1 or 2, the state of the next observed day.
+#' @param p,q Numeric vectors of length 3, observed and adjusted probabilities
+#'   of the next state.
+#' @param u_keep,u_draw Uniform random numbers for the two decisions.
+#' @return `NA` when the observed state is kept, otherwise the new state.
+#' @keywords internal
+#' @noRd
+.coupled_state <- function(state, p, q, u_keep, u_draw) {
+  if (u_keep * p[state + 1L] <= q[state + 1L]) return(NA_integer_)
+  excess <- cumsum(pmax(q - p, 0))
+  which(u_draw * excess[3L] <= excess)[1L] - 1L
+}
+
+
+#' Weighted quantile and standard deviation
+#'
+#' The quantile is the smallest value whose cumulative weight share reaches
+#' `prob`. Both are what the unweighted statistics converge to when each
+#' observation is repeated in proportion to its weight.
+#'
+#' @param x Numeric vector.
+#' @param w Numeric vector of non-negative weights, as long as `x`.
+#' @param prob Numeric between 0 and 1.
+#' @return A single number; `NA` for the quantile of an empty vector.
+#' @keywords internal
+#' @noRd
+.weighted_quantile <- function(x, w, prob) {
+  if (!length(x)) return(NA_real_)
+  o <- order(x)
+  share <- cumsum(w[o]) / sum(w)
+  # The tolerance keeps rounding in cumsum() from moving the result up one value
+  x[o][which(share >= prob - 1e-12)[1L]]
+}
+
+.weighted_sd <- function(x, w) {
+  sqrt(stats::weighted.mean((x - stats::weighted.mean(x, w))^2, w))
 }
 
 
@@ -1001,6 +1088,9 @@ estimate_monthly_markov_probs <- function(
 #'   month with no simulated day in the target year.
 #' @param use_water_year Logical. Selects the lag guard when `year_lag0` and
 #'   `year_lag1` are absent.
+#' @param day_weight Numeric vector as long as `precip_lag0`, the weight of each
+#'   transition in the counts. It should average 1, because the smoothing is set
+#'   from the unweighted number of transitions.
 #' @return Numeric matrix, `length(month_order)` rows by 9 columns ordered
 #'   `00, 01, 02, 10, 11, 12, 20, 21, 22`.
 #' @keywords internal
@@ -1021,8 +1111,12 @@ estimate_monthly_markov_probs <- function(
     wet_spell_factor_month,
     dirichlet_alpha = 1.0,
     wet_q = 0.2,
-    extreme_q = 0.8
+    extreme_q = 0.8,
+    day_weight = rep(1, length(precip_lag0))
 ) {
+
+  # Evaluated before precip_lag0 is filtered below, which would shorten the default
+  force(day_weight)
 
   use_spell_adjustment <- any(abs(dry_spell_factor_month - 1) > 1e-10) ||
     any(abs(wet_spell_factor_month - 1) > 1e-10)
@@ -1034,12 +1128,14 @@ estimate_monthly_markov_probs <- function(
     precip_lag1 <- precip_lag1[keep_idx]
     month_lag0  <- month_lag0[keep_idx]
     month_lag1  <- month_lag1[keep_idx]
+    day_weight  <- day_weight[keep_idx]
   } else if (!use_water_year) {
     keep_idx <- month_lag0 >= month_lag1
     precip_lag0 <- precip_lag0[keep_idx]
     precip_lag1 <- precip_lag1[keep_idx]
     month_lag0  <- month_lag0[keep_idx]
     month_lag1  <- month_lag1[keep_idx]
+    day_weight  <- day_weight[keep_idx]
   }
 
   # Map each observation to month index
@@ -1096,18 +1192,19 @@ estimate_monthly_markov_probs <- function(
 
     s1 <- state_lag1[x]
     s0 <- state_lag0[x]
+    w <- day_weight[x]
 
-    n00 <- sum(s1 == 0 & s0 == 0)
-    n01 <- sum(s1 == 0 & s0 == 1)
-    n02 <- sum(s1 == 0 & s0 == 2)
+    n00 <- sum(w * (s1 == 0 & s0 == 0))
+    n01 <- sum(w * (s1 == 0 & s0 == 1))
+    n02 <- sum(w * (s1 == 0 & s0 == 2))
 
-    n10 <- sum(s1 == 1 & s0 == 0)
-    n11 <- sum(s1 == 1 & s0 == 1)
-    n12 <- sum(s1 == 1 & s0 == 2)
+    n10 <- sum(w * (s1 == 1 & s0 == 0))
+    n11 <- sum(w * (s1 == 1 & s0 == 1))
+    n12 <- sum(w * (s1 == 1 & s0 == 2))
 
-    n20 <- sum(s1 == 2 & s0 == 0)
-    n21 <- sum(s1 == 2 & s0 == 1)
-    n22 <- sum(s1 == 2 & s0 == 2)
+    n20 <- sum(w * (s1 == 2 & s0 == 0))
+    n21 <- sum(w * (s1 == 2 & s0 == 1))
+    n22 <- sum(w * (s1 == 2 & s0 == 2))
 
     p_dry <- c(n00, n01, n02) + dirichlet_alpha_m_eff
     p_wet <- c(n10, n11, n12) + dirichlet_alpha_m_eff

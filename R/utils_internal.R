@@ -553,3 +553,15 @@ format_elapsed <- function(start_time) {
 
   new
 }
+
+
+#' Warn that `annual_knn_n` no longer has an effect
+#' @keywords internal
+#' @noRd
+.warn_annual_knn_n <- function() {
+  warning(
+    "'annual_knn_n' is deprecated and ignored, and will be removed in a future ",
+    "release. The nearest observed years are now weighted exactly.",
+    call. = FALSE
+  )
+}
