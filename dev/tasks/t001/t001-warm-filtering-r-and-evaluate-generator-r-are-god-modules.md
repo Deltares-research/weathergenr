@@ -6,10 +6,12 @@ former_id: t2608151255
 status: backlog
 effort: 1
 area: code
+waiting_on: time
+waiting_for: the next large change to either file
 origin: review-2026-08-15
 queue:
 created: 2026-08-15
-updated: 2026-11-28
+updated: 2026-12-16
 ---
 
 > [!note] Overview

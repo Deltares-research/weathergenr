@@ -4,10 +4,12 @@ type: todo-item
 sequence: 6
 status: backlog
 area: code
+waiting_on: agent
+waiting_for: compare methods and propose a design
 origin: Return-level figure review, 2026-12-10
 queue:
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-16
 ---
 
 > [!note] Overview

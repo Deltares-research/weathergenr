@@ -6,11 +6,13 @@ former_id: t2608151255c
 status: active
 effort: 1
 area: code
+waiting_on: owner
+waiting_for: review the naming rule in AGENTS.md
 origin: review-2026-08-15
 branch: t003
 queue:
 created: 2026-08-15
-updated: 2026-11-28
+updated: 2026-12-16
 ---
 
 > [!note] Overview

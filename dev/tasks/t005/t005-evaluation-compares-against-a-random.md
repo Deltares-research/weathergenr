@@ -5,10 +5,12 @@ sequence: 5
 status: active
 branch: main
 area: code
+waiting_on: owner
+waiting_for: review the evaluation fix before it lands
 origin: BlueEarth CST WF3 consistency check, 2026-12-08
 queue:
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-16
 ---
 
 > [!note] Overview
