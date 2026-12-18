@@ -469,10 +469,20 @@ panel_plots <- lapply(seq_len(nrow(layout)), function(i) {
 result <- original
 for (i in seq_along(result$layers)) {
   data <- result$layers[[i]]$data
+  geom <- result$layers[[i]]$geom
+  # The observed range band and mean line of the annual_precip panels are
+  # references, not series: recolour them and keep their own weight and alpha.
+  if (inherits(geom, "GeomRect")) {
+    result$layers[[i]]$aes_params$fill <- style$colors$observed
+    next
+  }
   role <- if ("Observed" %in% names(data)) "observed" else
     if (any(c("Simulated", "series", "rlz") %in% names(data))) "simulated" else "observed"
   result$layers[[i]]$aes_params$colour <- style$colors[[role]]
-  result$layers[[i]]$aes_params$linewidth <- style[[paste0(role, "_linewidth_mm")]]
+  if (inherits(geom, "GeomHline")) next
+  if (!inherits(geom, "GeomPoint")) {
+    result$layers[[i]]$aes_params$linewidth <- style[[paste0(role, "_linewidth_mm")]]
+  }
   result$layers[[i]]$aes_params$alpha <- style[[paste0(role, "_alpha")]]
 }
 years <- unlist(lapply(original$layers, function(layer) layer$data$year), use.names = FALSE)
@@ -510,6 +520,12 @@ result <- result +
     axis.text = ggplot2::element_text(colour = annual_style$colors$text),
     axis.title = ggplot2::element_text(colour = annual_style$colors$axis_label)
   )
+if (inherits(original$facet, "FacetWrap")) {
+  result <- result + ggplot2::theme(
+    strip.background = ggplot2::element_rect(fill = "white", colour = NA),
+    strip.text = ggplot2::element_text(colour = annual_style$colors$text, hjust = 0)
+  )
+}
 
 result
 }

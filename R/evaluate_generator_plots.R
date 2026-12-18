@@ -803,8 +803,12 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
 
 #' Create annual mean precipitation diagnostic plot
 #'
-#' Compares annual mean precipitation time series: simulated realizations are plotted as
-#' multiple lines/points and the observed series is overlaid as a single reference series.
+#' Draws the annual mean precipitation of each series in its own panel on
+#' shared axes: the observed series first, then one panel per realization.
+#' Every panel carries the observed mean as a horizontal line and the observed
+#' range as a band, so each realization is read against the observed record
+#' rather than year by year against it: each series counts its years from 1,
+#' and a simulated year has no observed counterpart.
 #'
 #' @param stats_annual_aavg_sim Data frame of simulated annual aggregated statistics.
 #' @param stats_annual_aavg_obs Data frame of observed annual aggregated statistics.
@@ -829,32 +833,93 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
   obs_precip <- stats_annual_aavg_obs %>%
     dplyr::filter(stat == "mean", variable == "precip")
 
-  # This plot used to apply no theme at all -- so it alone rendered in ggplot2's
-  # default grey while its ten siblings were themed -- and it wrote itself
-  # rather than going through the shared exporter, which is how it also came to
-  # hardcode dpi and ignore plot_dpi/plot_device entirely.
+  # One panel per series: the observed record first, then the realizations in
+  # their own order. Each layer keeps its own data, with Observed or Simulated
+  # in it, because style_weather_plot() assigns a layer's role from its columns.
+  rlz_levels <- sort(unique(sim_precip$rlz))
+  series_levels <- c("Observed", paste("Realization", rlz_levels))
+  sim_precip$series <- factor(paste("Realization", sim_precip$rlz),
+                              levels = series_levels)
+  obs_precip$series <- factor(rep("Observed", nrow(obs_precip)),
+                              levels = series_levels)
+
+  observed_col <- .plot_color(plot_config$plot_style, "observed", "blue")
+  simulated_col <- .plot_color(plot_config$plot_style, "simulated", "black")
+
   p <- ggplot() + theme_weathergenr()
+
+  # The observed range and mean have no series column, so they repeat in every
+  # panel. No band is drawn across realizations: serial years of different
+  # series do not correspond.
+  if (nrow(obs_precip) > 0) {
+    observed_ref <- data.frame(
+      ymin = min(obs_precip$Observed, na.rm = TRUE),
+      ymax = max(obs_precip$Observed, na.rm = TRUE),
+      yintercept = mean(obs_precip$Observed, na.rm = TRUE)
+    )
+    p <- p +
+      geom_rect(
+        data = observed_ref,
+        aes(xmin = -Inf, xmax = Inf, ymin = ymin, ymax = ymax),
+        inherit.aes = FALSE,
+        fill = observed_col,
+        # Half the ribbon alpha: the band fills most of every panel and sits
+        # behind the series, so at full ribbon alpha it outweighs them.
+        alpha = .PLOT_GEOM$area$ribbon$alpha / 2
+      ) +
+      geom_hline(
+        data = observed_ref,
+        aes(yintercept = yintercept),
+        color = observed_col,
+        linewidth = .PLOT_GEOM$line$trace_hued$linewidth
+      )
+  }
+
   p <- .add_line_if_possible(
     p = p,
     data = sim_precip,
     mapping = aes(x = year, y = Simulated, group = rlz),
-    linewidth = .PLOT_GEOM$line$trace_mono$linewidth,
-    alpha = .PLOT_GEOM$line$trace_mono$alpha,
-    color = .plot_color(plot_config$plot_style, "simulated", "black"),
+    linewidth = .PLOT_GEOM$line$trace_hued$linewidth,
+    alpha = .PLOT_GEOM$line$trace_hued$alpha,
+    color = simulated_col,
     group_col = "rlz"
   )
+  if (nrow(sim_precip) > 0) {
+    p <- p + geom_point(
+      data = sim_precip,
+      aes(x = year, y = Simulated),
+      color = simulated_col,
+      size = .PLOT_GEOM$point$summary$size / 2,
+      alpha = .PLOT_GEOM$line$trace_hued$alpha
+    )
+  }
 
-  # observed
   if (nrow(obs_precip) >= 2) {
     p <- p + geom_line(
       data = obs_precip,
       aes(x = year, y = Observed, group = 1),
-      color = .plot_color(plot_config$plot_style, "observed", "blue"),
-      linewidth = .PLOT_GEOM$line$observed$linewidth
+      color = observed_col,
+      linewidth = .PLOT_GEOM$line$trace_hued$linewidth
+    )
+  }
+  if (nrow(obs_precip) > 0) {
+    p <- p + geom_point(
+      data = obs_precip,
+      aes(x = year, y = Observed),
+      color = observed_col,
+      size = .PLOT_GEOM$point$summary$size / 2
     )
   }
 
-  p <- p + labs(x = "Serial year", y = "mm/day")
+  # Wider than tall: about two columns for every row.
+  n_panels <- length(series_levels)
+  p <- p +
+    facet_wrap(~series, ncol = ceiling(sqrt(2 * n_panels)), drop = FALSE) +
+    labs(x = "Serial year", y = "mm/day") +
+    theme(
+      panel.grid.minor = element_blank(),
+      panel.grid.major.x = element_blank()
+    )
 
   # The title block is attached by .export_figure(), not here: it is what tells
   # the exporter to allow height for it.
@@ -864,9 +929,9 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
     filename = "annual_precip.png",
     show_title = show_title,
     save_plots = save_plots,
-    title = "Annual mean precipitation",
+    title = "Annual mean precipitation (mm/day)",
     out_dir = out_dir,
-    family = "wide"
+    family = "small"
   )
 }
 

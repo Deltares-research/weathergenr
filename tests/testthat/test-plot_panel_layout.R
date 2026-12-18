@@ -62,12 +62,29 @@ test_that("compact style is opt-in and preserves annual values, RNG and defaults
   expect_identical(.Random.seed, seed)
   expect_identical(lapply(original$layers, function(layer) layer$aes_params), aes_before)
   after <- ggplot2::ggplot_build(result)
+  # Position columns differ by layer: the band has ymin/ymax, the mean line
+  # yintercept, the series x and y.
   for (i in seq_along(before$data)) {
-    expect_identical(before$data[[i]][c("x", "y", "group")],
-                     after$data[[i]][c("x", "y", "group")])
+    cols <- intersect(c("x", "y", "ymin", "ymax", "yintercept", "PANEL", "group"),
+                      names(before$data[[i]]))
+    expect_identical(before$data[[i]][cols], after$data[[i]][cols])
   }
-  expect_equal(result$layers[[1]]$aes_params$alpha, 0.6)
-  expect_equal(result$layers[[2]]$aes_params$linewidth, 0.45)
+  # One panel per series, observed first.
+  expect_identical(levels(after$layout$layout$series),
+                   c("Observed", "Realization 1", "Realization 2"))
+  geoms <- vapply(result$layers, function(l) class(l$geom)[1], character(1))
+  sim_line <- which(geoms == "GeomLine")[1]
+  obs_line <- which(geoms == "GeomLine")[2]
+  expect_equal(result$layers[[sim_line]]$aes_params$alpha, 0.6)
+  expect_equal(result$layers[[obs_line]]$aes_params$linewidth, 0.45)
+  # The observed band and mean line are recoloured but keep their own weight.
+  band <- result$layers[[which(geoms == "GeomRect")]]$aes_params
+  mean_line <- result$layers[[which(geoms == "GeomHline")]]$aes_params
+  expect_identical(band$fill, "#0D38E0")
+  expect_identical(band$alpha, original$layers[[which(geoms == "GeomRect")]]$aes_params$alpha)
+  expect_identical(mean_line$colour, "#0D38E0")
+  expect_identical(mean_line$linewidth,
+                   original$layers[[which(geoms == "GeomHline")]]$aes_params$linewidth)
   expect_equal(result$labels$x, "Serial year")
   expect_error(style_weather_plot(original, "unknown"), "stable plot ID")
   short <- .create_annual_precip_plot(sim[sim$year <= 2, ], obs[obs$year <= 2, ],

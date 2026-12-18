@@ -984,9 +984,11 @@ test_that("create_all_diagnostic_plots calls ggsave when save_plots=TRUE (mocked
   expect_equal(unname(captured[["spell_length.png"]][c("width", "height")]),
                list(8, 4.5))
 
-  # annual_precip is unfaceted and takes the wide family.
+  # annual_precip draws one small panel per series -- here the observed record
+  # and one realization, side by side -- and sizes the canvas from that grid.
+  expect_equal(.panel_dims(plots$annual_precip), c(ncol = 2L, nrow = 1L))
   expect_equal(unname(captured[["annual_precip.png"]][c("width", "height")]),
-               list(8, 4.5))
+               list(4, 2))
 
   # precip_conditional_correlations has one row of panels per regime. It was
   # once always written as a 2x2 -- 8.5 in tall -- regardless of how many
@@ -1623,7 +1625,11 @@ testthat::test_that("evaluation retains the full observed period for a shorter s
   # The observed monthly means include all three water years, averaging to a
   # 4-degree offset. Either two-year window would have a different mean.
   testthat::expect_equal(attr(out, "fit_summary")$mae_mean_temp, 0)
-  annual_precip <- ggplot2::ggplot_build(out$annual_precip)$data
+  # Each series counts its own years from 1: the simulated line, then the
+  # observed one.
+  is_line <- vapply(out$annual_precip$layers,
+                    function(l) inherits(l$geom, "GeomLine"), logical(1))
+  annual_precip <- ggplot2::ggplot_build(out$annual_precip)$data[is_line]
   testthat::expect_equal(annual_precip[[1]]$x, 1:2)
   testthat::expect_equal(annual_precip[[2]]$x, 1:3)
 })

@@ -152,6 +152,10 @@ theme_weathergenr <- function(base_size = 12, base_family = "") {
 #' each holding a single jittered column with the x axis blanked. Under
 #' \code{square} it would render 16 inches wide for four columns of dots.
 #'
+#' \code{small} is for small multiples, one short series per panel and as many
+#' panels as there are realizations (\code{annual_precip}). Under \code{wide}
+#' ten panels would already reach the size cap.
+#'
 #' @format Named list of lists, each with \code{panel_w}, \code{panel_h},
 #'   \code{margin_w} and \code{margin_h} in inches.
 #' @keywords internal
@@ -159,7 +163,8 @@ theme_weathergenr <- function(base_size = 12, base_family = "") {
 .PANEL_SIZES <- list(
   square = list(panel_w = 4.0, panel_h = 4.0, margin_w = 0.0, margin_h = 0.5),
   wide   = list(panel_w = 8.0, panel_h = 4.0, margin_w = 0.0, margin_h = 0.5),
-  narrow = list(panel_w = 2.0, panel_h = 4.0, margin_w = 0.0, margin_h = 0.5)
+  narrow = list(panel_w = 2.0, panel_h = 4.0, margin_w = 0.0, margin_h = 0.5),
+  small  = list(panel_w = 2.0, panel_h = 1.5, margin_w = 0.0, margin_h = 0.5)
 )
 
 #' Extra height, in inches, for a title and subtitle block
@@ -224,7 +229,7 @@ theme_weathergenr <- function(base_size = 12, base_family = "") {
 #'
 #' @param nrow,ncol Integer. Panel grid dimensions.
 #' @param family Character. One of \code{"square"}, \code{"wide"},
-#'   \code{"narrow"}; see \code{.PANEL_SIZES}.
+#'   \code{"narrow"}, \code{"small"}; see \code{.PANEL_SIZES}.
 #' @param header Logical. If \code{TRUE}, add room for a title/subtitle block.
 #' @param max_in Numeric. Upper bound on either dimension, in inches.
 #'
@@ -233,7 +238,7 @@ theme_weathergenr <- function(base_size = 12, base_family = "") {
 #' @keywords internal
 #' @noRd
 .figure_size <- function(nrow = 1L, ncol = 1L,
-                         family = c("square", "wide", "narrow"),
+                         family = c("square", "wide", "narrow", "small"),
                          header = FALSE,
                          max_in = 30) {
 
@@ -331,7 +336,7 @@ theme_weathergenr <- function(base_size = 12, base_family = "") {
 .export_figure <- function(p, filename, out_dir,
                            save_plots = TRUE,
                            show_title = FALSE, title = NULL, subtitle = NULL,
-                           family = c("square", "wide", "narrow"),
+                           family = c("square", "wide", "narrow", "small"),
                            dims = NULL,
                            size = NULL,
                            dpi = 300, device = NULL,
