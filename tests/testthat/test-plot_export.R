@@ -149,7 +149,7 @@ testthat::test_that(".base_size_for shrinks the apparent-size spread across the 
   # large reduction, not perfection.
   geoms <- list(
     .figure_size(1, 1, "wide",   header = FALSE),  # warm_annual_*,      8 x 4.5
-    .figure_size(1, 2, "square", header = TRUE),   # wetdry_days_count,  8 x 5.1
+    .figure_size(1, 2, "square", header = TRUE),   # spell_length,       8 x 5.1
     .figure_size(2, 2, "square", header = TRUE),   # daily_mean,         8 x 9.1
     .figure_size(2, 3, "square", header = TRUE),   # intergrid_corr,    12 x 9.1
     .figure_size(3, 3, "square", header = TRUE)    # precip_cond_corr,  12 x 13.1

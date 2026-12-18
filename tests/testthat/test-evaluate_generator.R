@@ -1290,7 +1290,7 @@ testthat::test_that(".print_fit_summary_table renders every metric it recognises
   # every legend branch in the description loop
   testthat::expect_match(txt, "MAE of monthly means", fixed = TRUE)
   testthat::expect_match(txt, "MAE of monthly standard deviations", fixed = TRUE)
-  testthat::expect_match(txt, "MAE of wet/dry day counts", fixed = TRUE)
+  testthat::expect_match(txt, "MAE of wet-day counts", fixed = TRUE)
   testthat::expect_match(txt, "MAE of wet/dry spell lengths", fixed = TRUE)
   testthat::expect_match(txt, "MAE of cross-grid correlations", fixed = TRUE)
   testthat::expect_match(txt, "MAE of inter-variable correlations", fixed = TRUE)
@@ -1484,11 +1484,19 @@ testthat::test_that("evaluate_weather_generator produces a full assessment witho
   real_metrics <- c(
     "mae_mean_precip", "mae_mean_temp",
     "mae_sd_precip", "mae_sd_temp",
-    "mae_days_Dry", "mae_days_Wet",
+    "mae_days_Wet",
     "mae_spell_Dry", "mae_spell_Wet",
     "mae_cor_crossgrid", "mae_cor_intervariable"
   )
   testthat::expect_true(all(real_metrics %in% names(fs)))
+  # Dry days are the month length minus wet days, so a dry-day column would
+  # repeat mae_days_Wet and weight wet-day frequency twice in overall_score.
+  testthat::expect_false("mae_days_Dry" %in% names(fs))
+  days <- out$wetdry_days_count$data
+  testthat::expect_identical(unique(as.character(days$stat)), "Wet")
+  testthat::expect_equal(
+    nrow(ggplot2::ggplot_build(out$wetdry_days_count)$layout$layout), 1L
+  )
   for (m in real_metrics) {
     testthat::expect_true(all(is.finite(fs[[m]])), info = m)
     testthat::expect_true(all(fs[[m]] >= 0), info = m)   # MAEs are non-negative

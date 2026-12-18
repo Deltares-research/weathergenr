@@ -349,10 +349,11 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
 }
 
 
-#' Create wet/dry day count diagnostic plot
+#' Create wet-day count diagnostic plot
 #'
-#' Observed-vs-simulated comparison of average monthly wet and dry day counts, faceted
-#' by statistic. Uses dummy points to enforce symmetric axes per facet.
+#' Observed-vs-simulated comparison of average monthly wet-day counts in a single
+#' panel. Dry-day counts are the month length minus the wet-day counts, so a second
+#' panel would mirror the first. Uses dummy points to enforce symmetric axes.
 #'
 #' @param stats_wetdry Data frame of wet/dry diagnostics including day-count statistics.
 #' @param plot_config List of plotting configuration options (subtitle, alpha,
@@ -372,7 +373,7 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
                                     show_title, save_plots, out_dir) {
 
   data_days <- stats_wetdry %>%
-    dplyr::filter(type == "days")
+    dplyr::filter(type == "days", stat == "Wet")
 
   dummy_points <- data_days %>%
     dplyr::group_by(stat) %>%
@@ -403,7 +404,9 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
     stat_summary(fun = "median", geom = "point", alpha = plot_config$alpha,
                  size = .PLOT_GEOM$point$summary$size,
                  color = .plot_color(plot_config$plot_style, "simulated", "black")) +
-    facet_wrap(~ stat, ncol = 2, nrow = 1, scales = "free") +
+    # One facet level: the strip names the statistic, and style_weather_plot()
+    # reads the panel title from the facet.
+    facet_wrap(~ stat, scales = "free") +
     labs(x = "Observed", y = "Simulated")
 
   .export_figure(
@@ -412,7 +415,7 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
     filename = "wetdry_days_count.png",
     show_title = show_title,
     save_plots = save_plots,
-    title = "Average number of dry and wet days per month across all grid cells",
+    title = "Average number of wet days per month across all grid cells",
     subtitle = plot_config$subtitle,
     out_dir = out_dir
   )

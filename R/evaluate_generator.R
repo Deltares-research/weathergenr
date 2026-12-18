@@ -3,7 +3,7 @@
 #' @description
 #' Run a comprehensive diagnostic evaluation comparing synthetic weather
 #' simulations against historical observations across multiple grid cells.
-#' Computes summary statistics, wet/dry day counts, spell lengths, and
+#' Computes summary statistics, wet-day counts, wet and dry spell lengths, and
 #' inter-site correlations, and generates diagnostic plots to assess
 #' stochastic weather generator performance.
 #'
@@ -73,7 +73,7 @@
 #'   \code{\link{export_weather_plot}}. Default NULL preserves existing styling.
 #' @param wet_threshold Optional positive number. Absolute wet-day threshold in
 #'   the units of `precip`, for example 1 for 1 mm/day. When given, it replaces
-#'   the `wet_q` quantile in every grid cell and month, for the wet and dry day
+#'   the `wet_q` quantile in every grid cell and month, for the wet-day
 #'   counts, the spell lengths and the wet and dry regimes of the conditional
 #'   correlations. The default `NULL` uses `wet_q`.
 #' @param plot_device Optional graphics device passed to [ggplot2::ggsave()]
@@ -437,7 +437,7 @@ evaluate_weather_generator <- function(
   sd_cols <- grep("^mae_sd_", names(fit_summary), value = TRUE)
   if (length(sd_cols) > 0) key_metrics <- c(key_metrics, sd_cols[1])
 
-  # 3. Wet/dry day counts
+  # 3. Wet-day counts
   if ("mae_days_Wet" %in% names(fit_summary)) {
     key_metrics <- c(key_metrics, "mae_days_Wet")
   }
@@ -519,7 +519,7 @@ evaluate_weather_generator <- function(
       var <- sub("^mae_sd_", "", key_metrics[i])
       cat("  - SD.", var, "     : MAE of monthly standard deviations\n", sep = "")
     } else if (grepl("^mae_days_", key_metrics[i])) {
-      cat("  - Days.", sub("^mae_days_", "", key_metrics[i]), "   : MAE of wet/dry day counts\n", sep = "")
+      cat("  - Days.", sub("^mae_days_", "", key_metrics[i]), "   : MAE of wet-day counts\n", sep = "")
     } else if (grepl("^mae_spell_", key_metrics[i])) {
       cat("  - Spell.", sub("^mae_spell_", "", key_metrics[i]), "  : MAE of wet/dry spell lengths (days)\n", sep = "")
     } else if (key_metrics[i] == "mae_cor_crossgrid") {
@@ -1027,11 +1027,14 @@ evaluate_weather_generator <- function(
     ) %>%
     tidyr::pivot_wider(names_from = "variable", values_from = "mae_sd", names_prefix = "mae_sd_")
 
-  # --- 3. MAE for wet/dry day counts ---
+  # --- 3. MAE for wet-day counts ---
+  # Wet days only: dry days are the month length minus wet days, so their MAE
+  # is the same number and a second column would weight wet-day frequency twice
+  # in the overall score.
   # `type` belongs in the join key for the same reason: obs wetdry holds a
   # "days" and a "spells" row per (id, mon, stat).
   mae_wetdry_days <- sim_results$wetdry %>%
-    dplyr::filter(.data$type == "days") %>%
+    dplyr::filter(.data$type == "days", .data$stat == "Wet") %>%
     dplyr::left_join(
       obs_results$wetdry %>% dplyr::select("id", "mon", "stat", "type", Observed),
       by = c("id", "mon", "stat", "type")

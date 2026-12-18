@@ -229,7 +229,7 @@ facet_theme
 }
 .diagnostic_axis_labels <- function(target) {
   noun <- switch(target, daily_mean = "daily mean", daily_sd = "daily SD",
-    spell_length = "spell length", wetdry_days_count = "day count", "correlation")
+    spell_length = "spell length", wetdry_days_count = "wet days per month", "correlation")
   c(x = paste("Observed", noun), y = paste("Simulated", noun))
 }
 .diagnostic_numeric_equal <- function(expected, measured) {

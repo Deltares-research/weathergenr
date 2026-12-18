@@ -2,7 +2,7 @@
 % Please edit documentation in R/evaluate_generator_plots.R
 \name{.create_wetdry_days_plot}
 \alias{.create_wetdry_days_plot}
-\title{Create wet/dry day count diagnostic plot}
+\title{Create wet-day count diagnostic plot}
 \usage{
 .create_wetdry_days_plot(
   stats_wetdry,
@@ -29,7 +29,8 @@ colors, dpi, device). The theme is not among them: every builder calls
 ggplot object (returned invisibly by \code{.export_figure()}).
 }
 \description{
-Observed-vs-simulated comparison of average monthly wet and dry day counts, faceted
-by statistic. Uses dummy points to enforce symmetric axes per facet.
+Observed-vs-simulated comparison of average monthly wet-day counts in a single
+panel. Dry-day counts are the month length minus the wet-day counts, so a second
+panel would mirror the first. Uses dummy points to enforce symmetric axes.
 }
 \keyword{internal}
