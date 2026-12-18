@@ -92,7 +92,63 @@
 #'     \item \code{fit_summary}: data frame of per-realization fit metrics and ranks.
 #'     \item \code{metadata}: list with \code{n_grids}, \code{n_realizations},
 #'       \code{variables}, and \code{assessment_date}.
+#'     \item \code{statistics}: the statistics behind each plot, for drawing
+#'       figures of your own. A named list with the same names, in the same
+#'       order, as the plots. See the Statistics section.
 #'   }
+#'
+#' @section Statistics:
+#' Each entry of \code{attr(out, "statistics")} is the table its plot is drawn
+#' from, with all rows, including those the plot leaves out. Plots that are
+#' drawn from the same table have identical entries. \code{rlz} is the
+#' realization, \code{id} the grid cell, \code{mon} the calendar month and
+#' \code{year} the year. \code{Simulated} and \code{Observed} hold the
+#' simulated and observed values; in an entry that is one data frame, each
+#' simulated value sits beside the observed value it is compared with.
+#' \itemize{
+#'   \item \code{daily_mean}, \code{daily_sd}, \code{monthly_cycle}: a data
+#'     frame with \code{rlz}, \code{id}, \code{mon}, \code{variable}, \code{stat}
+#'     (\code{"mean"}, \code{"sd"} or \code{"skewness"}), \code{Simulated} and
+#'     \code{Observed}: statistics of the daily values of each grid cell and
+#'     calendar month over all years. \code{daily_mean} and \code{monthly_cycle}
+#'     use \code{stat == "mean"}, \code{daily_sd} uses \code{stat == "sd"}.
+#'   \item \code{spell_length}, \code{wetdry_days_count}: a data frame with
+#'     \code{rlz}, \code{id}, \code{mon}, \code{variable} (\code{"precip"}),
+#'     \code{stat} (\code{"Dry"} or \code{"Wet"}), \code{type}, \code{Simulated}
+#'     and \code{Observed}. Rows with \code{type == "spells"} hold the mean
+#'     spell length in days and are used by \code{spell_length}; rows with
+#'     \code{type == "days"} hold the mean number of days per month, and
+#'     \code{wetdry_days_count} uses those with \code{stat == "Wet"}.
+#'   \item \code{crossgrid}: a data frame with \code{rlz}, \code{id1},
+#'     \code{variable1}, \code{id2}, \code{variable2}, \code{Simulated} and
+#'     \code{Observed}: correlations of daily anomalies of one variable between
+#'     two grid cells.
+#'   \item \code{intergrid}: the same columns plus \code{variable}, the pair
+#'     label such as \code{"precip:temp"}: correlations of daily anomalies
+#'     between two variables in the same grid cell.
+#'   \item \code{precip_cond_cor}: a data frame with \code{rlz}, \code{id1},
+#'     \code{variable1}, \code{id2}, \code{variable2}, \code{regime}
+#'     (\code{"all"}, \code{"wet"} or \code{"dry"}), \code{transform},
+#'     \code{Simulated}, \code{n.x}, \code{Observed} and \code{n.y}:
+#'     correlations between precipitation and another variable in the same
+#'     grid cell on all, wet or dry days, with the number of paired days behind
+#'     the simulated (\code{n.x}) and observed (\code{n.y}) value. The plot uses
+#'     rows with \code{id1 == id2}.
+#'   \item \code{annual_pattern_<variable>}: a list of two data frames,
+#'     \code{sim} with \code{rlz}, \code{year}, \code{mon}, \code{variable},
+#'     \code{stat} and \code{Simulated}, and \code{obs} with the same columns
+#'     but \code{Observed} and no \code{rlz}: statistics of the daily values of
+#'     all grid cells in each month of each year. Every
+#'     \code{annual_pattern_<variable>} entry holds all variables; its plot
+#'     uses the rows of its own \code{variable}.
+#'   \item \code{annual_precip}: a list of two data frames, \code{sim} with
+#'     \code{rlz}, \code{year}, \code{variable}, \code{stat} and
+#'     \code{Simulated}, and \code{obs} with the same columns but
+#'     \code{Observed} and no \code{rlz}: statistics of the daily values of all
+#'     grid cells in each year, with \code{year} counted from 1 at the start of
+#'     each series. The plot uses \code{stat == "mean"} and
+#'     \code{variable == "precip"}.
+#' }
 #'
 #' @examples
 #' set.seed(1)
@@ -118,6 +174,12 @@
 #'   show_title = FALSE
 #' )
 #' class(out)
+#'
+#' # The statistics behind each plot, for example the annual precipitation means
+#' statistics <- attr(out, "statistics")
+#' identical(names(statistics), names(out))
+#' annual <- statistics$annual_precip$sim
+#' annual[annual$stat == "mean" & annual$variable == "precip", ]
 #'
 #' @import dplyr
 #' @import tidyr
@@ -363,6 +425,32 @@ evaluate_weather_generator <- function(
     out_dir = out_dir
   )
 
+  # The tables each plot was drawn from, under the plot's name and in the
+  # order create_all_diagnostic_plots() builds them, so a user can draw a
+  # figure of their own without reading ggplot layers. Plots that share a
+  # table share it here too.
+  stats_annual_pattern <- list(
+    sim = plot_data$stats_mon_aavg_sim,
+    obs = plot_data$stats_mon_aavg_obs
+  )
+  statistics <- list(
+    daily_mean = plot_data$daily_stats_season,
+    daily_sd = plot_data$daily_stats_season,
+    spell_length = plot_data$stats_wetdry,
+    wetdry_days_count = plot_data$stats_wetdry,
+    crossgrid = plot_data$stats_crosscor,
+    intergrid = plot_data$stats_intercor,
+    precip_cond_cor = plot_data$stats_precip_cor_cond
+  )
+  for (v in vars) {
+    statistics[[paste0("annual_pattern_", v)]] <- stats_annual_pattern
+  }
+  statistics$monthly_cycle <- plot_data$daily_stats_season
+  statistics$annual_precip <- list(
+    sim = plot_data$stats_annual_aavg_sim,
+    obs = plot_data$stats_annual_aavg_obs
+  )
+
   # ============================================================================
   # COMPUTE FIT METRICS SUMMARY TABLE
   # ============================================================================
@@ -397,7 +485,8 @@ evaluate_weather_generator <- function(
       n_realizations = n_realizations,
       variables = vars,
       assessment_date = Sys.Date()
-    )
+    ),
+    statistics = statistics
   )
 }
 

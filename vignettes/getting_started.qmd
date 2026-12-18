@@ -302,10 +302,13 @@ One contains a year drier than the driest observed year, at 5.8 against 5.9 mm/d
 #| fig-alt: "Ten small line charts on the same axes, one observed and nine simulated. Every realization fluctuates around the observed mean of 7.5 millimetres per day with swings of similar size to the observed series, and stays almost entirely inside the observed range of 5.9 to 8.8. Four realizations have one or two years above that range, the highest at 9.2, and one has a year just below it."
 #| fig-width: 7.1
 #| fig-height: 3.6
-# The returned annual_precip plot draws every series on one axis. Its two
-# layers hold the simulated and the observed annual means.
-annual_sim <- result$evaluation$annual_precip$layers[[1]]$data
-annual_obs <- result$evaluation$annual_precip$layers[[2]]$data
+# The returned annual_precip plot draws every series on one axis. Its
+# statistics hold the annual mean, SD and skewness of every variable; keep
+# the precipitation means.
+annual_stats <- attr(result$evaluation, "statistics")$annual_precip
+is_mean_precip <- function(x) x$stat == "mean" & x$variable == "precip"
+annual_sim <- annual_stats$sim[is_mean_precip(annual_stats$sim), ]
+annual_obs <- annual_stats$obs[is_mean_precip(annual_stats$obs), ]
 annual <- rbind(
   data.frame(
     series = "Observed", source = "observed",
