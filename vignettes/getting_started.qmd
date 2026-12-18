@@ -229,7 +229,7 @@ Key parameters control different aspects of the weather generation:
   - `warm_signif`: Significance threshold for retaining wavelet components (0.90 = 90% confidence)
   - `warm_pool_size`: Number of candidate annual traces to generate before filtering
 - **Markov Chain parameters**: Define precipitation state thresholds
-  - `wet_q`: Threshold for wet day classification (0.3 = 30th percentile)
+  - `wet_q`: Threshold for wet day classification (0.2 = 20th percentile)
   - `extreme_q`: Threshold for extreme precipitation (0.8 = 80th percentile)
 
 ## Running the Weather Generator

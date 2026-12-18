@@ -610,3 +610,9 @@ test_that("the renamed-argument helper resolves on suppliedness, not on value", 
   )
   expect_identical(val, "default")
 })
+
+test_that("generation, resampling and evaluation share the default wet_q", {
+  expect_identical(formals(generate_weather)$wet_q, 0.2)
+  expect_identical(formals(resample_weather_dates)$wet_q, 0.2)
+  expect_identical(formals(evaluate_weather_generator)$wet_q, 0.2)
+})
