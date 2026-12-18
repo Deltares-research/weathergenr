@@ -8,7 +8,6 @@ cssclasses: [todo-board]
 | #   | ID                 | Item                                                              | Area    | Status        | Waiting on                                            |
 | --- | ------------------ | ----------------------------------------------------------------- | ------- | ------------- | ----------------------------------------------------- |
 |     | [t012][]           | Evaluation spell lengths are not true spell lengths               | science | active (6/6)  | You: confirm closure; choose the zero-rain-day rule   |
-|     | [t011][]           | Wet and dry day counts are double-weighted in the fit score       | science | active (3/3)  | You: review the branch and approve landing            |
 |     | [t010][]           | Evaluation statistics are reachable only through plot layers      | code    | backlog (0/3) | You: choose how evaluation statistics are returned    |
 |     | [t009][]           | variable_labels and verbose settings do not take effect           | code    | backlog (0/3) | You: connect variable_labels to the plots, or drop it |
 |     | [t005][]           | Evaluation compares against a random slice of the observed record | code    | active (4/4)  | You: review the evaluation fix before it lands        |
@@ -20,7 +19,6 @@ cssclasses: [todo-board]
 |     | [t001][]           | warm_filtering.R and evaluate_generator.R are god modules         | code    | backlog (0/1) | Time: the next large change to either file            |
 
 [t012]: tasks/t012/t012-spell-length-definition.md
-[t011]: tasks/t011/t011-wetdry-double-weighting.md
 [t010]: tasks/t010/t010-expose-evaluation-statistics.md
 [t009]: tasks/t009/t009-ignored-settings.md
 [t005]: tasks/t005/t005-evaluation-compares-against-a-random.md

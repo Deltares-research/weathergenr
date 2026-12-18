@@ -2,15 +2,19 @@
 title: Wet and dry day counts are double-weighted in the fit score
 type: todo-item
 sequence: 11
-status: active
+status: closed
 area: science
-waiting_on: owner
-waiting_for: review the branch and approve landing
 branch: chore/t011
 origin: getting-started-review
 queue:
 created: 2026-12-14
 updated: 2026-12-18
+outcome: shipped
+closed_at: '2026-12-18T14:59:49.193714+00:00'
+result: 'Wet-day frequency now enters overall_score once: mae_days_Dry removed, wetdry_days_count
+  draws one wet-day panel. Landed as 1cce940 (merge a154366). Baseline re-recorded;
+  only eval fit keys moved. Tests and R CMD check pass.'
+last_event: 1
 ---
 
 > [!note] Overview
@@ -26,11 +30,9 @@ updated: 2026-12-18
 - [x] S2 Baseline gate passed before (8 of 8); after, 14 of 104 keys moved, all `eval.*` (see Evidence); baseline re-recorded and the gate passes again
 - [x] S3 Tests assert the absent column and the single panel; NEWS entry and the Getting Started text updated
 
-Next: owner reviews branch `chore/t011` and approves landing.
-
 ## Work location
 
-Session `session-1`, branch `chore/t011`.
+Trunk `main`. Formerly session `session-1`, branch `chore/t011`; landed as `1cce940` in merge `a154366`.
 
 ## Evidence
 
@@ -44,3 +46,18 @@ Session `session-1`, branch `chore/t011`.
 
 - `R/evaluate_generator.R` (`.summarize_realization_fit()`, about line 960)
 - `tests/testthat/helper-baseline.R` (baseline gate definitions)
+
+## Closure history
+<!-- todoboard:closure-history -->
+```json
+[
+  {
+    "event": 1,
+    "at": "2026-12-18T14:59:49.193714+00:00",
+    "action": "close",
+    "result": "Wet-day frequency now enters overall_score once: mae_days_Dry removed, wetdry_days_count draws one wet-day panel. Landed as 1cce940 (merge a154366). Baseline re-recorded; only eval fit keys moved. Tests and R CMD check pass.",
+    "outcome": "shipped",
+    "prior_state": "active"
+  }
+]
+```
