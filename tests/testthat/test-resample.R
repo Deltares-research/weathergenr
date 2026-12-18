@@ -524,9 +524,11 @@ testthat::test_that("most simulated days continue with the next observed day", {
   pos <- match(do.call(resample_weather_dates, inputs), inputs$obs_dates_df$date)
   step <- diff(pos)[-365]
 
-  testthat::expect_gt(mean(step == 1), 0.75)
-  testthat::expect_lt(mean(step == 1), 0.95)
-  testthat::expect_false(any(step == 0))
+  # 60 percent by rule, plus jumps that land on the next observed day
+  testthat::expect_gt(mean(step == 1), 0.60)
+  testthat::expect_lt(mean(step == 1), 0.90)
+  # A day is repeated only when no other day offers the drawn transition
+  testthat::expect_lt(mean(step == 0), 0.02)
 })
 
 testthat::test_that(".coupled_state turns observed transitions into the adjusted probabilities", {

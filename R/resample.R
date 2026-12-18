@@ -329,7 +329,7 @@ knn_sample <- function(
 #' \enumerate{
 #'   \item The first day of each simulated year is sampled from observed
 #'         days matching the simulated month and day, by year weight.
-#'   \item On 80 percent of the subsequent days the simulation continues with
+#'   \item On 60 percent of the subsequent days the simulation continues with
 #'         the next observed day, which preserves day-to-day persistence in all
 #'         variables. These days follow the observed transition probabilities.
 #'         When `dry_spell_factor` or `wet_spell_factor` changes those
@@ -435,9 +435,10 @@ resample_weather_dates <- function(
   # Constants
   # Share of days on which the simulation continues with the next observed day.
   # Between such days the Markov chain draws a state and the daily KNN picks a
-  # day to jump to. Every jump breaks day-to-day persistence, and 0.8 gives runs
-  # of about eight observed days.
-  continue_prob <- 0.8
+  # day to jump to. Every jump breaks day-to-day persistence, while long runs
+  # copy the observed record. At 0.6 runs average about five observed days and
+  # a simulated month is almost never an exact copy of an observed one.
+  continue_prob <- 0.6
   offsets7  <- -3:3
   offsets61 <- -30:30
 

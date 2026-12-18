@@ -104,7 +104,7 @@ sequentially:
 \enumerate{
 \item The first day of each simulated year is sampled from observed
 days matching the simulated month and day, by year weight.
-\item On 80 percent of the subsequent days the simulation continues with
+\item On 60 percent of the subsequent days the simulation continues with
 the next observed day, which preserves day-to-day persistence in all
 variables. These days follow the observed transition probabilities.
 When \code{dry_spell_factor} or \code{wet_spell_factor} changes those
