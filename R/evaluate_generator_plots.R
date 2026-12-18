@@ -868,8 +868,7 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
         alpha = .PLOT_GEOM$area$ribbon$alpha / 2
       ) +
       geom_hline(
-        data = observed_ref,
-        aes(yintercept = yintercept),
+        yintercept = observed_ref$yintercept,
         color = observed_col,
         linewidth = .PLOT_GEOM$line$trace_hued$linewidth
       )
