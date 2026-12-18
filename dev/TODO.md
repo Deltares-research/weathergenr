@@ -8,17 +8,17 @@ cssclasses: [todo-board]
 | #   | ID                 | Item                                                            | Area    | Status        | Waiting on                                            |
 | --- | ------------------ | --------------------------------------------------------------- | ------- | ------------- | ----------------------------------------------------- |
 |     | [t009][]           | variable_labels and verbose settings do not take effect         | code    | backlog (0/3) | You: connect variable_labels to the plots, or drop it |
+|     | [t008][]           | Annual precipitation plot aligns years that do not correspond   | figures | active (3/3)  | You: review the branch and approve landing            |
 |     | [t004][]           | Journal figures for the perturbed climate                       | figures | active (6/7)  | You: accept the journal figures                       |
 |     | [t003][]           | Internal helpers use three competing naming conventions         | code    | active (2/3)  | You: review the naming rule in AGENTS.md              |
-|     | [t008][]           | Annual precipitation plot aligns years that do not correspond   | figures | active (0/3)  | Agent: redraw the plot as small multiples             |
 |     | [t007][]           | Diagnostic plots hide what their marks and bands mean           | figures | backlog (0/5) | Agent: ready to start                                 |
 |     | [t006][]           | Simulated daily precipitation cannot exceed the observed record | code    | backlog (0/5) | Agent: compare methods and propose a design           |
 |     | [t001][]           | warm_filtering.R and evaluate_generator.R are god modules       | code    | backlog (0/1) | Time: the next large change to either file            |
 
 [t009]: tasks/t009/t009-ignored-settings.md
+[t008]: tasks/t008/t008-annual-precip-small-multiples.md
 [t004]: tasks/t004/t004-perturbed-climate-journal-figures.md
 [t003]: tasks/t003/t003-internal-helpers-use-three-competing-naming-conventions.md
-[t008]: tasks/t008/t008-annual-precip-small-multiples.md
 [t007]: tasks/t007/t007-diagnostic-plot-legibility.md
 [t006]: tasks/t006/t006-simulated-daily-precipitation-cannot.md
 [t001]: tasks/t001/t001-warm-filtering-r-and-evaluate-generator-r-are-god-modules.md
