@@ -129,10 +129,10 @@
 #'   \item \code{precip_cond_cor}: a data frame with \code{rlz}, \code{id1},
 #'     \code{variable1}, \code{id2}, \code{variable2}, \code{regime}
 #'     (\code{"all"}, \code{"wet"} or \code{"dry"}), \code{transform},
-#'     \code{Simulated}, \code{n.x}, \code{Observed} and \code{n.y}:
+#'     \code{Simulated}, \code{n_sim}, \code{Observed} and \code{n_obs}:
 #'     correlations between precipitation and another variable in the same
 #'     grid cell on all, wet or dry days, with the number of paired days behind
-#'     the simulated (\code{n.x}) and observed (\code{n.y}) value. The plot uses
+#'     the simulated (\code{n_sim}) and observed (\code{n_obs}) value. The plot uses
 #'     rows with \code{id1 == id2}.
 #'   \item \code{annual_pattern_<variable>}: a list of two data frames,
 #'     \code{sim} with \code{rlz}, \code{year}, \code{mon}, \code{variable},
@@ -1617,7 +1617,8 @@ evaluate_weather_generator <- function(
   stats.allcor.cond <- sim_results$cor.cond %>%
     dplyr::left_join(
       obs_results$cor.cond,
-      by = c("id1", "variable1", "id2", "variable2", "regime", "transform")
+      by = c("id1", "variable1", "id2", "variable2", "regime", "transform"),
+      suffix = c("_sim", "_obs")
     )
 
   # ---------------------------------------------------------------------------

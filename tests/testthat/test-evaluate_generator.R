@@ -1535,7 +1535,7 @@ testthat::test_that("evaluate_weather_generator produces a full assessment witho
     wetdry_days_count = wetdry_cols,
     crossgrid = cor_cols,
     intergrid = c(cor_cols, "variable"),
-    precip_cond_cor = c(cor_cols, "regime", "transform", "n.x", "n.y")
+    precip_cond_cor = c(cor_cols, "regime", "transform", "n_sim", "n_obs")
   )
   for (nm in names(table_cols)) {
     testthat::expect_s3_class(st[[nm]], "data.frame")
