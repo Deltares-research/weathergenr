@@ -2,14 +2,18 @@
 title: Evaluation spell lengths are not true spell lengths
 type: todo-item
 sequence: 12
-status: active
+status: closed
 area: science
-waiting_on: owner
-waiting_for: confirm closure; choose the zero-rain-day rule
 origin: getting-started-review
 queue:
 created: 2026-12-14
 updated: 2026-12-18
+outcome: shipped
+closed_at: '2026-12-18T21:12:26.156340+00:00'
+result: True spell lengths, the wet_threshold option and the improved daily resampling
+  step landed on main in merge 302d6dd; the package check with vignettes passed with
+  0 errors and 0 warnings. Owner confirmed closure 2026-12-18.
+last_event: 1
 ---
 
 > [!note] Overview
@@ -28,8 +32,6 @@ updated: 2026-12-18
 - [x] S5 Update tests, documentation and NEWS
 - [x] S6 Added by the owner during the task: improve the daily resampling step (standardized nearest-neighbour step, exact analogue-year weights, continuing with the next observed day on 60 percent of days) and compare it on thirteen climates
 
-Next: the owner confirms closure. Closing moves this folder, with the comparison page in `.tmp/`, to `dev/tasks/_completed/`.
-
 ## Work location
 
 Trunk `main`. Landed 2026-12-18 as merge commit `302d6dd` from branch `fix/t012` in session-1 (now parked).
@@ -46,7 +48,6 @@ Trunk `main`. Landed 2026-12-18 as merge commit `302d6dd` from branch `fix/t012`
 
 - Landed: true spell lengths and `wet_threshold` in the evaluation; the new daily resampling step with `annual_knn_n` deprecated; daily weather for twelve contrasting climates in `inst/extdata/climates`; a fix for the conditional correlation figure in arid climates; the Getting Started tutorial updated to the new results.
 - Landing check on the merged tree: `check_only(build_vignettes = TRUE)` 0 errors, 0 warnings, 3 notes. Two notes are the known agent-configuration ones; the third is new, from relative `../reference/` links in the rewritten tutorial.
-- Full return with experiments, checks and commit ids: `.tmp/return.md` (scratch, not tracked).
 - Open questions, not yet tasks: whether the generator's wet threshold should exclude zero-rain days (measured: second-order); count-balanced state thresholds; the year-to-year spread of annual precipitation, which the new daily step does not improve.
 
 ## Refs
@@ -54,3 +55,18 @@ Trunk `main`. Landed 2026-12-18 as merge commit `302d6dd` from branch `fix/t012`
 - `R/evaluate_generator.R`
 - t004 `findings.md` (uses a 1 mm statistics threshold)
 - `tests/testthat/helper-baseline.R`
+
+## Closure history
+<!-- todoboard:closure-history -->
+```json
+[
+  {
+    "event": 1,
+    "at": "2026-12-18T21:12:26.156340+00:00",
+    "action": "close",
+    "result": "True spell lengths, the wet_threshold option and the improved daily resampling step landed on main in merge 302d6dd; the package check with vignettes passed with 0 errors and 0 warnings. Owner confirmed closure 2026-12-18.",
+    "outcome": "shipped",
+    "prior_state": "active"
+  }
+]
+```

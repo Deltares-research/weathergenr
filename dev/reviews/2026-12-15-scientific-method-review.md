@@ -12,7 +12,7 @@ Each point is tagged with its evidence and its standing in practice:
 - **Standing:** *established*, *emerging* or *speculative* practice.
 - **Gate:** whether a change would move numeric output and so require the end-to-end baseline gate in `AGENTS.md`.
 
-Scoring defects in the evaluation module are tracked separately and not repeated here: double-weighted wet/dry counts in the fit score (`dev/tasks/_completed/t011/`) and the spell-length definition (`dev/tasks/t012/`).
+Scoring defects in the evaluation module are tracked separately and not repeated here: double-weighted wet/dry counts in the fit score (`dev/tasks/_completed/t011/`) and the spell-length definition (`dev/tasks/_completed/t012/`).
 
 ## Overall assessment
 
@@ -101,4 +101,4 @@ cv / sqrt(n)                               # SE(mean)/mean, 0.021
 - `R/wavelet_warm.R` — `simulate_warm()`
 - `R/resample.R` — `resample_weather_dates()`, `.markov_month_probs()`
 - `R/climate_perturbations.R` — `apply_climate_perturbations()`, `.adjust_occurrence()`
-- `dev/tasks/_completed/t011/`, `dev/tasks/t012/` — evaluation scoring items
+- `dev/tasks/_completed/t011/`, `dev/tasks/_completed/t012/` — evaluation scoring items
