@@ -2,15 +2,19 @@
 title: Evaluation statistics are reachable only through plot layers
 type: todo-item
 sequence: 10
-status: active
+status: closed
 area: code
-waiting_on: owner
-waiting_for: review the branch and approve landing
 branch: feat/t010
 origin: getting-started-review
 queue:
 created: 2026-12-14
 updated: 2026-12-18
+outcome: shipped
+closed_at: '2026-12-18T20:50:15.637417+00:00'
+result: attr(out, "statistics") returns each diagnostic's table under its plot name,
+  documented and tested; the vignette reads it. Landed in merge 3c878c0 with all checks
+  passing and no baseline key moved; t008 can start.
+last_event: 1
 ---
 
 > [!note] Overview
@@ -21,8 +25,6 @@ updated: 2026-12-18
 > **Size and unknowns** — Small. Unknown: whether the vignette figure and its quoted numbers stay identical once it reads the attribute instead of the plot layers.
 
 ## Progress
-
-Next: owner reviews branch `feat/t010` and approves landing.
 
 - [x] S1 Decide with the owner how the statistics are returned — an attribute beside `fit_summary` (owner, 2026-12-18)
 - [x] S2 `attr(out, "statistics")` returns each plot's table under the plot's name; the Statistics section of `?evaluate_weather_generator` gives each entry's columns and the rows its plot uses
@@ -55,16 +57,32 @@ Done when: `attr(out, "statistics")` has the structure above and is documented i
 
 ## Work location
 
-Session `session-1`, branch `feat/t010`.
+Landed on `main` in merge `3c878c0` (2026-12-18). Formerly session `session-1`, branch `feat/t010`, commits `574d31e` and `e8f810a` (rebased from `b81b138` and `f94202a`).
 
 ## Evidence
 
 - Source: the Getting Started vignette figure review of 2026-12-14 (dataviz-designer stage of the vignette rewrite), which listed ten package recommendations; this item carries recommendation 4.
 - Checks of 2026-12-18 on branch `feat/t010`, commit `b81b138`: baseline gate 8 of 8 before (at `a82b6a1`) and after, each against a private install of that tree, so no key moved; `test-evaluate_generator.R` 360 passed; `devtools::test()` 1713 passed, 4 skipped (the opt-in baseline), 0 failed; `tools/lint.R --changed` no lints; `check_only(build_vignettes = TRUE)` 0 errors, 0 warnings, 3 notes, the same three as at the t012 landing.
 - Vignette figure: in the vignette's own run (seed 123, nine realizations) the attribute's precipitation means equal the former layer data column for column (180 simulated and 21 observed rows), so the figure and the quoted numbers (means 7.3 to 7.6, SDs 0.4 to 0.9, observed 7.5 and 0.7, range 5.9 to 8.8, highest 9.2, lowest 5.8) are unchanged. Compared by data, not by image.
+- Owner decision of 2026-12-18: the conditional correlation counts are returned as `n_sim` and `n_obs` instead of the join's `n.x` and `n.y` (commit `f94202a`, a join suffix only; no value changes); the mixed `id1`, `id2` and `rlz` types are accepted as documented. Checks on `f94202a`: baseline gate 8 of 8 against a private install of that commit; `test-evaluate_generator.R` 360 passed; `devtools::test()` 1713 passed, 4 skipped, 0 failed; lint of both changed R files 0; `check_only(build_vignettes = TRUE)` 0 errors, 0 warnings, the same 3 notes. The landed tree equals `f94202a` outside `dev/`.
 
 ## References
 
 - `R/evaluate_generator.R` — `evaluate_weather_generator()` returns at line 391; `.build_plot_data()` builds the tables.
 - `R/evaluate_generator_plots.R` — `create_all_diagnostic_plots()` shows which table each plot receives.
 - t008 (annual precipitation plot redraw) — its step S3 replaces the vignette figure this task rewires.
+
+## Closure history
+<!-- todoboard:closure-history -->
+```json
+[
+  {
+    "event": 1,
+    "at": "2026-12-18T20:50:15.637417+00:00",
+    "action": "close",
+    "result": "attr(out, \"statistics\") returns each diagnostic's table under its plot name, documented and tested; the vignette reads it. Landed in merge 3c878c0 with all checks passing and no baseline key moved; t008 can start.",
+    "outcome": "shipped",
+    "prior_state": "active"
+  }
+]
+```
