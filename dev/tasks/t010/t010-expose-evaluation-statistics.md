@@ -4,8 +4,9 @@ type: todo-item
 sequence: 10
 status: active
 area: code
-waiting_on: agent
-waiting_for: implement the statistics attribute
+waiting_on: owner
+waiting_for: review the branch and approve landing
+branch: feat/t010
 origin: getting-started-review
 queue:
 created: 2026-12-14
@@ -21,11 +22,11 @@ updated: 2026-12-18
 
 ## Progress
 
-Next: Claim session-1 for t010, then return `plot_data` from `evaluate_weather_generator()` as the `statistics` attribute.
+Next: owner reviews branch `feat/t010` and approves landing.
 
 - [x] S1 Decide with the owner how the statistics are returned — an attribute beside `fit_summary` (owner, 2026-12-18)
-- [ ] S2 Return them from evaluate_weather_generator() and document the structure
-- [ ] S3 Add tests and a NEWS entry, and switch the vignette's custom figure to the new structure
+- [x] S2 `attr(out, "statistics")` returns each plot's table under the plot's name; the Statistics section of `?evaluate_weather_generator` gives each entry's columns and the rows its plot uses
+- [x] S3 The unmocked evaluation test asserts the names equal the plot names and checks each entry's columns; NEWS entry added; the vignette reads the attribute instead of `$layers`
 
 ## Scope and acceptance
 
@@ -52,9 +53,15 @@ Done when: `attr(out, "statistics")` has the structure above and is documented i
 
 **Landing.** Commit on the task branch and leave it ready for review; the owner approves landing. Do not push.
 
+## Work location
+
+Session `session-1`, branch `feat/t010`.
+
 ## Evidence
 
 - Source: the Getting Started vignette figure review of 2026-12-14 (dataviz-designer stage of the vignette rewrite), which listed ten package recommendations; this item carries recommendation 4.
+- Checks of 2026-12-18 on branch `feat/t010`, commit `b81b138`: baseline gate 8 of 8 before (at `a82b6a1`) and after, each against a private install of that tree, so no key moved; `test-evaluate_generator.R` 360 passed; `devtools::test()` 1713 passed, 4 skipped (the opt-in baseline), 0 failed; `tools/lint.R --changed` no lints; `check_only(build_vignettes = TRUE)` 0 errors, 0 warnings, 3 notes, the same three as at the t012 landing.
+- Vignette figure: in the vignette's own run (seed 123, nine realizations) the attribute's precipitation means equal the former layer data column for column (180 simulated and 21 observed rows), so the figure and the quoted numbers (means 7.3 to 7.6, SDs 0.4 to 0.9, observed 7.5 and 0.7, range 5.9 to 8.8, highest 9.2, lowest 5.8) are unchanged. Compared by data, not by image.
 
 ## References
 
