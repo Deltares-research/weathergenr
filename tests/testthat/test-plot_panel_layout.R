@@ -147,3 +147,66 @@ test_that("the conditional correlation figure leaves out a regime without values
   styled <- style_weather_plot(p, "precip_cond_cor")
   expect_equal(nrow(attr(styled, "weathergenr_panel_layout")$cells), 2)
 })
+
+test_that("compact panels reproduce the layers and axis ranges of the faceted original", {
+  # style_weather_plot() splits a faceted diagnostic into one plot per panel
+  # without rebuilding the original, so the equivalence is asserted here.
+  expect_same_panels <- function(original, styled, ranges = TRUE) {
+    before <- ggplot2::ggplot_build(original)
+    expect_identical(.facet_layout(original), before$layout$layout)
+    key <- function(plot) vapply(plot$layers, function(layer)
+      paste(class(layer$geom)[1], class(layer$stat)[1]), character(1))
+    # Restyling reorders the comparison layers; the monthly lines keep their order.
+    reordered <- !anyDuplicated(key(original))
+    panels <- seq_len(nrow(before$layout$layout))
+    expect_equal(nrow(attr(styled, "weathergenr_panel_layout")$cells), length(panels))
+    for (i in panels) {
+      after <- ggplot2::ggplot_build(styled[[i]])
+      for (j in seq_along(after$data)) {
+        k <- if (reordered) match(key(styled[[i]])[j], key(original)) else j
+        expected <- before$data[[k]]
+        expected <- expected[as.integer(expected$PANEL) == i, , drop = FALSE]
+        cols <- intersect(c("x", "y", "ymin", "lower", "middle", "upper", "ymax"),
+                          names(expected))
+        expect_equal(as.list(after$data[[j]][cols]), as.list(expected[cols]),
+                     tolerance = 0, ignore_attr = TRUE)
+      }
+      if (ranges) for (axis in c("x.range", "y.range")) {
+        expect_equal(after$layout$panel_params[[1]][[axis]],
+                     before$layout$panel_params[[i]][[axis]], tolerance = 0)
+      }
+    }
+  }
+  daily <- expand.grid(variable = c("precip", "temp", "temp_min", "temp_max"),
+    mon = 1:3, rlz = 1:2)
+  daily$stat <- "mean"
+  daily$Observed <- daily$mon + as.integer(daily$variable)
+  daily$Simulated <- daily$Observed + daily$rlz / 10
+  p <- .create_daily_mean_plot(daily, list(alpha = 0.3), FALSE, FALSE, NULL)
+  expect_same_panels(p, style_weather_plot(p, "daily_mean"))
+  p <- .create_monthly_cycle_plot(daily, list(), FALSE, FALSE, NULL)
+  expect_same_panels(p, style_weather_plot(p, "monthly_cycle"))
+
+  cond <- expand.grid(id1 = 1:4, rlz = 1:3, regime = c("all", "wet", "dry"),
+    variable2 = c("temp", "temp_min"), stringsAsFactors = FALSE)
+  cond$id2 <- cond$id1
+  cond$variable1 <- "precip"
+  cond$Observed <- cond$id1 / 10 + (cond$regime == "dry") / 5
+  cond$Simulated <- cond$Observed + cond$rlz / 100
+  p <- .create_precip_cond_cor_plot(cond, list(alpha = 0.4), FALSE, FALSE, NULL)
+  expect_same_panels(p, style_weather_plot(p, "precip_cond_cor"))
+
+  simulated <- expand.grid(variable = "precip", rlz = 1:2, year = 2001:2004,
+    mon = 1:12, stat = c("mean", "sd"), stringsAsFactors = FALSE)
+  simulated$Simulated <- simulated$mon + simulated$rlz + simulated$year / 1000 +
+    (simulated$stat == "sd") * 3
+  observed <- simulated[simulated$rlz == 1, ]
+  observed$rlz <- NULL
+  observed$Observed <- observed$Simulated - 0.2
+  observed$Simulated <- NULL
+  p <- .create_monthly_pattern_plot(simulated, observed, "precip",
+    list(colors = c(Observed = "blue", Simulated = "black")), FALSE, FALSE, NULL)
+  expect_same_panels(p, style_weather_plot(p, "annual_pattern_precip"), ranges = FALSE)
+
+  expect_error(arrange_weather_panels(list(p)), "exactly one panel")
+})

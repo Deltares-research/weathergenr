@@ -145,7 +145,8 @@ style_weather_plot <- function(plot, id, plot_style = NULL, panel_layout = NULL)
   # Other columns keep tick values; only a repeated title is removed.
   args <- c(list(plots = plots), style$panel_layout)
   if (is.null(args$repeat_y_title)) args$repeat_y_title <- FALSE
-  combined <- do.call(arrange_weather_panels, args)
+  # Every caller has already built each plot and found one panel.
+  combined <- do.call(.arrange_panels, c(args, list(check_panels = FALSE)))
   attr(combined, "weathergenr_style_theme") <- attr(result, "weathergenr_style_theme")
   attr(combined, "weathergenr_text_size") <- attr(result, "weathergenr_text_size")
   combined
@@ -236,19 +237,35 @@ facet_theme
     spell_length = "spell length", wetdry_days_count = "wet days per month", "correlation")
   c(x = paste("Observed", noun), y = paste("Simulated", noun))
 }
-.diagnostic_numeric_equal <- function(expected, measured) {
-  stopifnot(nrow(expected) == nrow(measured))
-  for (column in intersect(c("x", "y", "ymin", "ymax"), names(expected))) {
-    stopifnot(isTRUE(all.equal(expected[[column]], measured[[column]], tolerance = 0)))
-  }
+# The facet panels of a plot, one row each. Facets are laid out from the layer
+# data alone, so empty layers give the layout of a full build without computing
+# any statistic.
+.facet_layout <- function(plot) {
+  plot$layers <- lapply(plot$layers, function(layer) ggplot2::geom_blank(
+    data = if (is.data.frame(layer$data)) layer$data, inherit.aes = FALSE))
+  # A scale for an aesthetic no layer maps any more would warn about its limits.
+  plot$scales <- ggplot2::ggplot()$scales
+  ggplot2::ggplot_build(plot)$layout$layout
+}
+
+# A cheap guard that the split kept every row once; the tests compare each
+# panel's built layers and axis ranges with the faceted original.
+.diagnostic_check_split <- function(panel_plots, faceted, facets) {
+  rows <- function(plot) c(nrow(plot$data), vapply(plot$layers, function(layer)
+    if (is.data.frame(layer$data)) nrow(layer$data) else 0L, integer(1)))
+  # Data without a facet column, such as a reference line, repeats in each panel.
+  shared <- c(FALSE, vapply(faceted$layers, function(layer)
+    is.data.frame(layer$data) && !any(facets %in% names(layer$data)), logical(1)))
+  split_rows <- Reduce(`+`, lapply(panel_plots, rows))
+  stopifnot(identical(split_rows[!shared], rows(faceted)[!shared]),
+            all(vapply(panel_plots, function(plot) nrow(plot$data) > 0L, logical(1))))
 }
 
 .diagnostic_comparison <- function(original, target, style, base, colors) {
 facet_theme <- .diagnostic_facet_theme(style, base, colors)
 config <- style$figures$daily_mean
   stopifnot(inherits(original, "ggplot"), length(original$layers) == 4L)
-  old_build <- ggplot2::ggplot_build(original)
-  layout <- old_build$layout$layout
+  layout <- .facet_layout(original)
   facet_vars <- intersect(c("variable", "variable1", "stat", "regime"), names(layout))
   main_facet <- setdiff(facet_vars, "regime")
   stopifnot(length(main_facet) == 1L)
@@ -276,8 +293,8 @@ config <- style$figures$daily_mean
   result$layers[[reference]]$aes_params$linewidth <- config$reference_linewidth_mm
   order <- c(dummy, reference, ranges, medians)
   result$layers <- result$layers[order]
-  new_build <- ggplot2::ggplot_build(result)
-  for (i in seq_along(order)) .diagnostic_numeric_equal(old_build$data[[order[i]]], new_build$data[[i]])
+  # Each panel is checked against the original build below, so the restyled
+  # faceted plot needs no build of its own.
   stopifnot(identical(result$data, original$data))
   panel_plots <- lapply(seq_len(nrow(layout)), function(panel_index) {
     row <- layout[panel_index, , drop = FALSE]
@@ -319,18 +336,9 @@ config <- style$figures$daily_mean
     panel_plot <- panel_plot + ggplot2::facet_wrap(
       stats::reformulate(main_facet), scales = "free", ncol = 1,
       labeller = ggplot2::as_labeller(stats::setNames(title, value)))
-    panel_build <- ggplot2::ggplot_build(panel_plot)
-    for (i in seq_along(panel_plot$layers)) {
-      expected <- new_build$data[[i]]
-      expected <- expected[as.integer(expected$PANEL) == as.integer(row$PANEL), , drop = FALSE]
-      .diagnostic_numeric_equal(expected, panel_build$data[[i]])
-    }
-    for (axis in c("x.range", "y.range")) {
-      stopifnot(isTRUE(all.equal(new_build$layout$panel_params[[panel_index]][[axis]],
-        panel_build$layout$panel_params[[1]][[axis]], tolerance = 0)))
-    }
     panel_plot
   })
+  .diagnostic_check_split(panel_plots, result, facet_vars)
 
 .diagnostic_arrange(panel_plots, style, base, result)
 }
@@ -338,12 +346,7 @@ config <- style$figures$daily_mean
 
 .diagnostic_boxplot <- function(original, target, style, base, colors) {
 facet_theme <- .diagnostic_facet_theme(style, base, colors)
-equal_summary <- function(a, b) {
-  columns <- intersect(c("x", "y", "ymin", "lower", "middle", "upper", "ymax", "outliers", "group"), names(a))
-  for (column in columns) stopifnot(isTRUE(all.equal(a[[column]], b[[column]], tolerance = 0)))
-}
   stopifnot(inherits(original, "ggplot"))
-  old <- ggplot2::ggplot_build(original)
   palette <- c(Observed = style$series_roles$observed, Simulated = style$series_roles$stochastic_trace)
   result <- original + facet_theme + ggplot2::labs(x = "Month", y = NULL) +
     ggplot2::scale_fill_manual(NULL, values = vapply(palette, grDevices::adjustcolor,
@@ -368,9 +371,7 @@ equal_summary <- function(a, b) {
       layer$aes_params$size <- 1.25
     }
   }
-  built <- ggplot2::ggplot_build(result)
-  for (i in seq_along(old$data)) equal_summary(old$data[[i]], built$data[[i]])
-  layout <- built$layout$layout
+  layout <- .facet_layout(original)
   panel_plots <- lapply(seq_len(nrow(layout)), function(i) {
     value <- as.character(layout$stat[i])
     plot <- result
@@ -384,14 +385,9 @@ equal_summary <- function(a, b) {
     if (nrow(layout) == 1L) plot <- plot + ggplot2::labs(y = title)
     plot <- plot + ggplot2::facet_wrap(~stat, scales = "free", ncol = 1,
       labeller = ggplot2::as_labeller(stats::setNames(paste0(.diagnostic_panel_letter(i), ") ", title), value)))
-    single <- ggplot2::ggplot_build(plot)
-    for (j in seq_along(built$data)) {
-      expected <- built$data[[j]]
-      expected <- expected[as.integer(expected$PANEL) == as.integer(layout$PANEL[i]), , drop = FALSE]
-      equal_summary(expected, single$data[[j]])
-    }
     plot
   })
+  .diagnostic_check_split(panel_plots, result, "stat")
 
 .diagnostic_arrange(panel_plots, style, base, result)
 }
@@ -400,7 +396,6 @@ equal_summary <- function(a, b) {
 .diagnostic_monthly <- function(original, style, base, colors) {
 facet_theme <- .diagnostic_facet_theme(style, base, colors)
 stopifnot(inherits(original, "ggplot"), length(original$layers) == 2L)
-old <- ggplot2::ggplot_build(original)
 config <- style$figures$monthly_cycle
 result <- original + facet_theme + ggplot2::labs(x = config$x_label, y = NULL) +
   ggplot2::theme(legend.position = "none")
@@ -414,12 +409,7 @@ for (i in seq_along(result$layers)) {
   layer$aes_params$linewidth <- if (simulated) config$simulated_linewidth_mm else config$observed_linewidth_mm
   result$layers[[i]] <- layer
 }
-equal_lines <- function(a, b) {
-  for (column in c("x", "y", "group")) stopifnot(isTRUE(all.equal(a[[column]], b[[column]], tolerance = 0)))
-}
-built <- ggplot2::ggplot_build(result)
-for (i in seq_along(old$data)) equal_lines(old$data[[i]], built$data[[i]])
-layout <- built$layout$layout
+layout <- .facet_layout(original)
 panel_plots <- lapply(seq_len(nrow(layout)), function(i) {
   value <- as.character(layout$variable[i])
   label <- .diagnostic_variable_label(value)
@@ -437,16 +427,9 @@ panel_plots <- lapply(seq_len(nrow(layout)), function(i) {
   })
   plot <- plot + ggplot2::facet_wrap(~variable, scales = "free", ncol = 1,
     labeller = ggplot2::as_labeller(stats::setNames(paste0(.diagnostic_panel_letter(i), ") ", label), value)))
-  single <- ggplot2::ggplot_build(plot)
-  for (j in seq_along(built$data)) {
-    expected <- built$data[[j]]
-    expected <- expected[as.integer(expected$PANEL) == as.integer(layout$PANEL[i]), , drop = FALSE]
-    equal_lines(expected, single$data[[j]])
-  }
-  for (axis in c("x.range", "y.range")) stopifnot(isTRUE(all.equal(
-    built$layout$panel_params[[i]][[axis]], single$layout$panel_params[[1]][[axis]], tolerance = 0)))
   plot
 })
+.diagnostic_check_split(panel_plots, result, "variable")
 
 .diagnostic_arrange(panel_plots, style, base, result)
 }

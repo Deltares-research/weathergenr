@@ -445,7 +445,7 @@ theme_weathergenr <- function(base_size = 12, base_family = "") {
   if (is.null(user_theme)) user_theme <- attr(p, "weathergenr_style_theme")
   plot_style$theme <- if (is.null(user_theme)) no_titles else no_titles + user_theme
 
-  n_panels <- tryCatch(nrow(ggplot_build(p)$layout$layout),
+  n_panels <- tryCatch(nrow(.facet_layout(p)),
                        error = function(e) NA_integer_)
   panel_mm <- if (identical(n_panels, 2L)) c(74, 60) else c(45, 45)
   styled <- style_weather_plot(
