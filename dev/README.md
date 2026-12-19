@@ -74,8 +74,8 @@ this repository does not promise an exactly locked research environment.
 For journal figures of the perturbed climate, run from the repository root:
 
 ```powershell
-Rscript dev/scripts/perturbation-figures.R         # 20 realizations x 30 years, ~FULL_MIN min
-Rscript dev/scripts/perturbation-figures.R smoke   # 4 realizations x 16 years, ~SMOKE_MIN min
+Rscript dev/scripts/perturbation-figures.R         # 20 realizations x 30 years, ~25 min
+Rscript dev/scripts/perturbation-figures.R smoke   # 4 realizations x 16 years, ~5 min
 ```
 
 The script loads the working-tree package, generates a calendar-year ensemble from the
