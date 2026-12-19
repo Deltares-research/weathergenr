@@ -4,10 +4,10 @@ type: todo-item
 sequence: 4
 former_id: t2611161814
 status: active
-branch: feat/optional-temperature-extrema
+branch: feat/t004
 area: figures
-waiting_on: owner
-waiting_for: accept the journal figures
+waiting_on: agent
+waiting_for: port the figure script to main
 queue:
 doc: dev/tasks/t004/brief.md
 created: 2026-11-16
@@ -23,7 +23,7 @@ updated: 2026-12-16
 
 ## Progress
 
-Next: Review the refreshed pooled-enforcement figures and validation tables before accepting the journal set.
+Next: Port the pooled figure script to `dev/scripts/perturbation-figures.R` on `feat/t004` (see Landing scope).
 
 - [x] Measure the interannual-variability loss under `enforce_target_mean` and record it in `findings.md` —
   median CV ratio 0.012 (range 0.001–0.028) with enforcement on, 1.000 with it off; defect confirmed
@@ -37,11 +37,28 @@ Next: Review the refreshed pooled-enforcement figures and validation tables befo
   checks in `findings.md` (fig 3 M1/M3 and fig 6 Rx1day fail, traced to enforcement); no lints
 - [x] Document the script in `dev/README.md` and write `captions.md` — usage paragraph added; captions
   generated with the figures
-- [ ] Owner accepts the journal figures for the pooled enforcement implementation
+- [x] Owner accepts the journal figures for the pooled enforcement implementation — accepted 2026-12-19 with the decision to land the figures only
+- [ ] Commit the pooled figure script and its usage note on `main`
 
 ## Work location
 
-Current: `feat/optional-temperature-extrema` has no attached worktree. The figure script and supporting plotting code are committed at `e4ae00d`, with plotting tests and reference documentation at `761390f`. The primary checkout holds the rendered files for review under `output/perturbation-figures/`.
+Current: session-1 on `feat/t004`, started from `main`. The former branch `feat/optional-temperature-extrema` is not merged; its other features are tracked in t013.
+
+## Landing scope
+
+Decided by the owner on 2026-12-19: land the figures only.
+
+**Outcome.** On `main`, `Rscript dev/scripts/perturbation-figures.R` (and `... smoke`) run from the repository root renders the six journal figures, plus figure 4b if it still has a meaning, against the current package, so the accepted pooled figure set is reproducible from the repository.
+
+**Starting points.** The script that produced the accepted set is `dev/tasks/t004/.tmp/perturbation-figures-pooled.R`, driven by `.tmp/run-pooled-figures.R`, which reran three scenarios and reused cached summaries from `output/perturbation-figures/cache/`. The older committed version is `dev/scripts/perturbation-figures.R` at `e4ae00d` on the former branch, with its `dev/README.md` paragraph. The accepted outputs are in `output/perturbation-figures-pooled/` (ignored). `brief.md` is the original figure specification.
+
+**Work.** Produce one self-contained script at `dev/scripts/perturbation-figures.R` that needs no scratch file and no archived cache from another run. `main` removed the `enforce_target_mean` switch, so drop or reword every code path, check and caption that depends on it; say in the return what replaced figure 4b's comparison, if anything. Fix the stale task ID in the header. Add the usage paragraph to `dev/README.md`. Promote `findings.md` content only if it is still true for pooled enforcement; otherwise mark it as describing the former per-year correction.
+
+**Restrictions.** No change under `R/`, `man/`, `tests/`, `vignettes/` or `NAMESPACE`: this is a dev script, not package behaviour. Do not merge, rebase or cherry-pick whole commits from `feat/optional-temperature-extrema`, and do not delete that branch. If the script cannot run without a package function that exists only on that branch, stop and report which one. Nothing under `output/` is committed.
+
+**Acceptance and checks.** The smoke configuration runs end to end from a clean cache and writes every figure as PNG, PDF and CSV with `captions.md` and `checks.md`. For the full configuration, reuse the cached ensemble where the cache key allows and compare at least the three rerun scenarios' plotted CSV values with `output/perturbation-figures-pooled/`; report any difference with its size. A full rerun from scratch is not required; say what was and was not rerun. Lint the script directly (`tools/lint.R --changed` sees only uncommitted files). `devtools::test()` and the baseline gate are not required, because no package file changes.
+
+**Landing.** Approved in advance for this scope: land with `task-land --verify`, close t004 on the board, no push. If the restrictions cannot be kept, leave the branch unlanded and return.
 
 ## Scope and acceptance
 
@@ -82,8 +99,8 @@ On 2026-12-10 the owner also approved the trace styling: a heavy near-black base
 
 On 2026-12-10 the owner approved a third default figure, the return levels of the wettest and hottest day of the year for the basin average. A GEV distribution is fitted to each realization after removing the scenario trend. On the Ntoum ensemble the median 10- and 20-year precipitation levels are 84.6 and 106.3 mm, against 94.8 and 119.9 mm fitted to the 21 observed years, and lie within the 90% bootstrap interval of the observed fit. The cap that resampling puts on daily extremes is tracked in t006.
 
-## Refs
+## References
 
-- `dev/tasks/t004/brief.md` — the implementation brief: experiment design, per-figure
+- `brief.md`, `findings.md` — in this folder; `dev/tasks/t004/brief.md` — the implementation brief: experiment design, per-figure
   specification, constraints and checks.
 - `output/perturbation-preview/review.html` — the earlier figures this task replaces as article material.
