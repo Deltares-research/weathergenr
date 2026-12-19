@@ -58,6 +58,8 @@ and runs the full publishing pipeline. Source `tools/build_site_tools.R` for hel
 ## Conventions
 
 - Exports come from roxygen `@export`; regenerate with `devtools::document()`.
+- Name new unexported package-level helpers in `R/` with a leading dot and `snake_case`,
+  for example `.date_parts()`. Use `generic.class` for S3 methods.
 - Dates run on a 365-day no-leap calendar (`R/calendar.R`). Assume Feb 29 is absent from
   any date vector reaching the generator; keep new date logic leap-free rather than
   special-casing leap days downstream.
