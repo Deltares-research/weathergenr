@@ -3,15 +3,20 @@ title: Journal figures for the perturbed climate
 type: todo-item
 sequence: 4
 former_id: t2611161814
-status: active
+status: closed
 branch: chore/t004
 area: figures
-waiting_on: agent
-waiting_for: port the figure script to main
 queue:
-doc: dev/tasks/t004/brief.md
+doc: dev/tasks/_completed/t004/brief.md
 created: 2026-11-16
-updated: 2026-12-16
+updated: 2026-12-19
+outcome: shipped
+closed_at: '2026-12-19T10:15:02.367130+00:00'
+result: 'Landed in merge c7643dc: dev/scripts/perturbation-figures.R reproduces the
+  accepted pooled figure set on main (plotted CSVs identical); figure 4b dropped with
+  the removed enforce_target_mean switch; findings.md marked as describing the former
+  correction.'
+last_event: 1
 ---
 
 > [!note] Overview
@@ -22,8 +27,6 @@ updated: 2026-12-16
 > **Size and unknowns** — Medium: one script, six figures, no package behaviour change. Unknown: whether forcing each month-year to the target mean flattens annual precipitation variability enough to need a separate fix.
 
 ## Progress
-
-Next: Port the pooled figure script to `dev/scripts/perturbation-figures.R` on `chore/t004` (see Landing scope).
 
 - [x] Measure the interannual-variability loss under `enforce_target_mean` and record it in `findings.md` —
   median CV ratio 0.012 (range 0.001–0.028) with enforcement on, 1.000 with it off; defect confirmed
@@ -38,11 +41,11 @@ Next: Port the pooled figure script to `dev/scripts/perturbation-figures.R` on `
 - [x] Document the script in `dev/README.md` and write `captions.md` — usage paragraph added; captions
   generated with the figures
 - [x] Owner accepts the journal figures for the pooled enforcement implementation — accepted 2026-12-19 with the decision to land the figures only
-- [ ] Commit the pooled figure script and its usage note on `main`
+- [x] Commit the pooled figure script and its usage note on `main` — landed in merge `c7643dc` (`483ecdb`, `75da7b9`)
 
 ## Work location
 
-Current: session-1 on `chore/t004`, started from `main`. The former branch `feat/optional-temperature-extrema` is not merged; its other features are tracked in t013.
+Current: primary checkout, `main`. Implementation: session-1, `chore/t004`, landed in merge `c7643dc`. The former branch `feat/optional-temperature-extrema` is not merged; its other features are tracked in t013.
 
 ## Landing scope
 
@@ -50,7 +53,7 @@ Decided by the owner on 2026-12-19: land the figures only.
 
 **Outcome.** On `main`, `Rscript dev/scripts/perturbation-figures.R` (and `... smoke`) run from the repository root renders the six journal figures, plus figure 4b if it still has a meaning, against the current package, so the accepted pooled figure set is reproducible from the repository.
 
-**Starting points.** The script that produced the accepted set is `dev/tasks/t004/.tmp/perturbation-figures-pooled.R`, driven by `.tmp/run-pooled-figures.R`, which reran three scenarios and reused cached summaries from `output/perturbation-figures/cache/`. The older committed version is `dev/scripts/perturbation-figures.R` at `e4ae00d` on the former branch, with its `dev/README.md` paragraph. The accepted outputs are in `output/perturbation-figures-pooled/` (ignored). `brief.md` is the original figure specification.
+**Starting points.** The script that produced the accepted set is the scratch `perturbation-figures-pooled.R` in the task's scratch folder, driven by `run-pooled-figures.R`, which reran three scenarios and reused cached summaries from `output/perturbation-figures/cache/`. The older committed version is `dev/scripts/perturbation-figures.R` at `e4ae00d` on the former branch, with its `dev/README.md` paragraph. The accepted outputs are in `output/perturbation-figures-pooled/` (ignored). `brief.md` is the original figure specification.
 
 **Work.** Produce one self-contained script at `dev/scripts/perturbation-figures.R` that needs no scratch file and no archived cache from another run. `main` removed the `enforce_target_mean` switch, so drop or reword every code path, check and caption that depends on it; say in the return what replaced figure 4b's comparison, if anything. Fix the stale task ID in the header. Add the usage paragraph to `dev/README.md`. Promote `findings.md` content only if it is still true for pooled enforcement; otherwise mark it as describing the former per-year correction.
 
@@ -99,8 +102,43 @@ On 2026-12-10 the owner also approved the trace styling: a heavy near-black base
 
 On 2026-12-10 the owner approved a third default figure, the return levels of the wettest and hottest day of the year for the basin average. A GEV distribution is fitted to each realization after removing the scenario trend. On the Ntoum ensemble the median 10- and 20-year precipitation levels are 84.6 and 106.3 mm, against 94.8 and 119.9 mm fitted to the 21 observed years, and lie within the 90% bootstrap interval of the observed fit. The cap that resampling puts on daily extremes is tracked in t006.
 
+The landed script (`483ecdb`) differs from the accepted pooled version in four ways. It drops figure 4b, the former per-year correction and every `enforce_target_mean` path, because `main` can no longer produce them. It drops the ignored `annual_knn_n`. It keys scenario caches on the md5 of the two perturbation source files. It writes to `output/perturbation-journal-figures/`, so the archived former run and the accepted pooled set stay untouched. Nothing replaces figure 4b; `checks.md` reports the S2 step CV ratio instead.
+
+Verification on 2026-12-19 against `main` at `b389a85` plus the script:
+
+- Smoke, from a clean cache: exit 0 in 4 min. It wrote the six figures as PNG, PDF and CSV, plus `captions.md`, `checks.md` and `run-info.txt`. A cached rerun took 47 s and recomputed no scenario.
+- Full configuration, all 32 scenarios rerun on the archived 20-realization ensemble: exit 0 in 20 min. The archived ensemble was generated before `b502f68`, and it matched every generator setting except the dropped `annual_knn_n`.
+  - The plotted values match `output/perturbation-figures-pooled/` exactly: 0 difference over all six figure CSVs and the phase-0 and wet-day tables, 19,656 values. As a control, the former per-year run differs by up to 62 mm/day in figure 3.
+  - Five PNGs are byte-identical. In `fig4-transient.png` only the legend order changed.
+- Checks (full run):
+  - realized M1 pairs exactly ×1.15;
+  - warming deltas exact;
+  - figure 3 M1 ratio 1.128–1.145 below exceedance 0.05 and 1.150 at 0.001;
+  - M3 ratio 1.162, 1.196 and 1.287 at exceedance 0.02, 0.01 and 0.001;
+  - neutral grid node 0% in all four panels, Rx1day included;
+  - annual precipitation exact at every factor;
+  - split against joint call 0 mm;
+  - S2 step CV ratio 1.000.
+- `lintr::lint` on the script: 0 lints.
+
 ## References
 
-- `brief.md`, `findings.md` — in this folder; `dev/tasks/t004/brief.md` — the implementation brief: experiment design, per-figure
-  specification, constraints and checks.
+- [Implementation brief](brief.md) — the original figure specification: experiment design, per-figure specification, constraints and checks.
+- [Findings](findings.md) — the variance diagnostic of the former per-year correction, retained as the record behind the pooled correction.
+- `dev/scripts/perturbation-figures.R` — the landed figure script; usage in `dev/README.md` § Perturbation journal figures.
 - `output/perturbation-preview/review.html` — the earlier figures this task replaces as article material.
+
+## Closure history
+<!-- todoboard:closure-history -->
+```json
+[
+  {
+    "event": 1,
+    "at": "2026-12-19T10:15:02.367130+00:00",
+    "action": "close",
+    "result": "Landed in merge c7643dc: dev/scripts/perturbation-figures.R reproduces the accepted pooled figure set on main (plotted CSVs identical); figure 4b dropped with the removed enforce_target_mean switch; findings.md marked as describing the former correction.",
+    "outcome": "shipped",
+    "prior_state": "active"
+  }
+]
+```

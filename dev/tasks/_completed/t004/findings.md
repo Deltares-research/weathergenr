@@ -1,5 +1,8 @@
 # Findings: interannual variability under `enforce_target_mean`
 
+> [!note] Former implementation
+> Everything below describes the former per-year correction (`enforce_target_mean = TRUE`), which `main` replaced on 2026-12-08 with one pooled mean correction per calendar month and removed the switch. It is retained as the record of why that change was made; none of it is promoted. Under the pooled correction the S2 step keeps an annual precipitation CV ratio of 1.000, and the neutral stress-grid node changes Rx1day by 0%; measured on 2026-12-19 with `dev/scripts/perturbation-figures.R` on the archived 20-realization ensemble (see the task note's Evidence).
+
 Task `t004` (formerly `t2611161814`), 2026-11-16. Source of every number: the full run of
 `dev/scripts/perturbation-figures.R` (20 realizations x 30 calendar years, 2030-2059, Ntoum
 fixture, six cells; generator seed 100, perturbation seed 42). Raw tables are in

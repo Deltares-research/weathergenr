@@ -50,7 +50,7 @@ Explicit restrictions:
 Task-owned surfaces (starting points, not an allowlist):
 
 - `dev/scripts/perturbation-figures.R` — new; may be split into a second helper file beside it.
-- `dev/tasks/t004/findings.md` — new; variance diagnostic and anything the owner must decide.
+- `dev/tasks/_completed/t004/findings.md` — new; variance diagnostic and anything the owner must decide.
 - `dev/README.md` — add a short usage paragraph next to the manual-run section. The file already has
   uncommitted owner edits; add your hunk without rewriting theirs.
 - `output/perturbation-figures/` — generated results (git-ignored).
@@ -200,7 +200,7 @@ requires; state the count used in the caption.
 ### Phase 2 — documentation
 
 Add the usage paragraph to `dev/README.md`. Update the Progress checklist in
-`dev/tasks/t004/t004-perturbed-climate-journal-figures.md`, ticking steps with what each produced.
+`dev/tasks/_completed/t004/t004-perturbed-climate-journal-figures.md`, ticking steps with what each produced.
 
 ## Acceptance and verification
 
