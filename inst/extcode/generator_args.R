@@ -1,24 +1,43 @@
-obs_data         = ncdata$data
-obs_grid         = ncdata$grid
-obs_dates        = ncdata$date
-vars             = config$vars
-n_years          = config$n_years
-start_year       = config$start_year
-year_start_month = config$year_start_month
-n_realizations   = config$n_realizations
-warm_var         = config$warm_var
-warm_signif      = config$warm_signif
-warm_pool_size   = config$warm_pool_size
-warm_filter_bounds = config$warm_filter_bounds
-wet_q            = config$wet_q
-extreme_q        = config$extreme_q
-dry_spell_factor = config$dry_spell_factor
-wet_spell_factor = config$wet_spell_factor
-out_dir          = out_dir
-parallel         = config$parallel
-n_cores          = config$n_cores
-seed             = config$seed
-verbose          = config$verbose
-save_plots       = config$save_plots
+# =============================================================================
+# generate_weather() arguments as global variables
+# =============================================================================
+#
+# Assigns every generate_weather() argument in the global environment, so the
+# function body can be run line by line when debugging.
+#
+# Values come from, in increasing priority:
+#   1. the defaults in the generate_weather() signature
+#   2. `config`, if one exists (for example from wegen_pipeline.R)
+#   3. the data and output settings below
+#
+# Load the package first: library(weathergenr) or devtools::load_all().
+#
+# =============================================================================
 
-relax_order = c("wavelet", "sd", "tail_low", "tail_high", "mean")
+# NetCDF file to read. Not used when `ncdata` already exists.
+nc_path <- system.file("extdata", "climates", "seville.nc", package = "weathergenr")
+
+# Output directory. Not used when `out_dir` already exists.
+if (!exists("out_dir")) out_dir <- file.path(tempdir(), "weathergenr-debug")
+
+if (!exists("ncdata")) ncdata <- read_netcdf(nc_path)
+if (!exists("config")) config <- list()
+
+# Reading the defaults from the signature keeps this file in step with it.
+gen_args <- lapply(formals(generate_weather), eval, envir = environment(generate_weather))
+
+# Config entries that are not generate_weather() arguments belong to the
+# evaluation; NULL entries mean "use the default".
+config_args <- config[intersect(names(config), names(gen_args))]
+config_args <- config_args[!vapply(config_args, is.null, logical(1))]
+gen_args[names(config_args)] <- config_args
+
+gen_args$obs_data  <- ncdata$data
+gen_args$obs_grid  <- ncdata$grid
+gen_args$obs_dates <- ncdata$date
+gen_args$out_dir   <- out_dir
+
+# `vars` has no default; use every variable in the file.
+if (is.null(gen_args$vars)) gen_args$vars <- names(ncdata$data[[1]])
+
+list2env(gen_args, envir = globalenv())

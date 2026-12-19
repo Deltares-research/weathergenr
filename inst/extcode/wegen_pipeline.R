@@ -1,191 +1,177 @@
 # =============================================================================
-# Stochastic Weather Generation Workflow
+# weathergenr: generate and evaluate synthetic weather, end to end
 # =============================================================================
 #
-# This script demonstrates the complete workflow for:
-#   1. Reading climate data from NetCDF files
-#   2. Generating synthetic weather using the WARM methodology
-#   3. Evaluating generator performance against observations
+# For each chosen dataset this script
+#   1. reads the daily observations from NetCDF,
+#   2. generates synthetic weather realizations,
+#   3. evaluates them against the observations.
+#
+# How to use: edit sections 1 and 2, then source the file.
+#   results      one entry per dataset, as returned by run_weather_generator()
+#   run_summary  status, run time and output folder of each dataset
 #
 # =============================================================================
 
-# Load required libraries
 library(weathergenr)
-library(dplyr)
-library(tidyr)
 
 # =============================================================================
-# PROJECT SETUP
+# 1. DATA AND OUTPUT
 # =============================================================================
 
-year_start_month <- 10
+# Datasets to run: one name, several names, or "all" for every sample climate.
+#
+#   Sample climate   Description                        Precipitation (mm/yr)
+#   "aswan"          Hyper-arid desert                                      2
+#   "phoenix"        Hot desert, two rainy seasons                        322
+#   "seville"        Mediterranean, dry summers                           472
+#   "niamey"         Sahel, one short rainy season                        483
+#   "winnipeg"       Cold continental                                     554
+#   "nairobi"        Equatorial highland, two rainy seasons               747
+#   "harare"         Subtropical savanna, dry winters                     812
+#   "ruhr"           Temperate oceanic                                    925
+#   "brisbane"       Humid subtropical                                   1102
+#   "pune"           Strong summer monsoon                               1178
+#   "bergen"         Wet maritime                                        2108
+#   "manaus"         Tropical rainforest                                 2184
+#
+# Each sample climate holds 4 grid cells over 1981-2023. Two other choices:
+#   "ntoum"          ERA5 example basin, 6 grid cells over 2000-2020
+#   a file path      your own NetCDF file
 
-# --- Path Configuration ---
-ncfile_dir <- system.file("extdata", "ntoum_era5_data.nc", package = "weathergenr")
-out_dir <- file.path("C:/TESTS/WEATHERGENR/ntoum/", year_start_month)
-ncdata <- read_netcdf(nc_path  = paste0(ncfile_dir))
 
-### ---> FOR VECHTE DATA
-#ncfile_dir   <- "C:/Users/taner/WS/spongeworks/data/meteo/eobs_v31_1950_2024_allvars_clean.nc"
-#out_dir <- file.path("C:/TEMP/vechte", year_start_month)
-#ncdata <- read_netcdf(nc_path  = paste0(ncfile_dir),
-#    var = c("precip", "temp", "tn", "tx"),
-#    var_name = c(tn = "temp_min", tx = "temp_max"))
+datasets <- "ntoum"
 
-### ---> FOR RHINE BASIN
-#ncfile_dir   <- "C:/Users/taner/WS/Spongeworks/data/meteo/eobs_v31_1950_2024_allvars_clean.nc"
-#out_dir <- "C:/TEMP/vechte/"
+# Extra read_netcdf() arguments for your own file, for example to select and
+# rename variables:
+#   list(var = c("precip", "temp", "tn", "tx"),
+#        var_name = c(tn = "temp_min", tx = "temp_max"))
+netcdf_args <- list()
+
+# Results are written to <output_root>/<dataset>.
+output_root <- "C:/TESTS/WEATHERGENR"
 
 # =============================================================================
-# KEY PARAMETERS
+# 2. GENERATOR SETTINGS
 # =============================================================================
 
-# --- Key Simulation Parameters ---
+# Entries are generate_weather() arguments; see ?generate_weather. Only `vars`
+# and `n_realizations` are required: delete or set to NULL any other entry to
+# use the package default.
 config <- list(
-  # Variables to simulate
-  vars  = c("precip", "temp", "temp_min", "temp_max"),
+  vars             = c("precip", "temp", "temp_min", "temp_max"),
 
-  # Calendar settings
-  year_start_month = year_start_month,    # Water-year start month (1=Jan ... 12=Dec)
-  start_year       = 2020,                # First simulation year
-  n_years          = NULL,                # Simulated length in years (NULL = all complete years)
+  # --- Simulation period ---
+  year_start_month = 1,          # First month of the (water) year, 1 = January
+  start_year       = 2020,       # First simulated year
+  n_years          = 50,       # Simulated years; NULL = length of the observations
 
-  # WARM parameters (annual)
-  warm_var         = "precip",            # Variable used for annual wavelet/WARM analysis
-  warm_signif      = 0.80,                # Wavelet significance level (for peak detection / filtering)
-  warm_pool_size   = 20000L,              # Candidate WARM realizations before filtering
+  # --- Annual precipitation model (WARM) ---
+  warm_var         = "precip",   # Variable that drives the annual model
+  warm_signif      = 0.80,       # Significance level for low-frequency signals
+  warm_pool_size   = 50000L,     # Candidate annual series drawn before filtering
 
-  # Resampling parameters
-  n_realizations   = 11L,                 # Number of synthetic realizations to generate
-  wet_q            = 0.20,                # Wet-day threshold quantile
-  extreme_q        = 0.80,                # Extreme-day threshold quantile
+  # --- Daily resampling ---
+  n_realizations   = 11L,        # Synthetic realizations to generate
+  wet_q            = 0.20,       # Quantile that separates dry from wet days
+  extreme_q        = 0.80,       # Quantile that separates wet from extreme days
+  dry_spell_factor = rep(1, 12), # Monthly multiplier on dry-spell length
+  wet_spell_factor = rep(1, 12), # Monthly multiplier on wet-spell length
 
-  # Spell adjustment factors
-  dry_spell_factor = rep(1, 12),          # Multiplier for dry-spell lengths by month
-  wet_spell_factor = rep(1, 12),          # Multiplier for wet-spell lengths by month
-
-  # Execution settings
-  parallel         = FALSE,               # Enable parallel computation where supported
-  n_cores          = NULL,                # Number of cores (NULL = internal default)
-  seed             = 100L,                # Base RNG seed (reproducibility)
-  verbose          = TRUE,                # Verbose logging
-  save_plots       = TRUE                 # Save diagnostic plots to disk (if implemented)
+  # --- Run control ---
+  seed             = 100L,       # Random seed, for reproducible runs
+  parallel         = FALSE,      # Generate realizations in parallel
+  n_cores          = NULL,       # Cores for a parallel run; NULL = automatic
+  verbose          = TRUE,       # Print progress
+  save_plots       = TRUE        # Write diagnostic plots to the output folder
 )
 
+# How closely the annual series must match the observations. Uncomment a line
+# to change that bound; filter_warm_bounds_defaults() lists every bound and
+# its default.
 config$warm_filter_bounds <- list(
-  # --- distributional tolerances (relative diff) ---
-  mean                   = 0.03,         # Max |(sim-obs)/obs| for mean
-  sd                     = 0.03,         # Max |(sim-obs)/obs| for sd
-
-  # --- tail behaviour (quantile-defined tails + log-distance tol) ---
-  tail_low_p             = 0.20,         # Lower-tail quantile (obs threshold)
-  tail_high_p            = 0.80,         # Upper-tail quantile (obs threshold)
-  tail_tol_log           = log(1.03),    # Max |log(M_sim) - log(M_obs)| for tail mass
-  tail_eps               = 1e-5,         # Epsilon for tail-mass log stability
-
-  # --- spectral matching (overall shape) ---
-  spectral_cor_min       = 0.60,         # Min correlation of log(GWS_sim) vs log(GWS_obs)
-
-  # --- peak matching (significant observed peaks only) ---
-  peak_match_frac_min    = 1.0,          # Minimum fraction of significant obs peaks matched
-  n_sig_peaks_max        = 2L,           # Max number of significant obs peaks to enforce
-  peak_period_tol        = 0.50,         # Peak period tolerance in log2(period) (octaves)
-  peak_mag_tol_log       = log(1.40),    # Max |log(sim/obs)| at matched peaks (magnitude tol)
-
-  # --- plotting diagnostics ---
-  plot_wavelet_q         = c(0.05, 0.995), # Quantiles to summarize sim spectra in plots
-
-  # --- relaxation controls ---
-  relax_mult             = 1.20,         # Multiplicative relaxation factor for mean/sd/tail tol
-  relax_mean_max         = 0.20,         # Upper bound for mean tolerance during relaxation
-  relax_sd_max           = 0.20,         # Upper bound for sd tolerance during relaxation
-  relax_tail_tol_log_max = log(2.0),     # Upper bound for tail_tol_log during relaxation
-  relax_tail_p_step      = 0.02,         # Step for relaxing tail quantile thresholds
-  relax_tail_p_low_max   = 0.30,         # Max tail_low_p allowed during relaxation
-  relax_tail_p_high_min  = 0.30,         # Min tail_high_p allowed during relaxation
-
-  relax_spectral_cor_step    = 0.05,     # Step decrease for spectral_cor_min
-  relax_spectral_cor_min     = 0.30,     # Minimum spectral_cor_min allowed
-  relax_peak_match_frac_step = 0.05,     # Step decrease for peak_match_frac_min
-  relax_peak_match_frac_min  = 0.00,     # Minimum peak_match_frac_min allowed
-  relax_max_iter             = 100L      # Maximum relaxation iterations
+  # mean             = 0.03,       # Largest relative error in the mean
+  # sd               = 0.03,       # Largest relative error in the standard deviation
+  # tail_tol_log     = log(1.25),  # Largest log-ratio error in tail mass
+  # spectral_cor_min = 0.60        # Smallest correlation between wavelet spectra
 )
 
+# Evaluation and logging
+eval_max_grids <- 25L            # Largest number of grid cells to evaluate
+save_log       <- TRUE           # Save the console output to a log file
 
 # =============================================================================
-# Step 2: Generate Synthetic Weather
+# 3. RUN
 # =============================================================================
 
+sample_dir <- system.file("extdata", "climates", package = "weathergenr")
+sample_climates <- tools::file_path_sans_ext(list.files(sample_dir, pattern = "\\.nc$"))
 
-# stochastic_weather <- generate_weather(
-#   obs_data           = ncdata$data,
-#   obs_grid           = ncdata$grid,
-#   obs_dates          = ncdata$date,
-#   vars               = config$vars,
-#   n_years            = config$n_years,
-#   start_year         = config$start_year,
-#   year_start_month   = config$year_start_month,
-#   n_realizations     = config$n_realizations,
-#   warm_var           = config$warm_var,
-#   warm_signif        = config$warm_signif,
-#   warm_pool_size     = config$warm_pool_size,
-#   warm_filter_bounds = config$warm_filter_bounds,
-#   wet_q              = config$wet_q,
-#   extreme_q          = config$extreme_q,
-#   dry_spell_factor   = config$dry_spell_factor,
-#   wet_spell_factor   = config$wet_spell_factor,
-#   out_dir            = out_dir,
-#   parallel           = config$parallel,
-#   n_cores            = config$n_cores,
-#   seed               = config$seed,
-#   verbose            = config$verbose,
-#   save_plots         = config$save_plots
-# )
-#
-# # =============================================================================
-# # Step 3: Prepare Data for Evaluation
-# # =============================================================================
-#
-# eval_data <- prepare_evaluation_data(
-#   gen_output = stochastic_weather,
-#   obs_data   = ncdata$data,
-#   obs_dates  = ncdata$date,
-#   grid_ids   = ncdata$grid$id,
-#   variables  = config$vars,
-#   verbose = TRUE
-# )
-#
-# # =============================================================================
-# # Step 4: Evaluate Generator Performance
-# # =============================================================================
-#
-# evaluation <- evaluate_weather_generator(
-#   daily_sim       = eval_data$sim_data,
-#   daily_obs       = eval_data$obs_data,
-#   vars            = config$vars,
-#   variable_labels = NULL,
-#   n_realizations  = config$n_realizations,
-#   eval_max_grids  = 25,
-#   wet_q           = config$wet_q,
-#   extreme_q       = config$extreme_q,
-#   out_dir      = out_dir,
-#   save_plots      = TRUE,
-#   seed            = NULL
-# )
+if (identical(datasets, "all")) datasets <- sample_climates
 
-# =============================================================================
-# CONVENIENCE WRAPPER
-# =============================================================================
+# Returns the NetCDF file behind a dataset name or path.
+dataset_file <- function(dataset) {
+  if (dataset %in% sample_climates) {
+    return(file.path(sample_dir, paste0(dataset, ".nc")))
+  }
+  if (dataset == "ntoum") {
+    return(system.file("extdata", "ntoum_era5_data.nc", package = "weathergenr"))
+  }
+  if (file.exists(dataset)) {
+    return(dataset)
+  }
+  stop(
+    "Unknown dataset '", dataset, "'. Use a file path, \"ntoum\", or one of: ",
+    paste(sample_climates, collapse = ", "), ".",
+    call. = FALSE
+  )
+}
 
-out <- run_weather_generator(
-  obs_data   = ncdata$data,
-  obs_grid   = ncdata$grid,
-  obs_dates  = ncdata$date,
-  out_dir    = out_dir,
-  config     = config,
-  eval_max_grids = 25L,
-  log_messages = TRUE
-)
+# Reads one dataset, then generates and evaluates synthetic weather for it.
+run_dataset <- function(dataset) {
 
+  nc_file <- dataset_file(dataset)
+  dataset_name <- tools::file_path_sans_ext(basename(dataset))
+  output_dir <- file.path(output_root, dataset_name)
 
+  observed <- do.call(read_netcdf, c(list(nc_path = nc_file), netcdf_args))
 
+  result <- run_weather_generator(
+    obs_data       = observed$data,
+    obs_grid       = observed$grid,
+    obs_dates      = observed$date,
+    out_dir        = output_dir,
+    config         = config,
+    eval_max_grids = eval_max_grids,
+    log_messages   = save_log
+  )
+  result$output_dir <- output_dir
+  result
+}
+
+# A dataset that fails is reported and the remaining ones still run.
+results <- list()
+run_summary <- NULL
+
+for (dataset in datasets) {
+
+  message("\n===== ", dataset, " =====")
+  start_time <- Sys.time()
+
+  result <- tryCatch(run_dataset(dataset), error = function(e) e)
+  failed <- inherits(result, "error")
+  if (failed) message("FAILED: ", conditionMessage(result))
+
+  results[[dataset]] <- result
+  run_summary <- rbind(
+    run_summary,
+    data.frame(
+      dataset    = dataset,
+      status     = if (failed) "failed" else "ok",
+      minutes    = round(as.numeric(difftime(Sys.time(), start_time, units = "mins")), 1),
+      output_dir = if (failed) NA_character_ else result$output_dir
+    )
+  )
+}
+
+print(run_summary, row.names = FALSE, right = FALSE)
