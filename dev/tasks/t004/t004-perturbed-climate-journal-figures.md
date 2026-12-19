@@ -4,7 +4,7 @@ type: todo-item
 sequence: 4
 former_id: t2611161814
 status: active
-branch: feat/t004
+branch: chore/t004
 area: figures
 waiting_on: agent
 waiting_for: port the figure script to main
@@ -23,7 +23,7 @@ updated: 2026-12-16
 
 ## Progress
 
-Next: Port the pooled figure script to `dev/scripts/perturbation-figures.R` on `feat/t004` (see Landing scope).
+Next: Port the pooled figure script to `dev/scripts/perturbation-figures.R` on `chore/t004` (see Landing scope).
 
 - [x] Measure the interannual-variability loss under `enforce_target_mean` and record it in `findings.md` —
   median CV ratio 0.012 (range 0.001–0.028) with enforcement on, 1.000 with it off; defect confirmed
@@ -42,7 +42,7 @@ Next: Port the pooled figure script to `dev/scripts/perturbation-figures.R` on `
 
 ## Work location
 
-Current: session-1 on `feat/t004`, started from `main`. The former branch `feat/optional-temperature-extrema` is not merged; its other features are tracked in t013.
+Current: session-1 on `chore/t004`, started from `main`. The former branch `feat/optional-temperature-extrema` is not merged; its other features are tracked in t013.
 
 ## Landing scope
 
