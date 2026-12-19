@@ -32,7 +32,11 @@ colors, dpi, device). The theme is not among them: every builder calls
 ggplot object returned invisibly.
 }
 \description{
-Compares annual mean precipitation time series: simulated realizations are plotted as
-multiple lines/points and the observed series is overlaid as a single reference series.
+Draws the annual mean precipitation of each series in its own panel on
+shared axes: the observed series first, then one panel per realization.
+Every panel carries the observed mean as a horizontal line and the observed
+range as a band, so each realization is read against the observed record
+rather than year by year against it: each series counts its years from 1,
+and a simulated year has no observed counterpart.
 }
 \keyword{internal}

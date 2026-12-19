@@ -302,54 +302,8 @@ One contains a year drier than the driest observed year, at 5.8 against 5.9 mm/d
 #| fig-alt: "Ten small line charts on the same axes, one observed and nine simulated. Every realization fluctuates around the observed mean of 7.5 millimetres per day with swings of similar size to the observed series, and stays almost entirely inside the observed range of 5.9 to 8.8. Four realizations have one or two years above that range, the highest at 9.2, and one has a year just below it."
 #| fig-width: 7.1
 #| fig-height: 3.6
-# The returned annual_precip plot draws every series on one axis. Its
-# statistics hold the annual mean, SD and skewness of every variable; keep
-# the precipitation means.
-annual_stats <- attr(result$evaluation, "statistics")$annual_precip
-is_mean_precip <- function(x) x$stat == "mean" & x$variable == "precip"
-annual_sim <- annual_stats$sim[is_mean_precip(annual_stats$sim), ]
-annual_obs <- annual_stats$obs[is_mean_precip(annual_stats$obs), ]
-annual <- rbind(
-  data.frame(
-    series = "Observed", source = "observed",
-    year = annual_obs$year, value = annual_obs$Observed
-  ),
-  data.frame(
-    series = paste("Realization", annual_sim$rlz), source = "simulated",
-    year = annual_sim$year, value = annual_sim$Simulated
-  )
-)
-annual$series <- factor(annual$series, levels = unique(annual$series))
-observed_range <- range(annual_obs$Observed)
-
-ggplot(annual, aes(x = year, y = value, colour = source)) +
-  annotate(
-    "rect",
-    xmin = -Inf, xmax = Inf,
-    ymin = observed_range[1], ymax = observed_range[2],
-    fill = series_colours[["observed"]], alpha = 0.08
-  ) +
-  geom_hline(
-    yintercept = mean(annual_obs$Observed),
-    colour = series_colours[["observed"]], linewidth = 0.5
-  ) +
-  geom_line(linewidth = 0.5) +
-  geom_point(size = 0.8) +
-  facet_wrap(~series, nrow = 2) +
-  scale_colour_manual(values = series_colours, guide = "none") +
-  scale_x_continuous(breaks = c(1, 10, 20)) +
-  labs(
-    x = "Year of the series",
-    y = "Annual mean precipitation (mm day\u207b\u00b9)"
-  ) +
-  theme_weathergenr() +
-  figure_text +
-  theme(
-    strip.background = element_rect(fill = "white", colour = NA),
-    strip.text = element_text(colour = "#17303c", hjust = 0),
-    panel.grid.major.x = element_blank(),
-    panel.grid.minor = element_blank()
-  )
+show_diagnostic("annual_precip") +
+  labs(y = "Annual mean precipitation (mm day\u207b\u00b9)")
 ```
 
 Two more figures from the annual model are in `result$gen_output$plots`: `warm_annual_precip`, the retained annual series before daily resampling, and `obs_power_spectra`, the observed wavelet power through time.

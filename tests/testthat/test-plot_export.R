@@ -17,13 +17,16 @@ testthat::test_that(".figure_size reproduces the exporter's previous arithmetic"
   testthat::expect_equal(unname(.figure_size(2, 3, "square")), c(12, 8.5))
 })
 
-testthat::test_that(".figure_size covers the wide and narrow families", {
+testthat::test_that(".figure_size covers the wide, narrow and small families", {
   testthat::expect_equal(unname(.figure_size(1, 1, "wide")), c(8, 4.5))
 
   # warm_annual_stats: four single-column panels in one row. The point of the
   # narrow family is that this totals the 8 in it has always been, where the
   # square family would give 16.
   testthat::expect_equal(unname(.figure_size(1, 4, "narrow")), c(8, 4.5))
+
+  # annual_precip with nine realizations: ten small panels in two rows.
+  testthat::expect_equal(unname(.figure_size(2, 5, "small")), c(10, 3.5))
 })
 
 testthat::test_that(".figure_size adds header room to height only", {
