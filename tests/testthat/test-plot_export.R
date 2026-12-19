@@ -528,3 +528,31 @@ testthat::test_that("export_weather_plot does not restyle a plot named like a di
   testthat::expect_false(inherits(rec$args[[1]]$plot$theme$plot.title, "element_blank"))
   testthat::expect_equal(rec$args[[1]]$width, 4)
 })
+
+testthat::test_that("a compact panel grid is saved from the drawing that measured it", {
+  rec <- local_ggsave_recorder()
+  daily <- expand.grid(variable = c("precip", "temp", "temp_min"), mon = 1:3, rlz = 1:2)
+  daily$stat <- "mean"
+  daily$Observed <- daily$mon + as.integer(daily$variable)
+  daily$Simulated <- daily$Observed + daily$rlz / 10
+  p <- .create_daily_mean_plot(daily, list(alpha = 0.3), FALSE, FALSE, NULL)
+
+  .export_figure(p, "daily_mean.png", out_dir = tempdir(), dpi = 96)
+
+  testthat::expect_length(rec$args, 1L)
+  saved <- rec$args[[1]]
+  testthat::expect_s3_class(saved$plot, "gtable")
+  testthat::expect_identical(saved$units, "mm")
+  # Three 45 mm panels and their decorations on one row of a 180 mm page.
+  testthat::expect_gt(saved$width, 135)
+  testthat::expect_lte(saved$width, 180)
+  testthat::expect_equal(saved$width,
+    grid::convertWidth(sum(saved$plot$widths), "mm", valueOnly = TRUE), tolerance = 1e-6)
+  testthat::expect_equal(saved$height,
+    grid::convertHeight(sum(saved$plot$heights), "mm", valueOnly = TRUE), tolerance = 1e-6)
+
+  # The public styler does not hand the drawing out: it would go stale as soon
+  # as the plot was edited.
+  styled <- style_weather_plot(p, "daily_mean")
+  testthat::expect_null(attr(styled, "weathergenr_panel_grob"))
+})

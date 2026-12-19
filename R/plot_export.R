@@ -448,11 +448,25 @@ theme_weathergenr <- function(base_size = 12, base_family = "") {
   n_panels <- tryCatch(nrow(.facet_layout(p)),
                        error = function(e) NA_integer_)
   panel_mm <- if (identical(n_panels, 2L)) c(74, 60) else c(45, 45)
-  styled <- style_weather_plot(
+  styled <- .style_weather_plot(
     p, id, plot_style = plot_style,
     panel_layout = list(panel_width_mm = panel_mm[1], panel_height_mm = panel_mm[2],
-                        dpi = dpi)
+                        dpi = dpi),
+    keep_grob = TRUE
   )
+
+  # A panel grid was laid out once to measure it; save that drawing instead of
+  # laying the figure out again.
+  grob <- attr(styled, "weathergenr_panel_grob")
+  if (!is.null(grob)) {
+    canvas <- attr(styled, "weathergenr_panel_layout")$canvas_mm
+    args <- list(filename = path, plot = grob,
+                 width = canvas[["width"]], height = canvas[["height"]],
+                 units = "mm", dpi = dpi, bg = bg)
+    if (!is.null(device)) args$device <- device
+    do.call(ggsave, args)
+    return(invisible(styled))
+  }
 
   # A measured panel grid carries its own size; other figures take a fixed page.
   measured <- !is.null(attr(styled, "weathergenr_panel_layout"))

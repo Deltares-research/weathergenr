@@ -29,13 +29,15 @@ arrange_weather_panels <- function(plots, panel_width_mm = 70,
                   max_width_mm, dpi, single_panel_heading, repeat_y_title)
 }
 
-# check_panels = FALSE skips one build per plot, for callers that have already
+# keep_grob = TRUE attaches the drawing that was measured, as the
+# "weathergenr_panel_grob" attribute. check_panels = FALSE skips one build per plot, for callers that have already
 # built each plot and found a single panel.
 .arrange_panels <- function(plots, panel_width_mm = 70, panel_height_mm = 70,
                             preferred_columns = c(3L, 2L),
                             max_width_mm = 180, dpi = 300,
                             single_panel_heading = FALSE,
-                            repeat_y_title = TRUE, check_panels = TRUE) {
+                            repeat_y_title = TRUE, check_panels = TRUE,
+                            keep_grob = FALSE) {
   positive <- function(x) is.numeric(x) && length(x) == 1L &&
     is.finite(x) && x > 0
   if (!is.list(plots) || length(plots) == 0L ||
@@ -130,6 +132,7 @@ arrange_weather_panels <- function(plots, panel_width_mm = 70,
     attr(combined, "weathergenr_geometry") <- list(
       family = "square", dims = NULL, size = unname(size) / 25.4,
       header = FALSE)
+    if (keep_grob) attr(combined, "weathergenr_panel_grob") <- table
     return(combined)
   }
   stop("Panels do not fit max_width_mm. Increase the width limit or explicitly reduce panel dimensions; multiple panels never fall back to one column.",

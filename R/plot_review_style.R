@@ -36,6 +36,14 @@
 #' styled <- style_weather_plot(p, "annual_precip")
 #' @export
 style_weather_plot <- function(plot, id, plot_style = NULL, panel_layout = NULL) {
+  .style_weather_plot(plot, id, plot_style, panel_layout)
+}
+
+# keep_grob = TRUE also returns the drawing made to measure a panel grid, in the
+# "weathergenr_panel_grob" attribute, so the caller can save it without
+# laying the figure out a second time. It is only valid for the plot as returned.
+.style_weather_plot <- function(plot, id, plot_style = NULL, panel_layout = NULL,
+                                keep_grob = FALSE) {
   ids <- .DIAGNOSTIC_IDS
   if (!inherits(plot, "ggplot") || !is.character(id) || length(id) != 1L ||
       is.na(id) || (!id %in% ids &&
@@ -85,7 +93,14 @@ style_weather_plot <- function(plot, id, plot_style = NULL, panel_layout = NULL)
   style$figures$obs_power_spectra$power_palette <- plot_style$power_palette
   style$panel_layout <- panel_layout
   # Measure with the final text settings rather than adding fonts after layout.
+  # Pin physical type sizes; the caller's partial theme has the last word.
+  th <- ggplot2::theme(text = ggplot2::element_text(size = 7, family = "sans"),
+    axis.title = ggplot2::element_text(size = 7),
+    axis.text = ggplot2::element_text(size = 6),
+    legend.text = ggplot2::element_text(size = 6))
+  style$pinned_theme <- th
   style$theme <- plot_style$theme
+  style$keep_grob <- keep_grob
   names_map <- c(crossgrid = "crossgrid_correlations",
     intergrid = "intergrid_correlations",
     precip_cond_cor = "precip_conditional_correlations")
@@ -111,11 +126,8 @@ style_weather_plot <- function(plot, id, plot_style = NULL, panel_layout = NULL)
     attr(result, "weathergenr_geometry") <- list(family = "wide", dims = NULL,
       size = c(180, 80) / 25.4, header = FALSE)
   }
-  # Pin physical type sizes; the caller's partial theme has the last word.
-  th <- ggplot2::theme(text = ggplot2::element_text(size = 7, family = "sans"),
-    axis.title = ggplot2::element_text(size = 7),
-    axis.text = ggplot2::element_text(size = 6),
-    legend.text = ggplot2::element_text(size = 6))
+  # A measured grid already carries both themes on every panel; adding them
+  # again changes nothing there and keeps the result's theme attributes.
   result <- .style_plot(result, list(theme = th))
   result <- .style_plot(result, plot_style)
   layout <- attr(result, "weathergenr_panel_layout")
@@ -138,15 +150,15 @@ style_weather_plot <- function(plot, id, plot_style = NULL, panel_layout = NULL)
 
 .diagnostic_arrange <- function(plots, style, base, result) {
   plots <- lapply(seq_along(plots), function(i) {
-    plot <- .add_plot_theme(plots[[i]], style$theme)
-    plot
+    .add_plot_theme(plots[[i]] + style$pinned_theme, style$theme)
   })
   # Preserve the first-column y title and repeat x titles below each panel.
   # Other columns keep tick values; only a repeated title is removed.
   args <- c(list(plots = plots), style$panel_layout)
   if (is.null(args$repeat_y_title)) args$repeat_y_title <- FALSE
   # Every caller has already built each plot and found one panel.
-  combined <- do.call(.arrange_panels, c(args, list(check_panels = FALSE)))
+  combined <- do.call(.arrange_panels, c(args,
+    list(check_panels = FALSE, keep_grob = isTRUE(style$keep_grob))))
   attr(combined, "weathergenr_style_theme") <- attr(result, "weathergenr_style_theme")
   attr(combined, "weathergenr_text_size") <- attr(result, "weathergenr_text_size")
   combined
