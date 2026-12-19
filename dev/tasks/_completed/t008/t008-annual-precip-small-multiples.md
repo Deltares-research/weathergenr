@@ -2,15 +2,20 @@
 title: Annual precipitation plot aligns years that do not correspond
 type: todo-item
 sequence: 8
-status: active
+status: closed
 area: figures
-waiting_on: owner
-waiting_for: review the branch and approve landing
 branch: feat/t008
 origin: getting-started-review
 queue:
 created: 2026-12-14
-updated: 2026-12-18
+updated: 2026-12-19
+outcome: shipped
+closed_at: '2026-12-19T09:40:55.909910+00:00'
+result: 'Shipped in merge 4f3411e (3eaf5f3, af495c4): annual_precip is drawn as one
+  panel per series against the observed mean and range, sized from its grid through
+  a new small figure family; style_weather_plot restyles it; vignette uses it. Tests,
+  lint and check passed; large-ensemble summary left to the owner.'
+last_event: 1
 ---
 
 > [!note] Overview
@@ -21,8 +26,6 @@ updated: 2026-12-18
 > **Size and unknowns** — Small to medium: one plot builder, its restyling path and their tests. Unknown: how the panel grid reads with many realizations (30 or more).
 
 ## Progress
-
-Next: owner reviews branch `feat/t008`, including the renders at 30 and 100 realizations, and approves landing.
 
 - [x] S1 Redraw .create_annual_precip_plot() as small multiples, porting the Getting Started vignette's prototype
 - [x] S2 Update the plot test and add a NEWS entry
@@ -54,23 +57,23 @@ Done when: the builder returns the panel plot for the standard run; `style_weath
 - `testthat::test_file()` on `test-evaluate_generator.R`, `test-plot_panel_layout.R` and `test-plot_export.R`, then `devtools::test()`. Run `devtools::install()` first: the lint and the worker tests read the installed package.
 - Lint both changed R files; `tools/lint.R --changed` sees only uncommitted files, so run it before committing or lint the files directly.
 - Once, on the final commit: `source("tools/build_site_tools.R"); check_only(build_vignettes = TRUE)`.
-- Look at the rendered figure at 9, 30 and 100 realizations and at the vignette figure, and keep the images in the task's `.tmp/` for the owner.
+- Look at the rendered figure at 9, 30 and 100 realizations and at the vignette figure, and keep the images in the task's scratch folder for the owner.
 - The baseline gate is not required: plots are not fingerprinted and no statistic changes. The statistics test added on 2026-12-18 must still pass unchanged; if it needs editing, a table changed and that is a stop.
 
 **Landing.** Commit on the task branch and leave it ready for review; the owner approves landing. Do not push.
 
 ## Work location
 
-Session `session-1`, branch `feat/t008`.
+Trunk `main`, landed in merge `4f3411e` (commits `3eaf5f3` and `af495c4`, rebased from `d9e7af7` and `ae50faa`). Formerly session `session-1`, branch `feat/t008`.
 
 ## Evidence
 
 - Source: the Getting Started vignette figure review of 2026-12-14 (dataviz-designer stage of the vignette rewrite), which listed ten package recommendations; this item carries recommendation 3.
 - The vignette redraws this figure as small multiples: one panel per series on shared axes, the observed mean as a line and the observed range as a band. The review rejected a band across realizations because serial years of different series do not correspond and nine members do not support percentiles.
 - Since 2026-12-18 the vignette reads the series from `attr(result$evaluation, "statistics")$annual_precip` (t010, landed in 3c878c0).
-- Branch `feat/t008`, commits `d9e7af7` (the panel plot, the `small` figure family in `R/plot_export.R`, the restyling of the band and mean line in `.diagnostic_annual()`, tests, NEWS, vignette) and `ae50faa` (the mean line as a constant intercept, for lint). Checks on `ae50faa`, against a private install of that commit: `test-evaluate_generator.R` 361, `test-plot_panel_layout.R` 77 and `test-plot_export.R` 78 passed; `devtools::test()` 1724 passed, 4 skipped, 0 failed; lint of the three changed R files and three test files 0; `check_only(build_vignettes = TRUE)` 0 errors, 0 warnings, the same 3 notes. The statistics test passed unedited. `warm_annual_precip` (two line layers, no facets) reaches none of the new branches in `.diagnostic_annual()`; checked by inspection, not by a test.
-- Renders in `.tmp/renders/` (synthetic series shaped like the vignette run): 9 realizations 10 x 4.1 in, 30 realizations 16 x 7.1 in, 100 realizations 30 x 11.6 in, raw and restyled. Legible at 30: every series and its excursions beyond the band read, though the restyled version is cramped. At 100 the panels still read one by one, but the canvas reaches the exporter's 30 in cap; above about 100 realizations it would be squashed. How to summarise many realizations remains the owner's choice.
-- Vignette figure (`.tmp/renders/vignette_fig_annual_precip.png`, from the vignette's own code at seed 123, nine realizations): ten panels as the caption and alt text describe; every quoted number reproduces (means 7.3 to 7.6, SDs 0.4 to 0.9, observed 7.5 and 0.7, range 5.9 to 8.8, highest 9.2 in one of four realizations above the range, lowest 5.8 in one realization).
+- Branch `feat/t008`, commits `d9e7af7` (the panel plot, the `small` figure family in `R/plot_export.R`, the restyling of the band and mean line in `.diagnostic_annual()`, tests, NEWS, vignette) and `ae50faa` (the mean line as a constant intercept, for lint). Checks on `ae50faa`, against a private install of that commit: `test-evaluate_generator.R` 361, `test-plot_panel_layout.R` 77 and `test-plot_export.R` 78 passed; `devtools::test()` 1724 passed, 4 skipped, 0 failed; lint of the three changed R files and three test files 0; `check_only(build_vignettes = TRUE)` 0 errors, 0 warnings, the same 3 notes. The statistics test passed unedited. Landed with `task-land --verify`; the landed tree outside `dev/` equals `ae50faa`, so these checks carry over. `warm_annual_precip` (two line layers, no facets) reaches none of the new branches in `.diagnostic_annual()`; checked by inspection, not by a test.
+- Renders, kept only as task scratch (synthetic series shaped like the vignette run): 9 realizations 10 x 4.1 in, 30 realizations 16 x 7.1 in, 100 realizations 30 x 11.6 in, raw and restyled. Legible at 30: every series and its excursions beyond the band read, though the restyled version is cramped. At 100 the panels still read one by one, but the canvas reaches the exporter's 30 in cap; above about 100 realizations it would be squashed. How to summarise many realizations remains the owner's choice.
+- Vignette figure (rendered from the vignette's own code at seed 123, nine realizations): ten panels as the caption and alt text describe; every quoted number reproduces (means 7.3 to 7.6, SDs 0.4 to 0.9, observed 7.5 and 0.7, range 5.9 to 8.8, highest 9.2 in one of four realizations above the range, lowest 5.8 in one realization).
 
 ## References
 
@@ -80,3 +83,18 @@ Session `session-1`, branch `feat/t008`.
 - `vignettes/getting_started.qmd` — the chunk `fig-annual-precip`, the former prototype, now draws the package plot.
 - t005 (evaluation on the full observed record) — aligned both traces at serial year 1.
 - t010 (evaluation statistics attribute) — closed; stable access to the statistics this plot draws.
+
+## Closure history
+<!-- todoboard:closure-history -->
+```json
+[
+  {
+    "event": 1,
+    "at": "2026-12-19T09:40:55.909910+00:00",
+    "action": "close",
+    "result": "Shipped in merge 4f3411e (3eaf5f3, af495c4): annual_precip is drawn as one panel per series against the observed mean and range, sized from its grid through a new small figure family; style_weather_plot restyles it; vignette uses it. Tests, lint and check passed; large-ensemble summary left to the owner.",
+    "outcome": "shipped",
+    "prior_state": "active"
+  }
+]
+```
