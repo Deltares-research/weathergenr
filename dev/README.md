@@ -69,6 +69,24 @@ lint, and check commands in `AGENTS.md`; use `document = FALSE` with `check_only
 without regenerating documentation. Package dependencies follow `DESCRIPTION` and the CI R matrix;
 this repository does not promise an exactly locked research environment.
 
+## Perturbation journal figures
+
+For journal figures of the perturbed climate, run from the repository root:
+
+```powershell
+Rscript dev/scripts/perturbation-figures.R         # 20 realizations x 30 years, ~25 min
+Rscript dev/scripts/perturbation-figures.R smoke   # 4 realizations x 16 years, ~5 min
+```
+
+The script loads the working-tree package, generates a calendar-year ensemble from the
+Ntoum fixture, and applies fixed step, transient and stress-grid perturbations. It writes six
+figures (PNG, PDF and plotted-data CSV), `captions.md`, `checks.md`, `run-info.txt` and the
+interannual-variability tables to `output/perturbation-journal-figures/` (smoke: its `smoke/`
+subdirectory). The ensemble is cached in `cache/` and reused while the script's generator
+settings are unchanged; per-scenario summaries are rebuilt when the scenario settings,
+`SUMMARY_VERSION` or the perturbation source files change, so a rerun that edits only figure
+code takes about a minute. Delete `cache/` to force a full rerun. Background: board task t004.
+
 ## Agent activation
 
 R package development does not require Brain. For the curated agent setup, install the knowledge and
