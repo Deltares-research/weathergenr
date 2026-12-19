@@ -23,7 +23,8 @@ A styled ggplot or patchwork with automatic export geometry.
 }
 \description{
 Restyles returned package plots without regenerating weather or statistics.
-This explicit opt-in leaves all plotting entry-point defaults unchanged.
+Saved diagnostics already use this profile; call this function to restyle a
+returned plot, for example with another panel size.
 }
 \details{
 Observations and agreement guides use \code{observed} (blue by default).

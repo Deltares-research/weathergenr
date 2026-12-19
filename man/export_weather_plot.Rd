@@ -62,6 +62,22 @@ These are presentation settings only. YAML parsing and any consumer-specific
 translation belong to the caller. Unknown fields and color roles are errors.
 }
 
+\section{Saved diagnostics}{
+
+\code{\link[=generate_weather]{generate_weather()}}, \code{\link[=evaluate_weather_generator]{evaluate_weather_generator()}} and
+\code{\link[=run_weather_generator]{run_weather_generator()}} save their diagnostics in the compact profile of
+\code{\link[=style_weather_plot]{style_weather_plot()}}: lettered 45 mm panels on a page up to 180 mm wide,
+7 pt labels and no title block. A figure with two panels spreads them across
+the page, and a single-panel figure is 180 x 80 mm. \code{plot_style} still
+applies. The plots these functions return are not restyled, so they can be
+passed to \code{\link[=style_weather_plot]{style_weather_plot()}} with other settings.
+
+Set \code{options(weathergenr.plot_profile = "classic")} to save the larger
+figures with a title block instead. A figure the compact profile cannot
+restyle is saved in the classic style, with a warning. Perturbation figures
+have one style and ignore the option.
+}
+
 \examples{
 p <- plot_wavelet_global_spectrum(1:4, rep(2, 4), c(1, 3, 2, 1))
 export_weather_plot(p, tempfile(fileext = ".png"), width = 160, height = 100)

@@ -22,9 +22,13 @@ create_all_diagnostic_plots(
 
 \item{variables}{Character vector of variable names to loop over for monthly pattern plots.}
 
-\item{show_title}{Logical; if \code{TRUE}, titles/subtitles are added to plots where supported.}
+\item{show_title}{Logical; if \code{TRUE}, titles/subtitles are added to the
+returned plots where supported. Figures saved in the compact profile have no
+title block.}
 
-\item{save_plots}{Logical; if \code{TRUE}, plots are written to \code{out_dir}.}
+\item{save_plots}{Logical; if \code{TRUE}, plots are written to \code{out_dir}
+in the compact profile; see the Saved diagnostics section of
+\code{\link{export_weather_plot}}.}
 
 \item{out_dir}{Character; output directory for saved plots.}
 

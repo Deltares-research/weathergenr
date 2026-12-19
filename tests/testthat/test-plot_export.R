@@ -439,3 +439,92 @@ testthat::test_that(".export_figure writes nothing when told not to", {
   testthat::expect_s3_class(out1, "ggplot")
   testthat::expect_s3_class(out2, "ggplot")
 })
+
+
+################################################################################
+# Compact profile for saved diagnostics
+################################################################################
+
+make_annual_diagnostic <- function() {
+  annual <- data.frame(year = 1:6, Simulated = c(4, 5, 3, 4, 6, 5),
+                       Observed = c(4.2, 5.1, 3.4, 4.3, 5.8, 5.2))
+  ggplot2::ggplot() + theme_weathergenr() +
+    ggplot2::geom_line(data = annual[c("year", "Simulated")],
+                       ggplot2::aes(.data$year, .data$Simulated)) +
+    ggplot2::geom_line(data = annual[c("year", "Observed")],
+                       ggplot2::aes(.data$year, .data$Observed))
+}
+
+testthat::test_that(".compact_style_id maps diagnostic file names to plot IDs", {
+  testthat::expect_identical(.compact_style_id("daily_mean.png"), "daily_mean")
+  testthat::expect_identical(.compact_style_id("crossgrid_correlations.png"), "crossgrid")
+  testthat::expect_identical(.compact_style_id("precip_conditional_correlations.pdf"),
+                             "precip_cond_cor")
+  testthat::expect_identical(.compact_style_id("annual_pattern_wind.png"),
+                             "annual_pattern_wind")
+
+  # Not a package diagnostic, and the perturbation figures have one style.
+  testthat::expect_null(.compact_style_id("f.png"))
+  testthat::expect_null(.compact_style_id("perturbation_annual_series.png"))
+})
+
+testthat::test_that(".export_figure saves a diagnostic in the compact profile by default", {
+  rec <- local_ggsave_recorder()
+  p <- make_annual_diagnostic()
+
+  out <- .export_figure(p, "annual_precip.png", out_dir = tempdir(), family = "small",
+                        show_title = TRUE, title = "T", dpi = 150)
+
+  testthat::expect_length(rec$args, 1L)
+  a <- rec$args[[1]]
+  testthat::expect_equal(a$width, 180 / 25.4)
+  testthat::expect_equal(a$height, 80 / 25.4)
+  testthat::expect_equal(a$dpi, 150)
+  testthat::expect_equal(a$plot$theme$text$size, 7)
+  testthat::expect_s3_class(a$plot$theme$plot.title, "element_blank")
+
+  # The returned plot is the unstyled one, title included.
+  testthat::expect_identical(out$labels$title, "T")
+  testthat::expect_equal(out$theme$text$size, 12)
+})
+
+testthat::test_that("the classic profile option restores the previous saved figures", {
+  rec <- local_ggsave_recorder()
+  rlang::local_options(weathergenr.plot_profile = "classic")
+
+  .export_figure(make_annual_diagnostic(), "annual_precip.png", out_dir = tempdir(),
+                 family = "wide")
+
+  testthat::expect_equal(rec$args[[1]]$width, 8)
+  testthat::expect_equal(rec$args[[1]]$height, 4.5)
+
+  rlang::local_options(weathergenr.plot_profile = "fancy")
+  testthat::expect_error(
+    .export_figure(make_annual_diagnostic(), "annual_precip.png", out_dir = tempdir()),
+    "weathergenr.plot_profile"
+  )
+})
+
+testthat::test_that(".export_figure falls back to the classic style with a warning", {
+  rec <- local_ggsave_recorder()
+  # Not a monthly-cycle plot, so the compact profile refuses it.
+  p <- ggplot2::ggplot(mtcars, ggplot2::aes(.data$wt, .data$mpg)) + ggplot2::geom_point()
+
+  testthat::expect_warning(
+    .export_figure(p, "monthly_cycle.png", out_dir = tempdir(), family = "wide"),
+    "classic style"
+  )
+  testthat::expect_length(rec$args, 1L)
+  testthat::expect_equal(rec$args[[1]]$width, 8)
+})
+
+testthat::test_that("export_weather_plot does not restyle a plot named like a diagnostic", {
+  rec <- local_ggsave_recorder()
+
+  export_weather_plot(make_annual_diagnostic(),
+                      file.path(tempdir(), "annual_precip.png"))
+
+  testthat::expect_length(rec$args, 1L)
+  testthat::expect_false(inherits(rec$args[[1]]$plot$theme$plot.title, "element_blank"))
+  testthat::expect_equal(rec$args[[1]]$width, 4)
+})

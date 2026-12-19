@@ -55,7 +55,10 @@
 #'   plots are not saved to disk. Named `out_dir` to match
 #'   [generate_weather()] and [run_weather_generator()]; see `output_dir` below.
 #' @param save_plots Logical. Whether to save plots to `out_dir` (default = `TRUE`).
-#' @param show_title Logical. Whether to display titles in plots (default = `TRUE`).
+#'   Saved figures use the compact profile; see the Saved diagnostics section of
+#'   [export_weather_plot()].
+#' @param show_title Logical. Whether to display titles in the returned plots
+#'   (default = `TRUE`). Figures saved in the compact profile have no title block.
 #' @param verbose Logical. Whether to emit console messages and the fit summary table.
 #' @param parallel Logical. Whether to parallelize per-realization summaries
 #'   (default = `FALSE`).

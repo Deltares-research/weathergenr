@@ -11,8 +11,12 @@
 #' @param plot_data List of precomputed diagnostic datasets produced by the evaluation pipeline.
 #' @param plot_config List of plotting configuration options (theme, alpha, colors, subtitle).
 #' @param variables Character vector of variable names to loop over for monthly pattern plots.
-#' @param show_title Logical; if \code{TRUE}, titles/subtitles are added to plots where supported.
-#' @param save_plots Logical; if \code{TRUE}, plots are written to \code{out_dir}.
+#' @param show_title Logical; if \code{TRUE}, titles/subtitles are added to the
+#'   returned plots where supported. Figures saved in the compact profile have no
+#'   title block.
+#' @param save_plots Logical; if \code{TRUE}, plots are written to \code{out_dir}
+#'   in the compact profile; see the Saved diagnostics section of
+#'   \code{\link{export_weather_plot}}.
 #' @param out_dir Character; output directory for saved plots.
 #' @param plot_style Optional presentation list; see the Plot styles section of
 #'   \code{\link{export_weather_plot}}. Default NULL preserves existing styling.

@@ -60,9 +60,12 @@ wet days (default = 0.8).}
 plots are not saved to disk. Named \code{out_dir} to match
 \code{\link[=generate_weather]{generate_weather()}} and \code{\link[=run_weather_generator]{run_weather_generator()}}; see \code{output_dir} below.}
 
-\item{save_plots}{Logical. Whether to save plots to \code{out_dir} (default = \code{TRUE}).}
+\item{save_plots}{Logical. Whether to save plots to \code{out_dir} (default = \code{TRUE}).
+Saved figures use the compact profile; see the Saved diagnostics section of
+\code{\link[=export_weather_plot]{export_weather_plot()}}.}
 
-\item{show_title}{Logical. Whether to display titles in plots (default = \code{TRUE}).}
+\item{show_title}{Logical. Whether to display titles in the returned plots
+(default = \code{TRUE}). Figures saved in the compact profile have no title block.}
 
 \item{verbose}{Logical. Whether to emit console messages and the fit summary table.}
 

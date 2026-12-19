@@ -1,7 +1,8 @@
 #' Apply the compact diagnostic presentation profile
 #'
 #' Restyles returned package plots without regenerating weather or statistics.
-#' This explicit opt-in leaves all plotting entry-point defaults unchanged.
+#' Saved diagnostics already use this profile; call this function to restyle a
+#' returned plot, for example with another panel size.
 #'
 #' @param plot A returned weather diagnostic ggplot or patchwork.
 #' @param id Stable returned plot ID (not a filename).
@@ -35,12 +36,7 @@
 #' styled <- style_weather_plot(p, "annual_precip")
 #' @export
 style_weather_plot <- function(plot, id, plot_style = NULL, panel_layout = NULL) {
-  ids <- c("obs_power_spectra", "warm_annual_precip", "warm_annual_stats",
-    "warm_annual_wavelet", "daily_mean", "daily_sd", "spell_length",
-    "wetdry_days_count", "crossgrid", "intergrid", "precip_cond_cor",
-    "annual_pattern_precip", "annual_pattern_temp", "monthly_cycle",
-    "annual_precip", "perturbation_seasonal_cycle", "perturbation_annual_series",
-    "perturbation_return_levels")
+  ids <- .DIAGNOSTIC_IDS
   if (!inherits(plot, "ggplot") || !is.character(id) || length(id) != 1L ||
       is.na(id) || (!id %in% ids &&
         !grepl("^annual_pattern_.+$", id))) {
@@ -131,6 +127,14 @@ style_weather_plot <- function(plot, id, plot_style = NULL, panel_layout = NULL)
   }
   result
 }
+
+# Plot IDs style_weather_plot() accepts, besides any `annual_pattern_<variable>`.
+.DIAGNOSTIC_IDS <- c("obs_power_spectra", "warm_annual_precip", "warm_annual_stats",
+  "warm_annual_wavelet", "daily_mean", "daily_sd", "spell_length",
+  "wetdry_days_count", "crossgrid", "intergrid", "precip_cond_cor",
+  "annual_pattern_precip", "annual_pattern_temp", "monthly_cycle",
+  "annual_precip", "perturbation_seasonal_cycle", "perturbation_annual_series",
+  "perturbation_return_levels")
 
 .diagnostic_arrange <- function(plots, style, base, result) {
   plots <- lapply(seq_along(plots), function(i) {

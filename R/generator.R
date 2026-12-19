@@ -176,6 +176,8 @@
 #'   \code{max(1, parallel::detectCores() - 1)}.
 #' @param verbose Logical; if \code{TRUE}, emits progress logs via \code{.log()}.
 #' @param save_plots Logical; if \code{TRUE}, writes plot to \code{out_dir}.
+#'   Saved figures use the compact profile; see the Saved diagnostics section of
+#'   \code{\link{export_weather_plot}}.
 #' @param return_plots Logical; if TRUE, add a named \code{plots} list containing
 #'   \code{obs_power_spectra}, \code{warm_annual_precip},
 #'   \code{warm_annual_stats}, and \code{warm_annual_wavelet}. Works independently
@@ -566,7 +568,8 @@ generate_weather <- function(
       generation_plots$obs_power_spectra <- .export_figure(
         p, "obs_power_spectra.png", out_dir = out_dir,
         save_plots = save_plots, size = c(9.0, 4.5),
-        dpi = plot_dpi, device = plot_device),
+        dpi = plot_dpi, device = plot_device,
+        plot_config = list(plot_style = plot_style)),
       error = function(e) .log("Failed to save wavelet spectra plot: {e$message}", level = "warn", verbose = verbose)
     )
     tryCatch(
@@ -577,15 +580,18 @@ generate_weather <- function(
         generation_plots$warm_annual_precip <- .export_figure(
                        sim_annual_sub$plots[[1]], "warm_annual_precip.png",
                        out_dir = out_dir, save_plots = save_plots, family = "wide",
-                       dpi = plot_dpi, device = plot_device)
+                       dpi = plot_dpi, device = plot_device,
+        plot_config = list(plot_style = plot_style))
         generation_plots$warm_annual_stats <- .export_figure(
                        sim_annual_sub$plots[[2]], "warm_annual_stats.png",
                        out_dir = out_dir, save_plots = save_plots, family = "narrow",
-                       dpi = plot_dpi, device = plot_device)
+                       dpi = plot_dpi, device = plot_device,
+        plot_config = list(plot_style = plot_style))
         generation_plots$warm_annual_wavelet <- .export_figure(
                        sim_annual_sub$plots[[3]], "warm_annual_wavelet.png",
                        out_dir = out_dir, save_plots = save_plots, family = "wide",
-                       dpi = plot_dpi, device = plot_device)
+                       dpi = plot_dpi, device = plot_device,
+        plot_config = list(plot_style = plot_style))
       },
       error = function(e) .log("Failed to save warm filtering plots: {e$message}",
                                level = "warn", verbose = verbose)

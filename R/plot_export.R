@@ -340,7 +340,8 @@ theme_weathergenr <- function(base_size = 12, base_family = "") {
                            dims = NULL,
                            size = NULL,
                            dpi = 300, device = NULL,
-                           plot_config = NULL, bg = "white", scale_text = TRUE) {
+                           plot_config = NULL, bg = "white", scale_text = TRUE,
+                           compact = TRUE) {
 
   family <- match.arg(family)
 
@@ -357,6 +358,21 @@ theme_weathergenr <- function(base_size = 12, base_family = "") {
   # plot_device arguments, so it wins over the defaults above.
   if (!is.null(plot_config$dpi))    dpi    <- plot_config$dpi
   if (!is.null(plot_config$device)) device <- plot_config$device
+
+  # A package diagnostic is written in the compact profile. The returned plot
+  # stays unstyled, so a caller can still pass it to style_weather_plot().
+  style_id <- if (isTRUE(compact) && .compact_profile_active()) .compact_style_id(filename)
+  if (!is.null(style_id)) {
+    written <- tryCatch(
+      .export_compact_figure(p, style_id, file.path(out_dir, filename),
+                             plot_config$plot_style, dpi, device, bg),
+      error = function(e) e
+    )
+    if (!inherits(written, "error")) return(invisible(p))
+    warning("Could not apply the compact style to '", filename,
+            "'; saved it in the classic style instead: ",
+            conditionMessage(written), call. = FALSE)
+  }
 
   if (is.null(size)) {
     if (is.null(dims)) dims <- .panel_dims(p)
@@ -396,6 +412,57 @@ theme_weathergenr <- function(base_size = 12, base_family = "") {
   invisible(p)
 }
 
+
+# Saved diagnostics use the compact profile unless the user asks for the classic one.
+.compact_profile_active <- function() {
+  profile <- getOption("weathergenr.plot_profile", "compact")
+  if (!is.character(profile) || length(profile) != 1L ||
+      !profile %in% c("compact", "classic")) {
+    stop("Option 'weathergenr.plot_profile' must be \"compact\" or \"classic\".",
+         call. = FALSE)
+  }
+  identical(profile, "compact")
+}
+
+# The style_weather_plot() ID of a default diagnostic file name, or NULL for any
+# other file. Perturbation figures are excluded: they are drawn in their final style.
+.compact_style_id <- function(filename) {
+  id <- sub("\\.[^.]*$", "", basename(filename))
+  aliases <- c(crossgrid_correlations = "crossgrid",
+               intergrid_correlations = "intergrid",
+               precip_conditional_correlations = "precip_cond_cor")
+  if (id %in% names(aliases)) id <- aliases[[id]]
+  known <- id %in% .DIAGNOSTIC_IDS || startsWith(id, "annual_pattern_")
+  if (known && !startsWith(id, "perturbation_")) id else NULL
+}
+
+# Write one diagnostic in the compact profile: 45 mm panels on a 180 mm page,
+# or two panels across that width, and no title block.
+.export_compact_figure <- function(p, id, path, plot_style, dpi, device, bg) {
+  no_titles <- theme(plot.title = element_blank(), plot.subtitle = element_blank())
+  if (is.null(plot_style)) plot_style <- list()
+  user_theme <- plot_style$theme
+  if (is.null(user_theme)) user_theme <- attr(p, "weathergenr_style_theme")
+  plot_style$theme <- if (is.null(user_theme)) no_titles else no_titles + user_theme
+
+  n_panels <- tryCatch(nrow(ggplot_build(p)$layout$layout),
+                       error = function(e) NA_integer_)
+  panel_mm <- if (identical(n_panels, 2L)) c(74, 60) else c(45, 45)
+  styled <- style_weather_plot(
+    p, id, plot_style = plot_style,
+    panel_layout = list(panel_width_mm = panel_mm[1], panel_height_mm = panel_mm[2],
+                        dpi = dpi)
+  )
+
+  # A measured panel grid carries its own size; other figures take a fixed page.
+  measured <- !is.null(attr(styled, "weathergenr_panel_layout"))
+  export_weather_plot(
+    styled, path,
+    width  = if (measured) NULL else if (id == "obs_power_spectra") 140 else 180,
+    height = if (measured) NULL else 80,
+    dpi = dpi, device = device, bg = bg
+  )
+}
 
 # Validate the deliberately small, consumer-independent presentation contract.
 .validate_plot_style <- function(plot_style) {
@@ -506,6 +573,20 @@ theme_weathergenr <- function(base_size = 12, base_family = "") {
 #' These are presentation settings only. YAML parsing and any consumer-specific
 #' translation belong to the caller. Unknown fields and color roles are errors.
 #'
+#' @section Saved diagnostics:
+#' [generate_weather()], [evaluate_weather_generator()] and
+#' [run_weather_generator()] save their diagnostics in the compact profile of
+#' [style_weather_plot()]: lettered 45 mm panels on a page up to 180 mm wide,
+#' 7 pt labels and no title block. A figure with two panels spreads them across
+#' the page, and a single-panel figure is 180 x 80 mm. `plot_style` still
+#' applies. The plots these functions return are not restyled, so they can be
+#' passed to [style_weather_plot()] with other settings.
+#'
+#' Set `options(weathergenr.plot_profile = "classic")` to save the larger
+#' figures with a title block instead. A figure the compact profile cannot
+#' restyle is saved in the classic style, with a warning. Perturbation figures
+#' have one style and ignore the option.
+#'
 #' @return The exported plot, invisibly, with effective export typography.
 #' @examples
 #' p <- plot_wavelet_global_spectrum(1:4, rep(2, 4), c(1, 3, 2, 1))
@@ -537,5 +618,6 @@ export_weather_plot <- function(plot, filename, width = NULL, height = NULL,
   if (!is.null(width)) size[[1L]] <- width / 25.4
   if (!is.null(height)) size[[2L]] <- height / 25.4
   .export_figure(plot, basename(filename), dirname(filename), size = size,
-                 dpi = dpi, device = device, bg = bg, scale_text = scale_text)
+                 dpi = dpi, device = device, bg = bg, scale_text = scale_text,
+                 compact = FALSE)
 }

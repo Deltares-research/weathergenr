@@ -142,7 +142,9 @@ realizations in parallel using a PSOCK cluster.}
 
 \item{verbose}{Logical; if \code{TRUE}, emits progress logs via \code{.log()}.}
 
-\item{save_plots}{Logical; if \code{TRUE}, writes plot to \code{out_dir}.}
+\item{save_plots}{Logical; if \code{TRUE}, writes plot to \code{out_dir}.
+Saved figures use the compact profile; see the Saved diagnostics section of
+\code{\link{export_weather_plot}}.}
 
 \item{plot_dpi}{Numeric; raster resolution for the diagnostic plots this
 function writes (default 300). Ignored when \code{save_plots = FALSE}.

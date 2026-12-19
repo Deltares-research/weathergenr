@@ -921,6 +921,10 @@ test_that("create_all_diagnostic_plots calls ggsave when save_plots=TRUE (mocked
 
   out_dir <- tempdir()
 
+  # The classic profile: its geometry follows the panel grid, asserted below.
+  # test-plot_export.R covers the compact profile that is saved by default.
+  rlang::local_options(weathergenr.plot_profile = "classic")
+
   # A recorder, not a counter.
   #
   # The previous version counted calls, and the count was misleading: the
