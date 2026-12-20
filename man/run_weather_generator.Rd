@@ -28,6 +28,7 @@ forwarded to \code{\link[=generate_weather]{generate_weather()}} and \code{\link
 the same names, including \code{warm_filter_bounds}, \code{relax_order},
 \code{variable_labels}, \code{plot_dpi}, \code{plot_device}, \code{plot_style} and \code{return_plots}.
 \code{wet_threshold} applies to the evaluation only; generation always uses \code{wet_q}.
+\code{obs_period} restricts the observations for both generation and evaluation.
 With \verb{save_plots = FALSE, return_plots = TRUE}, generation diagnostics are in
 \code{gen_output$plots} and evaluation diagnostics are in \code{evaluation}, ready for
 \code{\link[=export_weather_plot]{export_weather_plot()}}. Presentation controls are not scientific parameters.

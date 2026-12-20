@@ -183,6 +183,13 @@
 #'   \code{warm_annual_stats}, and \code{warm_annual_wavelet}. Works independently
 #'   of \code{save_plots}; FALSE preserves the original return shape and avoids
 #'   plot construction when saving is also disabled.
+#' @param obs_period Observed years to use, as \code{c(first, last)}, for example
+#'   \code{c(1991, 2020)}. Both years are included and follow
+#'   \code{year_start_month}: with \code{year_start_month = 10}, year 1991 runs
+#'   from October 1990 to September 1991. Every year in the range must be complete,
+#'   and the range must span at least 16 years.
+#'   \code{NULL} (default) uses the longest run of complete years. When
+#'   \code{n_years} is \code{NULL}, the simulation is as long as this period.
 #' @param plot_style Optional presentation list; see the Plot styles section of
 #'   \code{\link{export_weather_plot}}. These controls do not change scientific
 #'   configuration, seeds or generated weather values.
@@ -269,7 +276,8 @@ generate_weather <- function(
     plot_dpi = 300,
     plot_device = NULL,
     plot_style = NULL,
-    return_plots = FALSE
+    return_plots = FALSE,
+    obs_period = NULL
 ) {
 
 
@@ -339,6 +347,9 @@ generate_weather <- function(
       setequal(relax_order, RELAX_FILTERS) && !anyDuplicated(relax_order)
   )
 
+  observed <- .subset_obs_period(obs_data, obs_dates, obs_period, year_start_month)
+  obs_data <- observed$data
+  obs_dates <- observed$dates
 
   if (!("id" %in% names(obs_grid))) obs_grid$id <- seq_len(nrow(obs_grid))
 
@@ -749,6 +760,7 @@ generate_weather <- function(
 #'   the same names, including `warm_filter_bounds`, `relax_order`,
 #'   `variable_labels`, `plot_dpi`, `plot_device`, `plot_style` and `return_plots`.
 #'   `wet_threshold` applies to the evaluation only; generation always uses `wet_q`.
+#'   `obs_period` restricts the observations for both generation and evaluation.
 #'   With `save_plots = FALSE, return_plots = TRUE`, generation diagnostics are in
 #'   `gen_output$plots` and evaluation diagnostics are in `evaluation`, ready for
 #'   [export_weather_plot()]. Presentation controls are not scientific parameters.
@@ -917,6 +929,15 @@ run_weather_generator <- function(
     }
 
     grid_ids <- derive_grid_ids(obs_grid)
+
+    # Subset here, not in generate_weather(), so that the evaluation compares
+    # against the same observed years the generator was fitted to.
+    observed <- .subset_obs_period(
+      obs_data, obs_dates, config$obs_period,
+      if (is.null(config$year_start_month)) 1 else config$year_start_month
+    )
+    obs_data <- observed$data
+    obs_dates <- observed$dates
 
     # -------------------------------------------------------------------------
     # Step 1: Generate synthetic weather

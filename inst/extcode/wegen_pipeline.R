@@ -61,10 +61,13 @@ output_root <- "C:/TESTS/WEATHERGENR"
 config <- list(
   vars             = c("precip", "temp", "temp_min", "temp_max"),
 
+  # --- Observed period ---
+  obs_period       = NULL,       # Observed years to use, e.g. c(1991, 2020); NULL = all complete years
+
   # --- Simulation period ---
   year_start_month = 1,          # First month of the (water) year, 1 = January
   start_year       = 2020,       # First simulated year
-  n_years          = 50,       # Simulated years; NULL = length of the observations
+  n_years          = 50,       # Simulated years; NULL = number of observed years used
 
   # --- Annual precipitation model (WARM) ---
   warm_var         = "precip",   # Variable that drives the annual model

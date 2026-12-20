@@ -196,6 +196,56 @@ normalize_calendar <- function(obs_dates, obs_data, verbose = FALSE) {
 }
 
 
+#' Restrict observations to a range of simulation years
+#'
+#' @param obs_data List of data.frames with one row per element of `obs_dates`.
+#' @param obs_dates Date vector.
+#' @param obs_period `NULL` (no restriction) or `c(first, last)` simulation years.
+#' @param year_start_month Integer 1-12. First month of the simulation year.
+#'
+#' @return A list with elements `data` and `dates`. Stops when a requested year
+#'   does not have all 365 days, leap days aside, or when the period is shorter
+#'   than the 16 years the annual wavelet analysis needs.
+#' @noRd
+.subset_obs_period <- function(obs_data, obs_dates, obs_period, year_start_month = 1) {
+  if (is.null(obs_period)) return(list(data = obs_data, dates = obs_dates))
+
+  if (!is.numeric(obs_period) || length(obs_period) != 2L ||
+      !all(is.finite(obs_period)) || any(obs_period %% 1 != 0) ||
+      obs_period[1] > obs_period[2]) {
+    stop("'obs_period' must be two whole years, c(first, last), with first <= last.",
+         call. = FALSE)
+  }
+  if (any(vapply(obs_data, NROW, integer(1)) != length(obs_dates))) {
+    stop("Each 'obs_data' element must have one row per 'obs_dates' value.", call. = FALSE)
+  }
+
+  wyear <- compute_water_year(obs_dates, year_start_month)
+  years <- seq.int(obs_period[1], obs_period[2])
+  n_days <- table(factor(wyear[format(obs_dates, "%m-%d") != "02-29"], levels = years))
+  incomplete <- years[n_days != 365L]
+  if (length(incomplete) > 0L) {
+    stop(
+      "'obs_period' includes years without complete observations: ",
+      paste(incomplete, collapse = ", "), ". Observations run from ",
+      min(obs_dates), " to ", max(obs_dates),
+      ", and years start in month ", year_start_month, ".",
+      call. = FALSE
+    )
+  }
+
+  if (length(years) < 16L) {
+    stop("'obs_period' must span at least 16 years, not ", length(years), ".", call. = FALSE)
+  }
+
+  keep <- wyear %in% years
+  list(
+    data = lapply(obs_data, function(x) x[keep, , drop = FALSE]),
+    dates = obs_dates[keep]
+  )
+}
+
+
 #' Build Historical Date Table
 #'
 #' @description

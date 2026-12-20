@@ -33,7 +33,8 @@ generate_weather(
   plot_dpi = 300,
   plot_device = NULL,
   plot_style = NULL,
-  return_plots = FALSE
+  return_plots = FALSE,
+  obs_period = NULL
 )
 }
 \arguments{
@@ -167,6 +168,14 @@ configuration, seeds or generated weather values.}
 \code{warm_annual_stats}, and \code{warm_annual_wavelet}. Works independently
 of \code{save_plots}; FALSE preserves the original return shape and avoids
 plot construction when saving is also disabled.}
+
+\item{obs_period}{Observed years to use, as \code{c(first, last)}, for example
+\code{c(1991, 2020)}. Both years are included and follow
+\code{year_start_month}: with \code{year_start_month = 10}, year 1991 runs
+from October 1990 to September 1991. Every year in the range must be complete,
+and the range must span at least 16 years.
+\code{NULL} (default) uses the longest run of complete years. When
+\code{n_years} is \code{NULL}, the simulation is as long as this period.}
 }
 \value{
 A list with:

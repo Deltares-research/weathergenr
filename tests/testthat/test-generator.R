@@ -616,3 +616,85 @@ test_that("generation, resampling and evaluation share the default wet_q", {
   expect_identical(formals(resample_weather_dates)$wet_q, 0.2)
   expect_identical(formals(evaluate_weather_generator)$wet_q, 0.2)
 })
+
+# ==============================================================================
+# obs_period: restricting the observed years
+# ==============================================================================
+
+# 32 years from 1 July 1999, so there are years to cut at both ends.
+make_long_inputs <- function() {
+  inputs <- make_generator_inputs()
+  inputs$obs_data <- lapply(inputs$obs_data, function(x) rbind(x, x))
+  inputs$obs_dates <- seq(as.Date("1999-07-01"), by = "day", length.out = nrow(inputs$obs_data[[1]]))
+  inputs
+}
+
+testthat::test_that("generate_weather() with obs_period equals passing only those years", {
+  inputs <- make_long_inputs()
+  run <- function(x, ...) {
+    suppressWarnings(generate_weather(
+      x$obs_data, x$obs_grid, x$obs_dates, x$vars,
+      n_realizations = 1, warm_pool_size = 10, seed = 42,
+      out_dir = tempdir(), save_plots = FALSE, ...
+    ))
+  }
+  years <- c(2003, 2019)
+  for (month in c(1, 10)) {
+    first <- as.Date(sprintf("%d-%02d-01", years[1] - (month > 1), month))
+    last <- as.Date(sprintf("%d-%02d-01", years[2] + (month == 1), month)) - 1
+    keep <- inputs$obs_dates >= first & inputs$obs_dates <= last
+    manual <- inputs
+    manual$obs_dates <- inputs$obs_dates[keep]
+    manual$obs_data <- lapply(inputs$obs_data, function(x) x[keep, , drop = FALSE])
+
+    out <- run(inputs, obs_period = years, year_start_month = month)
+    testthat::expect_identical(out, run(manual, year_start_month = month))
+    testthat::expect_length(out$dates, 17 * 365)
+    testthat::expect_true(all(out$resampled$rlz_1 >= first & out$resampled$rlz_1 <= last))
+  }
+})
+
+testthat::test_that("obs_period rejects malformed, incomplete and short periods", {
+  inputs <- make_generator_inputs()
+  subset_years <- function(period, month = 1) {
+    .subset_obs_period(inputs$obs_data, inputs$obs_dates, period, month)
+  }
+  for (bad in list(2005, c(2010, 2005), c(2001.5, 2010), c(NA, 2010), c("2001", "2010"))) {
+    testthat::expect_error(subset_years(bad), "must be two whole years")
+  }
+  testthat::expect_error(subset_years(c(2001, 2015)), "at least 16 years, not 15")
+  testthat::expect_length(subset_years(c(2000, 2015))$dates, length(inputs$obs_dates))
+  testthat::expect_error(subset_years(c(1998, 2005)), "complete observations: 1998, 1999\\.")
+  # Water year 2000 starts in October 1999, before the observations.
+  testthat::expect_error(subset_years(c(2000, 2005), 10), "complete observations: 2000\\.")
+
+  gap <- inputs$obs_dates != as.Date("2003-06-15")
+  testthat::expect_error(
+    .subset_obs_period(
+      lapply(inputs$obs_data, function(x) x[gap, ]), inputs$obs_dates[gap], c(2001, 2005)
+    ),
+    "complete observations: 2003\\."
+  )
+})
+
+testthat::test_that("run_weather_generator() generates and evaluates on the same obs_period", {
+  inputs <- make_long_inputs()
+  calls <- new.env(parent = emptyenv())
+  .local_mock_run_steps(calls)
+  run <- function(config) {
+    run_weather_generator(
+      inputs$obs_data, inputs$obs_grid, inputs$obs_dates,
+      out_dir = tempdir(), config = config
+    )
+  }
+
+  run(.run_config(obs_period = c(2003, 2019)))
+  expected <- seq(as.Date("2003-01-01"), as.Date("2019-12-31"), by = "day")
+  testthat::expect_identical(calls$generate$obs_dates, expected)
+  testthat::expect_identical(calls$prepare$obs_dates, expected)
+  testthat::expect_identical(calls$prepare$obs_data, calls$generate$obs_data)
+  testthat::expect_identical(nrow(calls$generate$obs_data[[1]]), length(expected))
+
+  run(.run_config())
+  testthat::expect_identical(calls$prepare$obs_dates, inputs$obs_dates)
+})
