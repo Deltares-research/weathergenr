@@ -9,7 +9,7 @@ waiting_for: ready to start
 origin: getting-started-review
 queue:
 created: 2026-12-14
-updated: 2026-12-16
+updated: 2026-12-20
 ---
 
 > [!note] Overview
@@ -17,7 +17,9 @@ updated: 2026-12-16
 >
 > **Outcome** — Each diagnostic shows its title once, labels every line role, band and unit it draws, and keeps its colour roles visible at the vignette's page size.
 >
-> **Size and unknowns** — Medium, mostly plot code in the *_plots.R modules. Unknown: whether hoisting titles in .diagnostic_arrange() changes any saved-plot layout users rely on.
+> **Effort** — Medium. Mostly plot code in the *_plots.R modules.
+>
+> **Risk** — Low. Only figures change, and it is easy to undo. Unknown: whether hoisting titles in .diagnostic_arrange() changes any saved-plot layout users rely on.
 
 ## Progress
 

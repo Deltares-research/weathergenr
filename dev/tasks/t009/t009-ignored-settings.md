@@ -9,7 +9,7 @@ waiting_for: connect variable_labels to the plots, or drop it
 origin: getting-started-review
 queue:
 created: 2026-12-14
-updated: 2026-12-16
+updated: 2026-12-20
 ---
 
 > [!note] Overview
@@ -17,7 +17,9 @@ updated: 2026-12-16
 >
 > **Outcome** — variable_labels sets the variable names in every evaluation plot, and verbose = FALSE in run_weather_generator() silences the evaluation too.
 >
-> **Size and unknowns** — Small: argument forwarding and two tests. Unknown: whether to thread variable_labels through or remove it, which is the owner's interface choice.
+> **Effort** — Low. Argument forwarding and two tests.
+>
+> **Risk** — Medium. Removing variable_labels would change a public argument. Unknown: whether to thread it through or remove it, which is the owner's interface choice.
 
 ## Progress
 

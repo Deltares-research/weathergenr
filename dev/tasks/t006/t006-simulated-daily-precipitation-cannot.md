@@ -9,7 +9,7 @@ waiting_for: compare methods and propose a design
 origin: Return-level figure review, 2026-12-10
 queue:
 created: 2026-12-10
-updated: 2026-12-16
+updated: 2026-12-20
 ---
 
 > [!note] Overview
@@ -17,7 +17,9 @@ updated: 2026-12-16
 >
 > **Outcome** — An opt-in setting lets simulated heavy precipitation go beyond the observed record while keeping each grid cell's distribution and the rainfall pattern between cells. Default output stays unchanged.
 >
-> **Size and unknowns** — Medium to large: a new generator step with its own validation. Unknown: whether about 21 years of record per cell can support a stable tail fit.
+> **Effort** — High. A new generator step with its own validation; choose the design and prototype first.
+>
+> **Risk** — Medium. The default output stays unchanged, but a poor tail fit would give misleading extremes. Unknown: whether about 21 years of record per cell can support a stable tail fit.
 
 ## Progress
 

@@ -11,17 +11,21 @@ waiting_for: the next large change to either file
 origin: review-2026-08-15
 queue:
 created: 2026-08-15
-updated: 2026-12-16
+updated: 2026-12-20
 ---
 
 > [!note] Overview
-> **What changes** — 1903 and 1836 lines, 14 and 17 functions, together 28 percent of the package; evaluate_weather_generator() alone spans lines 102-360.
-> **Why it matters** — The *_plots.R separation convention is held consistently but is not enough on its own at this size. Not worth a speculative refactor; worth knowing before the next substantial change lands in either file.
-> **What it takes** — Nothing for now. Split them when a change to either file needs more than a small, local edit.
+> **Problem** — warm_filtering.R and evaluate_generator.R have 1,903 and 1,836 lines, together 28 percent of the package, so a large change to either is hard to review. The *_plots.R split is not enough at this size.
+>
+> **Outcome** — The next change to either file that needs more than a small, local edit also splits it. Until then it stays as it is, without a speculative refactor.
+>
+> **Effort** — Low. Nothing for now; the split itself would be larger and belongs with the change that triggers it.
+>
+> **Risk** — Medium. A split could change results in core modules without adding a feature.
 
 ## Progress
 
-- [ ] Check whether the condition in What it takes has happened
+- [ ] Check whether either file needs more than a small, local edit, and split it then
 
 ## Refs
 
