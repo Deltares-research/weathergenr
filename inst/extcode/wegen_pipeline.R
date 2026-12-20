@@ -48,7 +48,11 @@ datasets <- "ntoum"
 #        var_name = c(tn = "temp_min", tx = "temp_max"))
 netcdf_args <- list()
 
-# Results are written to <output_root>/<dataset>.
+# Each run gets its own folder, <output_root>/<dataset>/obs<years>_<date>-<time>:
+#   resampled_dates.csv, sim_dates.csv   observed day behind each simulated day
+#   fit_summary.csv                      scores and ranking of the realizations
+#   settings.rds                         data file and settings used; see readRDS()
+#   *.png, log_*.txt                     diagnostic figures and console output
 output_root <- "C:/TESTS/WEATHERGENR"
 
 # =============================================================================
@@ -130,14 +134,40 @@ dataset_file <- function(dataset) {
   )
 }
 
+# Labels a run with the observed years it uses, for example "obs1991-2020".
+period_label <- function(dates) {
+  years <- config$obs_period
+  if (is.null(years)) {
+    month <- if (is.null(config$year_start_month)) 1 else config$year_start_month
+    dates <- dates[format(dates, "%m-%d") != "02-29"]
+    years <- range(build_historical_dates(dates, month)$complete_wyears)
+  }
+  paste0("obs", years[1], "-", years[2])
+}
+
 # Reads one dataset, then generates and evaluates synthetic weather for it.
 run_dataset <- function(dataset) {
 
   nc_file <- dataset_file(dataset)
   dataset_name <- tools::file_path_sans_ext(basename(dataset))
-  output_dir <- file.path(output_root, dataset_name)
 
   observed <- do.call(read_netcdf, c(list(nc_path = nc_file), netcdf_args))
+
+  run_name <- paste0(period_label(observed$date), "_", format(Sys.time(), "%Y%m%d-%H%M%S"))
+  output_dir <- file.path(output_root, dataset_name, run_name)
+  dir.create(output_dir, recursive = TRUE)
+
+  # Saved before the run, so a failed run also leaves a record of its settings.
+  saveRDS(
+    list(
+      nc_file        = normalizePath(nc_file, winslash = "/"),
+      netcdf_args    = netcdf_args,
+      config         = config,
+      eval_max_grids = eval_max_grids,
+      weathergenr    = as.character(utils::packageVersion("weathergenr"))
+    ),
+    file.path(output_dir, "settings.rds")
+  )
 
   result <- run_weather_generator(
     obs_data       = observed$data,
@@ -147,6 +177,11 @@ run_dataset <- function(dataset) {
     config         = config,
     eval_max_grids = eval_max_grids,
     log_messages   = save_log
+  )
+  utils::write.csv(
+    attr(result$evaluation, "fit_summary"),
+    file.path(output_dir, "fit_summary.csv"),
+    row.names = FALSE
   )
   result$output_dir <- output_dir
   result
