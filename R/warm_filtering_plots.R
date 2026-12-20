@@ -143,8 +143,8 @@ plot_filter_diagnostics <- function(obs_series, sim_series, pool,
   list(
     panels = list(plot), type = "wide", title = "Annual mean precipitation of the annual model",
     caption = paste0(
-      "Annual mean precipitation of the observed record (thick gray line) and of ",
-      .caption_members(n), " selected from the annual model (thin colored line",
+      "Annual mean precipitation of the observed record (thick line) and of ",
+      .caption_members(n), " selected from the annual model (thin line",
       if (n > 1L) "s", "). Years are counted from the start of each series.")
   )
 }
@@ -277,10 +277,10 @@ plot_filter_diagnostics <- function(obs_series, sim_series, pool,
       if (n > 1L) paste0("The shaded band shows ", if (full) "the full range" else {
         paste0("the ", sub("^Simulated ", "", band_key), " range")
       }, " of ", n, " realizations. "),
-      "The dashed red line marks the ", if (!is.null(wavelet_pars$signif_level)) {
+      "The dashed curve marks the ", if (!is.null(wavelet_pars$signif_level)) {
         paste0(.percent(wavelet_pars$signif_level), " ")
       }, "significance threshold",
-      if (faded) "; power beyond the vertical dashed line is affected by the ends of the record",
+      if (faded) "; power beyond the vertical line is affected by the ends of the record",
       ".")
   )
 }

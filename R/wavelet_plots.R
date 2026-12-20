@@ -220,7 +220,7 @@ plot_wavelet_power <- function(
     title = "Wavelet power of the observed annual series",
     caption = paste0(
       "Wavelet analysis of the observed annual series, ", min(time), "\u2013", max(time),
-      ". (a) Wavelet power through time; black contours enclose significant power",
+      ". (a) Wavelet power through time; contours enclose significant power",
       if (!is.null(signif_level)) paste0(" (", .percent(signif_level), " level)"),
       ". (b) Global wavelet spectrum, the average over time, with its significance threshold. ",
       "Power beyond the dashed line is affected by the ends of the record.")

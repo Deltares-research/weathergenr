@@ -73,6 +73,35 @@ test_that("captions stay outside the figure unless asked for", {
   expect_warning(export_weather_plot(ggplot2::ggplot(), "f.png", caption = TRUE), "no caption")
 })
 
+test_that("a title and a caption can be drawn together", {
+  calls <- list()
+  local_mocked_bindings(ggsave = function(...) calls[[length(calls) + 1L]] <<- list(...))
+  dir <- tempfile("wgr-titles-")
+  dir.create(dir)
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  height <- function(show_title, plot_caption, figure) {
+    .save_figure(figure, "f.png", dir, show_title = show_title, plot_caption = plot_caption)
+    calls[[length(calls)]]$height
+  }
+  grid <- make_power_plot()
+  plain <- height(FALSE, FALSE, grid)
+  expect_gt(height(TRUE, FALSE, grid), plain)
+  expect_gt(height(TRUE, TRUE, grid), calls[[2]]$height)
+  drawn <- calls[[3]]$plot$patches$annotation
+  expect_match(drawn$title, "^Wavelet power")
+  expect_match(drawn$caption, "^Wavelet analysis")
+
+  # One panel keeps its own title, which names the variable and unit.
+  daily <- data.frame(variable = "precip", mon = 1:3, rlz = 1, id = 1, stat = "mean",
+                      Observed = 1:3, Simulated = 1:3)
+  one <- .build_figure(".daily_figure", list(stats = daily, stat = "mean"))
+  height(TRUE, TRUE, one)
+  labels <- calls[[4]]$plot$labels
+  expect_match(labels$subtitle, "mm/day")
+  expect_identical(labels$title, attr(one, "weathergenr_title"))
+  expect_match(labels$caption, "single realization")
+})
+
 test_that("the caption file keeps the entries of earlier calls", {
   dir <- tempfile("wgr-captions-")
   dir.create(dir)
@@ -113,7 +142,7 @@ test_that("panel_layout gives the panels of a diagnostic a fixed size", {
   daily$stat <- "mean"
   daily$Observed <- daily$mon + as.integer(daily$variable)
   daily$Simulated <- daily$Observed + daily$rlz / 10
-  p <- .build_figure(".daily_figure", list(s = daily, stat = "mean"))
+  p <- .build_figure(".daily_figure", list(stats = daily, stat = "mean"))
   expect_equal(attr(p, "weathergenr_panel_layout")$columns, 3L)
   styled <- style_weather_plot(p, "daily_mean", panel_layout = list(
     panel_width_mm = 60, panel_height_mm = 60, preferred_columns = 2))

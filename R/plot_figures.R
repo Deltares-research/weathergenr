@@ -191,10 +191,16 @@
                                 margin = margin(t = 4)),
     plot.caption.position = "plot"
   )
-  figure <- if (inherits(figure, "patchwork")) {
-    figure + patchwork::plot_annotation(title = title, caption = caption, theme = text)
+  # Only what is given: a NULL would remove a title added earlier.
+  labels <- list(title = title, caption = caption)
+  labels <- labels[!vapply(labels, is.null, logical(1))]
+  if (inherits(figure, "patchwork")) {
+    figure <- figure + do.call(patchwork::plot_annotation, c(labels, list(theme = text)))
   } else {
-    figure + labs(title = title, caption = caption) + text
+    # A single panel may already have a title, with its variable and unit.
+    if (!is.null(title)) labels$subtitle <- figure$labels$title
+    figure <- figure + do.call(ggplot2::labs, labels) + text +
+      theme(plot.subtitle = element_text(size = 7.5, colour = .FIGURE_COLORS$ink))
   }
   extra <- (if (is.null(title)) 0 else 5) + (if (lines > 0L) 2 + 3 * lines else 0)
   kept$weathergenr_geometry$size[[2L]] <- size[[2L]] + extra / 25.4
