@@ -760,6 +760,8 @@ generate_weather <- function(
 #'   the same names, including `warm_filter_bounds`, `relax_order`,
 #'   `variable_labels`, `plot_dpi`, `plot_device`, `plot_style` and `return_plots`.
 #'   `wet_threshold` applies to the evaluation only; generation always uses `wet_q`.
+#'   `list(wet_threshold = NULL)` evaluates with the `wet_q` quantile; without the
+#'   entry the evaluation uses its default of 1 mm/day.
 #'   `obs_period` restricts the observations for both generation and evaluation.
 #'   With `save_plots = FALSE, return_plots = TRUE`, generation diagnostics are in
 #'   `gen_output$plots` and evaluation diagnostics are in `evaluation`, ready for
@@ -1000,8 +1002,7 @@ run_weather_generator <- function(
     # -------------------------------------------------------------------------
     # Step 3: Evaluate generator performance
     # -------------------------------------------------------------------------
-    evaluation <- .call_dropping_null(
-      evaluate_weather_generator,
+    evaluation_args <- list(
       daily_sim       = eval_data$sim_data,
       daily_obs       = eval_data$obs_data,
       vars            = config$vars,
@@ -1019,6 +1020,12 @@ run_weather_generator <- function(
       plot_style      = config$plot_style,
       wet_threshold   = config$wet_threshold
     )
+    evaluation_args <- evaluation_args[!vapply(evaluation_args, is.null, logical(1))]
+    # An entry set to NULL asks for the 'wet_q' quantile, which is not the default.
+    if ("wet_threshold" %in% names(config) && is.null(config$wet_threshold)) {
+      evaluation_args["wet_threshold"] <- list(NULL)
+    }
+    evaluation <- do.call(evaluate_weather_generator, evaluation_args)
 
     list(
       gen_output = gen_output,

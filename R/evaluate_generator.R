@@ -22,8 +22,11 @@
 #' with many realizations and/or large grid counts. Use `seed` for reproducible
 #' grid subsampling; the original RNG state is restored on exit.
 #'
-#' A day is wet when its precipitation exceeds the wet-day threshold of its own
-#' grid cell and calendar month. Spells are runs of wet or dry days in the
+#' A day is wet when its precipitation exceeds `wet_threshold`, and dry
+#' otherwise. With `wet_threshold = NULL`, each grid cell and calendar month has
+#' its own threshold, the `wet_q` quantile. A day is very wet when its
+#' precipitation exceeds the 95th percentile of the observed wet days of its
+#' grid cell, taken over the whole year. Spells are runs of wet or dry days in the
 #' continuous daily series. Each spell counts once, at its full length, in the
 #' month it starts, so a spell can run past the end of that month. February 28
 #' and March 1 are consecutive. Spells cut off by the start or end of the
@@ -31,6 +34,12 @@
 #' and are left out. These rules apply equally to observed and simulated series.
 #' A month in which no complete spell starts has no mean spell length and is
 #' left out of the spell errors.
+#'
+#' The longest spell of a year is the longest complete spell that starts in it.
+#' Observed and simulated years do not correspond, so these yearly values are
+#' compared by rank: each grid cell's values are sorted and read at as many
+#' evenly spaced probabilities as there are observed years. Very wet days and
+#' longest spells are diagnostics only and do not enter the fit score.
 #'
 #' @param daily_sim List of simulated weather realizations. Each element should be
 #'   a list of data frames (one per grid cell), containing daily values and a `date` column.
@@ -47,8 +56,8 @@
 #'   complete observed and simulated years.
 #' @param wet_q Numeric between 0 and 1. Quantile threshold for wet days
 #'   (default = 0.2), taken from the observed days with precipitation of each
-#'   grid cell and calendar month. Not used when `wet_threshold` is given, but
-#'   still validated, including against `extreme_q`.
+#'   grid cell and calendar month. Used only when `wet_threshold = NULL`, but
+#'   always validated, including against `extreme_q`.
 #' @param extreme_q Numeric between 0 and 1. Quantile threshold for extremely
 #'   wet days (default = 0.8).
 #' @param out_dir Character. Directory path to save generated plots. If `NULL`,
@@ -74,11 +83,11 @@
 #'   simplest way to speed up iterative work. Ignored when `save_plots = FALSE`.
 #' @param plot_style Optional presentation list; see the Plot styles section of
 #'   \code{\link{export_weather_plot}}. Default NULL preserves existing styling.
-#' @param wet_threshold Optional positive number. Absolute wet-day threshold in
-#'   the units of `precip`, for example 1 for 1 mm/day. When given, it replaces
-#'   the `wet_q` quantile in every grid cell and month, for the wet-day
-#'   counts, the spell lengths and the wet and dry regimes of the conditional
-#'   correlations. The default `NULL` uses `wet_q`.
+#' @param wet_threshold Positive number or `NULL`. Wet-day threshold in the units
+#'   of `precip`, used in every grid cell and month for the wet-day counts, the
+#'   spell lengths and the wet and dry regimes of the conditional correlations.
+#'   The default `1` assumes precipitation in mm/day; set it to match other
+#'   units. `NULL` uses the `wet_q` quantile of each grid cell and month instead.
 #' @param plot_device Optional graphics device passed to [ggplot2::ggsave()]
 #'   (default `NULL`, letting `ggsave()` infer it from the file extension).
 #'   Supplying a faster device, for example `ragg::agg_png`, typically halves
@@ -117,11 +126,14 @@
 #'     use \code{stat == "mean"}, \code{daily_sd} uses \code{stat == "sd"}.
 #'   \item \code{spell_length}, \code{wetdry_days_count}: a data frame with
 #'     \code{rlz}, \code{id}, \code{mon}, \code{variable} (\code{"precip"}),
-#'     \code{stat} (\code{"Dry"} or \code{"Wet"}), \code{type}, \code{Simulated}
-#'     and \code{Observed}. Rows with \code{type == "spells"} hold the mean
-#'     spell length in days and are used by \code{spell_length}; rows with
-#'     \code{type == "days"} hold the mean number of days per month, and
-#'     \code{wetdry_days_count} uses those with \code{stat == "Wet"}.
+#'     \code{stat} (\code{"Dry"}, \code{"Wet"} or \code{"Very wet"}), \code{type},
+#'     \code{Simulated}, \code{Observed} and \code{rank}. Rows with
+#'     \code{type == "days"} hold the mean number of days per month and are used
+#'     by \code{wetdry_days_count}. \code{spell_length} uses rows with
+#'     \code{type == "spells"}, the mean spell length in days, and
+#'     \code{type == "longest"}, the longest spell of a year in days. The latter
+#'     have no \code{mon} but a \code{rank}, from 1 for the year with the
+#'     shortest to the number of observed years for the one with the longest.
 #'   \item \code{crossgrid}: a data frame with \code{rlz}, \code{id1},
 #'     \code{variable1}, \code{id2}, \code{variable2}, \code{Simulated} and
 #'     \code{Observed}: correlations of daily anomalies of one variable between
@@ -212,7 +224,7 @@ evaluate_weather_generator <- function(
     plot_device = NULL,
     output_dir = NULL,
     plot_style = NULL,
-    wet_threshold = NULL
+    wet_threshold = 1
 ) {
 
   # ============================================================================
@@ -908,6 +920,9 @@ evaluate_weather_generator <- function(
   invisible(TRUE)
 }
 
+# Very wet days exceed this quantile of a grid cell's observed wet days.
+.VERY_WET_QUANTILE <- 0.95
+
 #' Summarize observed weather data
 #' @keywords internal
 .summarize_observed_data <- function(daily_obs, variables, grid_count,
@@ -955,6 +970,17 @@ evaluate_weather_generator <- function(
 
   if (!is.null(wet_threshold)) mc_thresholds$wet.th <- wet_threshold
 
+  # One limit per grid cell over the whole year: a limit per month would give
+  # every month the same share of very wet days by construction.
+  very_wet <- his %>%
+    dplyr::left_join(mc_thresholds, by = c("id", "mon")) %>%
+    dplyr::filter(.data$precip > pmax(.data$wet.th, 0)) %>%
+    dplyr::group_by(.data$id) %>%
+    dplyr::summarize(
+      very_wet.th = stats::quantile(.data$precip, .VERY_WET_QUANTILE, names = FALSE),
+      .groups = "drop")
+  mc_thresholds <- dplyr::left_join(mc_thresholds, very_wet, by = "id")
+
   his.stats <- .compute_timeseries_stats(
     data = his,
     variables = variables,
@@ -969,6 +995,7 @@ evaluate_weather_generator <- function(
     stats.mon.aavg = his.stats$stats.mon.aavg %>% dplyr::rename(Observed = "value"),
     stats.annual.aavg = his.stats$stats.annual.aavg %>% dplyr::rename(Observed = "value"),
     wetdry = his.stats$wetdry %>% dplyr::rename(Observed = "value"),
+    longest = his.stats$longest,
     cor = his.stats$cor %>% dplyr::rename(Observed = "value"),
     cor.cond = his.stats$cor.cond %>% dplyr::rename(Observed = "value")
   )
@@ -1066,6 +1093,8 @@ evaluate_weather_generator <- function(
     wetdry = dplyr::bind_rows(lapply(sim.stats.list, `[[`, "wetdry"), .id = "rlz") %>%
       dplyr::mutate(id = as.numeric(.data$id)) %>%
       dplyr::rename(Simulated = "value"),
+
+    longest = dplyr::bind_rows(lapply(sim.stats.list, `[[`, "longest"), .id = "rlz"),
 
     cor.cond = dplyr::bind_rows(lapply(sim.stats.list, `[[`, "cor.cond"), .id = "rlz") %>%
       dplyr::rename(Simulated = "value")
@@ -1262,6 +1291,11 @@ evaluate_weather_generator <- function(
 
   data_th <- dplyr::left_join(data, mc_thresholds, by = c("id", "mon"))
 
+  spells <- .find_spells(data_th)
+  longest <- spells %>%
+    dplyr::group_by(.data$id, .data$year, stat = ifelse(.data$wet, "Wet", "Dry")) %>%
+    dplyr::summarize(value = max(.data$n_days), .groups = "drop")
+
   wetdry <- data_th %>%
     dplyr::group_by(.data$id, .data$mon) %>%
     dplyr::summarize(
@@ -1276,11 +1310,14 @@ evaluate_weather_generator <- function(
         if (!is.finite(th) || th <= 0) sum(.data$precip <= 0, na.rm = TRUE) / year.num
         else sum(.data$precip <= th, na.rm = TRUE) / year.num
       },
+      # A grid cell without observed wet days has no limit, and no count.
+      `Very wet_days` = if (is.na(.data$very_wet.th[1])) NA_real_ else
+        sum(.data$precip > .data$very_wet.th, na.rm = TRUE) / year.num,
       .groups = "drop"
     ) %>%
-    dplyr::left_join(.summarize_monthly_spells(data_th), by = c("id", "mon")) %>%
+    dplyr::left_join(.summarize_monthly_spells(spells), by = c("id", "mon")) %>%
     tidyr::pivot_longer(
-      cols = c("Wet_days", "Dry_days", "Dry_spells", "Wet_spells"),
+      cols = c("Wet_days", "Dry_days", "Very wet_days", "Dry_spells", "Wet_spells"),
       names_to = "stat.full",
       values_to = "value"
     ) %>%
@@ -1306,12 +1343,13 @@ evaluate_weather_generator <- function(
     stats.mon.aavg = stats.mon.aavg,
     stats.annual.aavg = stats.annual.aavg,
     wetdry = wetdry,
+    longest = longest,
     cor = cor.data,
     cor.cond = cor.cond
   )
 }
 
-#' Mean wet and dry spell lengths by start month
+#' Find the complete wet and dry spells of each grid cell
 #'
 #' Finds spells in the continuous daily series of each grid cell, so a spell can
 #' cross month and year boundaries. Each day is classified with its own
@@ -1319,12 +1357,11 @@ evaluate_weather_generator <- function(
 #' observed and in the opposite state.
 #'
 #' @param data Data frame with one row per grid cell and day, and columns `id`,
-#'   `date`, `mon`, `precip` and `wet.th` (the wet-day threshold).
-#' @return Data frame with `id`, `mon`, `Dry_spells` and `Wet_spells` (mean
-#'   lengths in days, `NA` when no complete spell of that type starts in the
-#'   month). Months without any complete spell have no row.
+#'   `date`, `year`, `mon`, `precip` and `wet.th` (the wet-day threshold).
+#' @return Data frame with one row per spell: `id`, the `year` and `mon` it starts
+#'   in, `wet`, and `n_days`, its length.
 #' @keywords internal
-.summarize_monthly_spells <- function(data) {
+.find_spells <- function(data) {
 
   data <- data[order(data$id, data$date), , drop = FALSE]
   n <- nrow(data)
@@ -1350,10 +1387,23 @@ evaluate_weather_generator <- function(
 
   dplyr::tibble(
     id = data$id[first],
+    year = data$year[first],
     mon = data$mon[first],
     wet = wet[first],
     n_days = last - first + 1L
-  ) %>%
+  )
+}
+
+#' Mean wet and dry spell lengths by start month
+#'
+#' @param spells Data frame returned by `.find_spells()`.
+#' @return Data frame with `id`, `mon`, `Dry_spells` and `Wet_spells` (mean
+#'   lengths in days, `NA` when no complete spell of that type starts in the
+#'   month). Months without any complete spell have no row.
+#' @keywords internal
+.summarize_monthly_spells <- function(spells) {
+
+  spells %>%
     dplyr::group_by(.data$id, .data$mon) %>%
     dplyr::summarize(
       Dry_spells = if (all(.data$wet)) NA_real_ else mean(.data$n_days[!.data$wet]),
@@ -1674,7 +1724,8 @@ evaluate_weather_generator <- function(
       obs_results$wetdry,
       by = c("id", "mon", "variable", "stat", "type")
     ) %>%
-    dplyr::mutate(stat = factor(.data$stat, levels = c("Dry", "Wet")))
+    dplyr::bind_rows(.rank_longest_spells(sim_results$longest, obs_results$longest)) %>%
+    dplyr::mutate(stat = factor(.data$stat, levels = c("Dry", "Wet", "Very wet")))
 
   list(
     daily_stats_season = daily.stats.season,
@@ -1689,6 +1740,37 @@ evaluate_weather_generator <- function(
   )
 }
 
+
+#' Pair the longest spells of observed and simulated years by rank
+#'
+#' @param sim,obs Data frames with `id`, `year`, `stat` and `value`, the longest
+#'   spell that starts in the year; `sim` also has `rlz`.
+#' @return Data frame with `rlz`, `id`, `variable`, `stat`, `type`
+#'   (`"longest"`), `rank`, `Simulated` and `Observed`, or `NULL` without spells.
+#' @keywords internal
+.rank_longest_spells <- function(sim, obs) {
+
+  if (is.null(sim) || is.null(obs) || nrow(sim) == 0L || nrow(obs) == 0L) return(NULL)
+  n_years <- length(unique(obs$year))
+  # Probabilities rather than sorted values, so that a simulation with another
+  # number of years stays comparable.
+  ranked <- function(x) {
+    x %>%
+      dplyr::group_by(dplyr::across(dplyr::any_of(c("rlz", "id", "stat")))) %>%
+      dplyr::group_modify(~ dplyr::tibble(
+        rank = seq_len(n_years),
+        value = stats::quantile(.x$value, (seq_len(n_years) - 0.5) / n_years,
+                                type = 5, names = FALSE)
+      )) %>%
+      dplyr::ungroup()
+  }
+  dplyr::inner_join(
+    dplyr::rename(ranked(sim), Simulated = "value"),
+    dplyr::rename(ranked(obs), Observed = "value"),
+    by = c("id", "stat", "rank")
+  ) %>%
+    dplyr::mutate(variable = "precip", type = "longest")
+}
 
 #' Prepare Generator Output for Evaluation
 #'

@@ -1662,19 +1662,19 @@ testthat::test_that("spells count once, complete, in the month they start", {
     9, 9            # Mar 3-4: wet, cut off by the series end
   )
   cell <- data.frame(
-    id = 1L, date = dates, mon = mon, precip = precip,
+    id = 1L, date = dates, year = 2004L, mon = mon, precip = precip,
     wet.th = c(1, 5, 1)[mon]
   )
   always_dry <- transform(cell, id = 2L, precip = 0)
 
-  out <- .summarize_monthly_spells(rbind(always_dry, cell)[c(74:38, 1:37), ])
+  out <- .summarize_monthly_spells(.find_spells(rbind(always_dry, cell)[c(74:38, 1:37), ]))
   testthat::expect_equal(out$id, c(1L, 1L, 1L))
   testthat::expect_equal(out$mon, 1:3)
   testthat::expect_equal(out$Dry_spells, c(NA, (4 + 13) / 2, 1))
   testthat::expect_equal(out$Wet_spells, c(4, (1 + 2 + 3) / 3, NA))
 
   # A date gap inside the 13-day dry spell leaves its full length unknown.
-  gap <- .summarize_monthly_spells(cell[cell$date != as.Date("2004-02-20"), ])
+  gap <- .summarize_monthly_spells(.find_spells(cell[cell$date != as.Date("2004-02-20"), ]))
   testthat::expect_equal(gap$Dry_spells, c(NA, 4, 1))
 })
 
@@ -1747,4 +1747,42 @@ testthat::test_that("conditional correlations split days on precipitation, not o
   out <- testthat::expect_no_warning(.compute_conditional_precip_correlations(
     data, c("precip", "temp"), thresholds, wet_def = "monthly_quantile"))
   testthat::expect_true(is.na(out$value[out$regime == "dry"]))
+})
+
+testthat::test_that("very wet days use one limit per cell and longest spells pair by rank", {
+  # Two cells and three observed years; the simulation has five years.
+  series <- function(first_year, n_years, seed) {
+    .set_seed_fixed_kind(seed)
+    dates <- generate_noleap_dates(paste0(first_year, "-01-01"), n_years * 365)
+    lapply(1:2, function(id) data.frame(
+      date = dates,
+      precip = ifelse(stats::runif(length(dates)) < 0.6, stats::rexp(length(dates), 0.2 * id), 0),
+      temp = stats::rnorm(length(dates))))
+  }
+  obs <- series(2001, 3, 1)
+  sim <- list(series(2030, 5, 2))
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  out <- evaluate_weather_generator(sim, obs, vars = c("precip", "temp"), n_realizations = 1,
+                                    save_plots = FALSE, verbose = FALSE)
+  st <- as.data.frame(attr(out, "statistics")$wetdry_days_count)
+
+  days <- st[st$type == "days" & st$stat == "Very wet" & st$id == 2, ]
+  p <- obs[[2]]$precip
+  limit <- stats::quantile(p[p > 1], 0.95, names = FALSE)
+  testthat::expect_equal(sum(days$Observed), sum(p > limit) / 3)
+  testthat::expect_equal(sum(days$Simulated), sum(sim[[1]][[2]]$precip > limit) / 5)
+
+  longest <- st[st$type == "longest" & st$stat == "Dry" & st$id == 1, ]
+  yearly <- function(df) {
+    runs <- rle(df$precip > 1)
+    last <- length(runs$lengths)
+    first <- cumsum(c(1, runs$lengths[-last]))
+    keep <- !runs$values & !seq_len(last) %in% c(1, last)
+    as.numeric(tapply(runs$lengths[keep], format(df$date[first[keep]], "%Y"), max))
+  }
+  testthat::expect_equal(longest$rank, 1:3)
+  testthat::expect_equal(longest$Observed, sort(yearly(obs[[1]])))
+  testthat::expect_equal(longest$Simulated, stats::quantile(
+    yearly(sim[[1]][[1]]), c(1, 3, 5) / 6, type = 5, names = FALSE))
 })

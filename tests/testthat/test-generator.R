@@ -408,6 +408,19 @@ testthat::test_that("run_weather_generator sends wet_threshold to the evaluation
 
   testthat::expect_identical(calls$evaluate$wet_threshold, 1)
   testthat::expect_false("wet_threshold" %in% names(calls$generate))
+
+  # Absent: the evaluation's own default. Set to NULL: the 'wet_q' quantile.
+  run <- function(config) {
+    run_weather_generator(obs_data = inputs$obs_data, obs_grid = inputs$obs_grid,
+      obs_dates = inputs$obs_dates, out_dir = tempdir(), config = config)
+    calls$evaluate
+  }
+  testthat::expect_false("wet_threshold" %in% names(run(.run_config())))
+  config <- .run_config()
+  config["wet_threshold"] <- list(NULL)
+  evaluated <- run(config)
+  testthat::expect_true("wet_threshold" %in% names(evaluated))
+  testthat::expect_null(evaluated$wet_threshold)
 })
 
 testthat::test_that("run_weather_generator defaults plot_dpi to 300 for both halves", {
