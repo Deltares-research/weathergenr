@@ -108,8 +108,10 @@ testthat::test_that("plotted signif curve spans every period the spectra do", {
                           period_lower_limit = 2, detrend = FALSE),
       wavelet_q = c(0.5, 0.9)
     )
-    # Layer 4 is the red dashed significance line.
-    ggplot2::ggplot_build(p$wavelet_gws)$data[[4]]
+    # Layer 2 is the red dashed significance line.
+    drawn <- ggplot2::ggplot_build(p$wavelet_gws)$data[[2]]
+    drawn$x <- 2^drawn$x
+    drawn
   }
 
   drawn <- signif_rows(signif_display)
@@ -341,56 +343,42 @@ testthat::test_that("plot_filter_diagnostics returns ggplot list", {
   testthat::expect_true(inherits(plots$stats, "ggplot"))
   testthat::expect_true(inherits(plots$wavelet_gws, "ggplot"))
 
-  # inherits() is close to vacuous on its own: a bare ggplot() with no data and
-  # no layers passes it, and survives ggplot_build() too. Assert the structure
-  # each panel is supposed to have.
-  testthat::expect_equal(length(plots$timeseries$layers), 2L)
-  testthat::expect_equal(length(plots$stats$layers), 2L)
-  testthat::expect_equal(length(plots$wavelet_gws$layers), 4L)
+  rendered <- function(p) vapply(ggplot2::ggplot_build(p)$data, nrow, integer(1))
 
-  rendered <- function(p) sum(vapply(ggplot2::ggplot_build(p)$data, nrow, integer(1)))
-
-  # The timeseries panel draws the observed record plus one line per pooled
-  # realization, so its rendered row count is tied to both. This is what fails
-  # if the panel stops reflecting `pool`.
+  # One line per pooled realization, then the observed record.
   testthat::expect_equal(rendered(plots$timeseries),
-                         length(obs_series) * (1L + length(pool)))
+                         length(obs_series) * c(length(pool), 1L))
 
-  # The stats panel draws four summary statistics for the pool and the
-  # observations.
-  testthat::expect_equal(rendered(plots$stats), 4L * (length(pool) + 1L))
+  # Eight statistics: group separators, the zero line, the ranges, the points.
+  testthat::expect_equal(rendered(plots$stats), c(2L, 1L, 8L, 8L * length(pool)))
 
-  testthat::expect_gt(rendered(plots$wavelet_gws), 0L)
+  # Band, significance, simulated mean, observed.
+  testthat::expect_equal(rendered(plots$wavelet_gws), rep(length(power_period), 4))
 })
 
-testthat::test_that("all three filter diagnostic panels carry the house theme", {
-  # These three panels were the clearest case of the drift: two used
-  # theme_light() and the stats panel used theme_bw(), inside one function
-  # returning them as a set. panel.border$colour discriminates all three themes
-  # the package used to mix; panel.background$fill would not, since theme_light
-  # and theme_bw both give white.
-  obs_series <- as.numeric(1:32)
-  sim_series <- vapply(1:3, function(j) obs_series + j, numeric(32))
-  tm <- compute_tailmass_metrics(obs_series, sim_series, 0.2, 0.8, 1e-5)
+testthat::test_that("the multi-year means compare the driest and wettest runs of years", {
+  x <- c(5, 1, 2, 3, 9, 8, 7)
+  testthat::expect_equal(.consecutive_year_extremes(x),
+                         c(min3 = 2, max3 = 8, min5 = 4, max5 = 5.8))
+  # A series shorter than the run has no value, and its row is left out.
+  testthat::expect_equal(.consecutive_year_extremes(1:4),
+                         c(min3 = 2, max3 = 3, min5 = NA, max5 = NA))
+  stats <- data.frame(mean = 1:2, sd = 1:2, tail_low = 1:2, tail_high = 1:2,
+                      min3 = 1:2, max3 = 1:2, min5 = NA_real_, max5 = NA_real_)
+  spec <- .warm_stats_figure(stats)
+  testthat::expect_equal(max(spec$panels[[1]]$data$row), 6)
+})
 
-  plots <- plot_filter_diagnostics(
-    obs_series = obs_series, sim_series = sim_series, pool = c(1, 2),
-    rel_diff_mean = rep(0.05, 3), rel_diff_sd = rep(0.02, 3),
-    tail_metrics = tm,
-    power_period = c(1, 2, 3), power_obs = c(1, 2, 3),
-    power_signif = c(0.5, 0.6, 0.7),
-    wavelet_pars = list(signif_level = 0.8, noise_type = "white",
-                        period_lower_limit = 2, detrend = FALSE),
-    wavelet_q = c(0.5, 0.9)
-  )
-
-  house <- theme_weathergenr()
-  for (nm in c("timeseries", "stats", "wavelet_gws")) {
-    testthat::expect_identical(plots[[nm]]$theme$panel.border$colour,
-                               house$panel.border$colour, info = nm)
-    testthat::expect_identical(plots[[nm]]$theme$text$size,
-                               house$text$size, info = nm)
+testthat::test_that("many realizations keep distinct, fainter lines", {
+  testthat::expect_length(unique(.TRACE_COLORS), 12)
+  alpha <- function(n) {
+    sim <- matrix(seq_len(20 * n), 20, n, dimnames = list(NULL, paste0("rlz_", seq_len(n))))
+    p <- .warm_timeseries_figure(1:20, sim)$panels[[1]]
+    testthat::expect_no_error(ggplot2::ggplot_build(p))
+    p$layers[[1]]$aes_params$alpha
   }
+  testthat::expect_equal(alpha(5), 0.5)
+  testthat::expect_lt(alpha(100), 0.3)
 })
 
 testthat::test_that("plot_filter_diagnostics tracks the pool it is given", {

@@ -25,19 +25,6 @@ arrange_weather_panels <- function(plots, panel_width_mm = 70,
                                    max_width_mm = 180, dpi = 300,
                                    single_panel_heading = FALSE,
                                    repeat_y_title = TRUE) {
-  .arrange_panels(plots, panel_width_mm, panel_height_mm, preferred_columns,
-                  max_width_mm, dpi, single_panel_heading, repeat_y_title)
-}
-
-# keep_grob = TRUE attaches the drawing that was measured, as the
-# "weathergenr_panel_grob" attribute. check_panels = FALSE skips one build per plot, for callers that have already
-# built each plot and found a single panel.
-.arrange_panels <- function(plots, panel_width_mm = 70, panel_height_mm = 70,
-                            preferred_columns = c(3L, 2L),
-                            max_width_mm = 180, dpi = 300,
-                            single_panel_heading = FALSE,
-                            repeat_y_title = TRUE, check_panels = TRUE,
-                            keep_grob = FALSE) {
   positive <- function(x) is.numeric(x) && length(x) == 1L &&
     is.finite(x) && x > 0
   if (!is.list(plots) || length(plots) == 0L ||
@@ -67,8 +54,8 @@ arrange_weather_panels <- function(plots, panel_width_mm = 70,
   }
   count <- length(plots)
   for (plot in plots) {
-    if (inherits(plot, "patchwork") || (check_panels &&
-        nrow(ggplot2::ggplot_build(plot)$layout$layout) != 1L)) {
+    if (inherits(plot, "patchwork") ||
+        nrow(ggplot2::ggplot_build(plot)$layout$layout) != 1L) {
       stop("Each supplied plot must contain exactly one panel.", call. = FALSE)
     }
   }
@@ -129,10 +116,7 @@ arrange_weather_panels <- function(plots, panel_width_mm = 70,
       cells = data.frame(panel = seq_len(count),
         row = (seq_len(count) - 1L) %/% columns + 1L,
         column = (seq_len(count) - 1L) %% columns + 1L))
-    attr(combined, "weathergenr_geometry") <- list(
-      family = "square", dims = NULL, size = unname(size) / 25.4,
-      header = FALSE)
-    if (keep_grob) attr(combined, "weathergenr_panel_grob") <- table
+    attr(combined, "weathergenr_geometry") <- list(size = unname(size) / 25.4)
     return(combined)
   }
   stop("Panels do not fit max_width_mm. Increase the width limit or explicitly reduce panel dimensions; multiple panels never fall back to one column.",

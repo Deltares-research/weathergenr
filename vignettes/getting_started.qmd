@@ -42,7 +42,7 @@ By the end you will be able to:
 - turn a realization into daily values per grid cell, ready for a hydrological model or for climate perturbation.
 
 The tutorial assumes you know hydrology, statistics and R, and are new to the package.
-It needs only weathergenr and ggplot2, plus knitr to format one table, and runs the generator once on the data supplied with the package.
+It needs only weathergenr, plus knitr to format one table, and runs the generator once on the data supplied with the package.
 
 ## The workflow
 
@@ -67,7 +67,6 @@ What differs between realizations is the order and combination of wet and dry ye
 ```{r}
 #| label: setup
 library(weathergenr)
-library(ggplot2)
 ```
 
 # Read the example data
@@ -219,8 +218,8 @@ names(result$evaluation)
 
 The comparison uses the full observed record and every realization.
 Each realization contributes its own statistic, so the spread across realizations shows how much a 20-year sequence can differ from the observed climate by chance.
-Wet and extreme days are classified per grid cell from observed rainy days, using the same `wet_q` and `extreme_q` values as the generator.
-These thresholds differ from the generator's basin-average states, so wet-day and spell diagnostics check the cell scale with a definition of their own.
+A day is wet in a grid cell when its precipitation is above 1 mm/day, in every cell and month; set `wet_threshold` in the `config` list to change it.
+This definition differs from the generator's basin-average states, so wet-day and spell diagnostics check the cell scale with a definition of their own.
 
 ## Reading the diagnostics
 
@@ -232,29 +231,12 @@ The figures share a few conventions.
 - **Points and bars.** In the scatter plots each point is one statistic, for example the mean of one grid cell in one calendar month. Its horizontal position is the observed value and its vertical position the median across the nine realizations. The vertical bar runs from the lowest to the highest realization. It is a range of nine values, not a confidence interval.
 - **Agreement.** Look for systematic departures from the blue diagonal rather than expecting every point to sit on it. A cloud of points offset to one side, or a slope different from the diagonal, indicates bias. An observed value inside the bar is consistent with the generator, given only nine realizations.
 
-The figures are the returned plots passed through `style_weather_plot()`, which labels each panel with the variable name and unit and applies one colour scheme.
-The helper below also removes the plot titles, because the captions carry that information.
+The figures below are the returned plots, unchanged.
+`figure_captions()` gives a short caption for each one, for use in your own report, and `style_weather_plot()` changes colours, text or panel sizes.
 
 ```{r}
-#| label: figure-helper
+#| label: all-figures
 diagnostics <- c(result$gen_output$plots, result$evaluation)
-series_colours <- c(observed = "#0D38E0", simulated = "#707070")
-figure_text <- theme(
-  text = element_text(size = 9),
-  axis.title = element_text(size = 9),
-  axis.text = element_text(size = 8),
-  strip.text = element_text(size = 9)
-)
-
-# `...` sets panel sizes; see arrange_weather_panels().
-show_diagnostic <- function(id, ...) {
-  plot <- diagnostics[[id]] + labs(title = NULL, subtitle = NULL)
-  style_weather_plot(
-    plot, id,
-    plot_style = list(theme = figure_text, colors = series_colours),
-    panel_layout = list(...)
-  )
-}
 ```
 
 Every statement below about this example describes one seed and nine realizations; check it again for your own data and ensemble size.
@@ -266,28 +248,28 @@ Every statement below about this example describes one seed and nine realization
 The annual model comes first, because the daily weather is built on its output.
 @fig-warm-annual-stats shows the nine annual precipitation series that the WARM filter kept, one dot each, as their relative difference from the observed series.
 All nine are within 2% of the observed mean and standard deviation, and between 6% below and 12% above the observed mass in the dry and wet tails.
+Their driest and wettest means over 3 and 5 consecutive years lie within 6% of the observed ones.
 
 ```{r}
 #| label: fig-warm-annual-stats
-#| fig-cap: "Do the annual series kept by the WARM filter match the observed record? Each dot is one of the nine retained 20-year series of basin-average annual precipitation, plotted as its relative difference from the 21 observed years (2000 to 2020) in mean, standard deviation, and the mass of the dry and wet tails. The blue line marks no difference."
-#| fig-alt: "Four panels of nine dots each on a scale from minus 50 to plus 50 percent. In the mean and standard deviation panels every dot lies within 2 percent of zero. In the dry and wet tail panels the dots spread between about minus 6 and plus 12 percent."
-#| fig-width: 7.1
-#| fig-height: 3.2
-show_diagnostic("warm_annual_stats")
+#| fig-cap: "Do the annual series kept by the WARM filter match the observed record? Each dot is one of the nine retained 20-year series of basin-average annual precipitation, plotted as its relative difference from the 21 observed years (2000 to 2020). Grey boxes span all nine series. The blue line marks no difference."
+#| fig-alt: "Dots in eight rows, one per statistic, on a scale from minus 25 to plus 25 percent. In the mean and standard deviation rows every dot lies within 2 percent of zero. In the two tail-mass rows the dots spread between about minus 6 and plus 12 percent, and in the four multi-year rows between about minus 6 and plus 3 percent."
+#| fig-width: 5.51
+#| fig-height: 3.31
+diagnostics$warm_annual_stats
 ```
 
 @fig-warm-annual-wavelet compares the time scales of that variability.
 The observed spectrum rises to a peak at periods of 5 to 6 years, where it just reaches the significance threshold, and the retained series reproduce that rise.
-The comparison stops at about 6 years, the longest period that series of about 20 years support, so persistence over longer spans is not verified by this figure.
+Beyond the dashed vertical line, at about 7 years, the ends of a record of about 20 years affect every estimate of power. That part is drawn paler, and the figure does not verify persistence over those longer spans.
 
 ```{r}
 #| label: fig-warm-annual-wavelet
-#| fig-cap: "Do the retained annual series vary at the same time scales as the observed record? Global wavelet spectrum of basin-average annual precipitation: observed (blue), mean of the nine retained series (black), and the span from their median to their 95th percentile (grey band). The dashed red line is the 90% significance threshold against red noise. Periods in the shaded region are not compared."
-#| fig-alt: "Line chart of wavelet power against period from 2 to 20 years. Observed power rises to a peak at 5 to 6 years, where it just reaches the dashed threshold, then falls. The mean of the retained series follows the observed line closely up to about 6 years. Beyond that only the observed line and the threshold are drawn, in a shaded region marked not compared."
-#| fig-width: 7.1
-#| fig-height: 3.2
-show_diagnostic("warm_annual_wavelet") +
-  labs(y = "Power (mm\u00b2 day\u207b\u00b2)")
+#| fig-cap: "Do the retained annual series vary at the same time scales as the observed record? Global wavelet spectrum of basin-average annual precipitation: observed (blue), mean of the nine retained series (black), and their full range (grey band). The dashed red line is the 90% significance threshold against red noise. Power in the paler area, right of the dashed vertical line, is affected by the ends of the record."
+#| fig-alt: "Line chart of wavelet power against period from 2 to 20 years. Observed power rises to a peak at 5 to 6 years, where it just reaches the dashed threshold, then falls. The mean of the retained series follows the observed line closely up to about 6 years, and the observed line stays inside or at the edge of the simulated band. Periods beyond about 7 years are drawn paler."
+#| fig-width: 5.51
+#| fig-height: 2.6
+diagnostics$warm_annual_wavelet
 ```
 
 @fig-annual-precip shows what the daily resampling made of those annual series: the annual mean precipitation of each finished realization, beside the observed record.
@@ -300,10 +282,9 @@ One contains a year drier than the driest observed year, at 5.8 against 5.9 mm/d
 #| label: fig-annual-precip
 #| fig-cap: "Does basin-average precipitation vary from year to year as observed? Annual mean precipitation of the observed record (blue, 21 years, 2000 to 2020) and of each of the nine realizations (grey, 20 simulated years), one panel per series on shared axes. The horizontal line is the observed mean and the shaded band the range of the observed annual values. Years count from the start of each series."
 #| fig-alt: "Ten small line charts on the same axes, one observed and nine simulated. Every realization fluctuates around the observed mean of 7.5 millimetres per day with swings of similar size to the observed series, and stays almost entirely inside the observed range of 5.9 to 8.8. Four realizations have one or two years above that range, the highest at 9.2, and one has a year just below it."
-#| fig-width: 7.1
-#| fig-height: 3.6
-show_diagnostic("annual_precip") +
-  labs(y = "Annual mean precipitation (mm day\u207b\u00b9)")
+#| fig-width: 5.51
+#| fig-height: 3.74
+diagnostics$annual_precip
 ```
 
 Two more figures from the annual model are in `result$gen_output$plots`: `warm_annual_precip`, the retained annual series before daily resampling, and `obs_power_spectra`, the observed wavelet power through time.
@@ -319,11 +300,11 @@ The largest temperature departures, of about 0.2 &deg;C, are in July and August,
 
 ```{r}
 #| label: fig-monthly-cycle
-#| fig-cap: "Does each variable follow the observed seasonal cycle? Monthly means over the six grid cells: observed (blue, 2000 to 2020) and one grey line for each of the nine realizations. Temperature in panel b is the daily mean. Vertical axes differ between panels."
-#| fig-alt: "Four line charts by calendar month, for precipitation and for mean, maximum and minimum temperature. The nine grey lines follow the blue observed line closely in every panel. Precipitation peaks near 13.5 millimetres per day in November and falls below 2 in July and August. Temperature is lowest in July, where most grey lines run up to a quarter of a degree below the observed line."
-#| fig-width: 6.6
-#| fig-height: 5.2
-show_diagnostic("monthly_cycle", panel_height_mm = 45)
+#| fig-cap: "Does each variable follow the observed seasonal cycle? Monthly means over the six grid cells: observed (blue, 2000 to 2020) and the range of the nine realizations (grey band). Temperature in panel b is the daily mean. Vertical axes differ between panels."
+#| fig-alt: "Four line charts by calendar month, for precipitation and for mean, maximum and minimum temperature. The blue observed line runs inside or along the edge of a narrow grey band in every panel. Precipitation peaks near 13.5 millimetres per day in November and falls below 2 in July and August. Temperature is lowest in July, where the band reaches up to a quarter of a degree below the observed line."
+#| fig-width: 5.51
+#| fig-height: 4.45
+diagnostics$monthly_cycle
 ```
 
 @fig-annual-pattern-precip adds the spread between years for precipitation.
@@ -333,11 +314,11 @@ The simulated boxes have longer whiskers and more outlying points, as expected f
 
 ```{r}
 #| label: fig-annual-pattern-precip
-#| fig-cap: "Is the spread of monthly precipitation between years reproduced? Box plots by calendar month of the mean, standard deviation and skewness of daily precipitation in each month of each year, over all six grid cells. In each pair the observed box (blue, left) holds 21 values and the simulated box (grey, right) 180, pooled from nine realizations of 20 years. Boxes span the quartiles with the median as a line, whiskers reach to 1.5 times the interquartile range, points lie beyond them, and diamonds mark means."
+#| fig-cap: "Is the spread of monthly precipitation between years reproduced? Box plots by calendar month of the mean, standard deviation and skewness of daily precipitation in each month of each year, over all six grid cells. In each pair the observed box (blue, left) holds 21 values and the simulated box (grey, right) 180, pooled from nine realizations of 20 years. Boxes span the quartiles with the median as a line, whiskers reach to 1.5 times the interquartile range, and points lie beyond them."
 #| fig-alt: "Three panels of paired box plots for the twelve calendar months. In every month the observed and simulated boxes have similar medians and quartiles, in all three statistics. The simulated boxes have longer whiskers and many more outlying points."
-#| fig-width: 6.5
-#| fig-height: 5.2
-show_diagnostic("annual_pattern_precip", panel_height_mm = 45)
+#| fig-width: 7.09
+#| fig-height: 2.28
+diagnostics$annual_pattern_precip
 ```
 
 @fig-daily-mean and @fig-daily-sd repeat the check for each grid cell separately.
@@ -352,18 +333,18 @@ If your system responds to heavy daily rainfall, compare daily extremes directly
 #| label: fig-daily-mean
 #| fig-cap: "Is the mean of each variable reproduced in every grid cell and month? Each point is one grid cell in one calendar month (72 per panel): the observed mean of daily values (horizontal) against the median across the nine realizations (vertical), with a bar from the lowest to the highest realization. Points on the blue line agree with the observations. Axes differ between panels."
 #| fig-alt: "Four scatter plots, for precipitation and for mean, maximum and minimum temperature. In all four the points lie along the diagonal over the whole range. The bars are short, and widest for precipitation, where they reach up to 2 millimetres per day."
-#| fig-width: 5.9
-#| fig-height: 6.4
-show_diagnostic("daily_mean", panel_width_mm = 60, panel_height_mm = 60)
+#| fig-width: 7.09
+#| fig-height: 2.05
+diagnostics$daily_mean
 ```
 
 ```{r}
 #| label: fig-daily-sd
 #| fig-cap: "Is day-to-day variability reproduced in every grid cell and month? Each point is one grid cell in one calendar month (72 per panel): the observed standard deviation of daily values (horizontal) against the median across the nine realizations (vertical), with a bar from the lowest to the highest realization. Axes differ between panels."
 #| fig-alt: "Four scatter plots, for precipitation and for mean, maximum and minimum temperature. The temperature points follow the diagonal. The precipitation points follow it up to about 8 millimetres per day; above that most medians lie below the diagonal, though nearly all bars still reach it."
-#| fig-width: 6
-#| fig-height: 6.4
-show_diagnostic("daily_sd", panel_width_mm = 60, panel_height_mm = 60)
+#| fig-width: 7.09
+#| fig-height: 2.05
+diagnostics$daily_sd
 ```
 
 The same box plots exist for the three temperature variables, as `annual_pattern_temp`, `annual_pattern_temp_min` and `annual_pattern_temp_max` in `result$evaluation`.
@@ -372,38 +353,39 @@ The same box plots exist for the three temperature variables, as `annual_pattern
 
 *Do wet and dry days occur as often, and in spells as long, as observed in each grid cell?*
 
-Read these two figures with the wet-day definition in mind.
-A day is wet in a grid cell when its precipitation exceeds the 20th percentile (`wet_q = 0.2`) of observed rainy days for that cell and calendar month.
-In this reanalysis more than 99% of days have some precipitation, so about 80% of days count as wet in every month, including the dry season.
-Observed wet days therefore number 22 to 25 per month throughout the year, and dry spells are short.
-To use an absolute threshold in the evaluation instead, such as 1 mm/day, set `wet_threshold = 1` in the `config` list.
+Read these two figures with the wet-day definition in mind: a day is wet in a grid cell when its precipitation is above 1 mm/day.
+In this reanalysis more than 99% of days have some precipitation, so counting every rainy day as wet would leave hardly any dry days.
+With the 1 mm limit the dry season shows: a grid cell has as few as 8 wet days in an average dry-season month and up to 31 in a wet one.
+Many of these days are drizzle, which reanalyses tend to produce too often, so the observed wet spells are probably longer than in reality.
+To use a quantile of observed rainy days for each cell and month instead, set `wet_threshold = NULL` in the `config` list.
 
-@fig-wetdry-days-count shows the wet-day counts.
-Dry days are the rest of each month, so they need no panel of their own.
-The median realization is within about one day per month of the observed count, and the observed count lies inside the range of the realizations in 68 of 72 cell-months.
+@fig-wetdry-days-count shows the number of dry, wet and very wet days.
+Very wet days exceed the 95th percentile of the observed wet days of the grid cell.
+The median realization is within about one day per month of the observed number of dry and wet days, and the observed number lies inside the range of the realizations in 69 of 72 cell-months, for each of the three kinds of day.
 
 ```{r}
 #| label: fig-wetdry-days-count
-#| fig-cap: "Do wet days occur as often as observed? Average number of wet days per calendar month in each grid cell (72 points): observed (horizontal) against the median across the nine realizations (vertical), with a bar from the lowest to the highest realization. Dry days are the length of the month minus the wet days."
-#| fig-alt: "One scatter plot. Observed wet days lie between 22 and 25 per month. The medians are within about one day of the diagonal, and the bars, 1 to 3 days long, cross it in all but four cases."
-#| fig-width: 3.2
-#| fig-height: 3.3
-show_diagnostic("wetdry_days_count", panel_width_mm = 60, panel_height_mm = 60)
+#| fig-cap: "Do dry, wet and very wet days occur as often as observed? Average number of days per calendar month in each grid cell (72 points per panel): observed (horizontal) against the median across the nine realizations (vertical), with a bar from the lowest to the highest realization. Wet days have more than 1 mm of precipitation; very wet days exceed the 95th percentile of observed wet days."
+#| fig-alt: "Three scatter plots. Dry days run from 0 to 23 per month, wet days from 8 to 31 and very wet days from 0 to 4. In the first two panels the points lie along the diagonal. In the third they scatter around it with longer bars."
+#| fig-width: 5.51
+#| fig-height: 2.11
+diagnostics$wetdry_days_count
 ```
 
-@fig-spell-length shows mean spell lengths, which agree for most cells and months.
+@fig-spell-length shows the mean spell length of each cell and month in its top row, and the longest spell of each year, from the mildest year to the most severe, in its bottom row.
 Each spell counts once, at its full length, in the month it starts.
-The observed value lies inside the range of the realizations in 71 of 72 cell-months for dry spells and 64 of 72 for wet spells.
-Where the observed spells are longest, in May and September, the median realization sits below the diagonal in most cells: by up to 0.3 days for dry spells and 1.6 days for wet spells.
-For a system sensitive to long dry spells, test spell-length extremes directly, with a wet-day threshold that suits your system, before relying on the ensemble.
+The observed mean lies inside the range of the realizations in 67 of 72 cell-months for dry spells and 62 of 72 for wet spells.
+The longest observed dry spells are those of July, 6 to 8 days on average in five of the cells, where the median realization is 0.5 to 1.3 days shorter.
+The longest dry spell of a year averages 7 days over the cells in the mildest observed year and 41 days in the most severe; the median realization reaches 33 days there, with a range of 28 to 45.
+For a system sensitive to long dry spells, take that shortfall into account before relying on the ensemble.
 
 ```{r}
 #| label: fig-spell-length
-#| fig-cap: "Do wet and dry spells last as long as observed? Mean length of dry and wet spells in each grid cell and calendar month (72 points per panel): observed (horizontal) against the median across the nine realizations (vertical), with a bar from the lowest to the highest realization. Each spell is counted once, in the month it starts."
-#| fig-alt: "Two scatter plots. Dry spells average 1.3 to 2.3 days and wet spells 5 to 10 days. The points scatter around the diagonal and most bars cross it. For the longest observed spells, at the right of each panel, most medians lie below the diagonal."
-#| fig-width: 5.8
-#| fig-height: 3.3
-show_diagnostic("spell_length", panel_width_mm = 60, panel_height_mm = 60)
+#| fig-cap: "Do wet and dry spells last as long as observed? Top: mean spell length in each grid cell and calendar month (72 points per panel), each spell counted once, in the month it starts. Bottom: longest spell of each year, ranked from the shortest to the longest and averaged over the grid cells (21 points). Observed (horizontal) against the median across the nine realizations (vertical), with a bar from the lowest to the highest realization. Axes are logarithmic."
+#| fig-alt: "Four scatter plots. Mean dry spells last 1 to 8 days and mean wet spells 2 to 105 days; the points follow the diagonal with more scatter for long wet spells. The longest dry spell of a year runs from 7 to 41 days and the longest wet spell from 41 to 197 days. At the longest dry spells the medians lie below the diagonal, but the bars reach it."
+#| fig-width: 3.74
+#| fig-height: 4.02
+diagnostics$spell_length
 ```
 
 ## Dependence between grid cells
@@ -417,11 +399,11 @@ This agreement is expected: each simulated day takes its values for all cells fr
 
 ```{r}
 #| label: fig-crossgrid
-#| fig-cap: "Do the grid cells vary together as observed? Correlation between pairs of grid cells in daily anomalies from the monthly mean, with one panel per variable and one point per pair (15 pairs): observed (horizontal) against the median across the nine realizations (vertical), with a bar from the lowest to the highest realization. Axes differ between panels."
+#| fig-cap: "Do the grid cells vary together as observed? Correlation between pairs of grid cells in daily anomalies from the monthly mean, with one panel per variable and one point per pair (15 pairs): observed (horizontal) against the median across the nine realizations (vertical), with a bar from the lowest to the highest realization. Axes differ between panels but have the same length."
 #| fig-alt: "Four scatter plots, for precipitation and for mean, maximum and minimum temperature. Observed correlations run from 0.66 to 0.99. Every point lies on or very close to the diagonal. The bars are longest for the least correlated pairs of cells in the precipitation panel."
-#| fig-width: 6.1
-#| fig-height: 6.4
-show_diagnostic("crossgrid", panel_width_mm = 60, panel_height_mm = 60)
+#| fig-width: 7.09
+#| fig-height: 2.05
+diagnostics$crossgrid
 ```
 
 Two related figures are in `result$evaluation`: `intergrid` compares the correlation between variables within each cell, and `precip_cond_cor` the correlation of precipitation with temperature on wet and on dry days.
@@ -480,7 +462,7 @@ Agreement in these diagnostics supports use of the ensemble for the properties t
 It does not show that every extreme or multi-year event is represented well.
 Two limits are worth stating explicitly in an assessment:
 
-- The diagnostics compare climatological statistics: means, variability, spell averages, correlations and seasonal cycles. They do not test multi-year drought persistence or the longest dry spell directly.
+- The diagnostics compare means, variability, spells, correlations and seasonal cycles. Multi-year drought is tested only through the driest 3- and 5-year means of the annual model, not in the finished daily series.
 - Statistics such as the longest spell or the worst multi-year deficit grow with record length. Compare them only between records of equal length, for example by generating realizations as long as the observed record.
 
 If a property that matters fails, revise the generator settings or narrow the conclusions the ensemble is used for, and record which diagnostic failed.

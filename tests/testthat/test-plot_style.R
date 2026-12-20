@@ -15,7 +15,7 @@ test_that("public export uses millimetres, device, background and stored geometr
   })
   p <- ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) +
     ggplot2::geom_point() + theme_weathergenr()
-  p <- .export_figure(p, "unused.png", NULL, family = "wide")
+  attr(p, "weathergenr_geometry") <- list(size = c(8, 4.5))
   export_weather_plot(p, "figure.png", width = 254, height = 127,
                       dpi = 96, device = grDevices::png, bg = "transparent")
   expect_equal(c(calls[[1]]$width, calls[[1]]$height), c(10, 5))
@@ -60,14 +60,14 @@ test_that("wavelet style reaches both panels and semantic layers", {
                 colors = c(observed = "orange", simulated = "purple", reference = "green"),
                 power_palette = c("white", "navy"))
   default <- do.call(plot_wavelet_power, args)
-  styled <- suppressMessages(do.call(plot_wavelet_power, c(args, list(plot_style = style))))
+  styled <- do.call(plot_wavelet_power, c(args, list(plot_style = style)))
   for (i in 1:2) {
     expect_equal(styled[[i]]$theme$text$size, 9)
     expect_equal(styled[[i]]$data, default[[i]]$data)
   }
-  expect_identical(styled[[2]]$layers[[1]]$aes_params$colour, "orange")
-  expect_identical(styled[[2]]$layers[[2]]$aes_params$colour, "green")
-  expect_identical(styled[[1]]$layers[[2]]$aes_params$colour, "green")
+  scale <- ggplot2::ggplot_build(styled[[2]])$plot$scales$get_scales("colour")
+  expect_identical(unname(scale$map(c("Observed", "Significance"))), c("orange", "green"))
+  expect_identical(styled[[1]]$layers[[3]]$aes_params$colour, "green")
   expect_no_error(ggplot2::ggplot_build(styled[[1]]))
   p <- plot_wavelet_global_spectrum(w$period, w$gws_signif, w$gws,
                                     cbind(w$gws, w$gws), plot_style = style)

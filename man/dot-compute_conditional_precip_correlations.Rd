@@ -24,7 +24,7 @@
 
 \item{wet_def}{Wet-day definition: \code{"gt0"} or \code{"monthly_quantile"}.}
 
-\item{use_anom}{Logical; subtract monthly means before correlation.}
+\item{use_anom}{Logical; subtract the monthly means of the regime's days before correlation.}
 
 \item{use_log_precip_on_wet}{Logical; apply \code{log1p} to precip on wet days.}
 
@@ -36,6 +36,8 @@
 Data frame of conditional correlations by grid, regime, and variable.
 }
 \description{
-Conditional precip-X correlations within each grid
+Days are split into wet and dry on their actual precipitation. Monthly means
+are then subtracted within the days of each regime, so a correlation reflects
+day-to-day departures and not the seasonal cycle of that regime.
 }
 \keyword{internal}

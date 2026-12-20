@@ -592,415 +592,129 @@ testthat::test_that("evaluate_weather_generator produces reproducible results wi
 })
 
 
-test_that("generate_symmetric_dummy_points returns 2 points per facet and is symmetric", {
-  df <- data.frame(
-    variable = c("precip", "precip", "temp", "temp"),
-    Observed = c(1, 5, 10, 12),
-    Simulated = c(0.5, 6, 9, 13)
-  )
-
-  out <- generate_symmetric_dummy_points(
-    df = df,
-    facet_var = "variable",
-    x_col = "Observed",
-    y_col = "Simulated"
-  )
-
-  # 2 dummy points per facet
-  expect_true(is.data.frame(out))
-  expect_true(all(c("variable", "Observed", "Simulated") %in% names(out)))
-  expect_equal(nrow(out), 2L * length(unique(df$variable)))
-
-  # Symmetry: each row has x == y
-  expect_true(all(out$Observed == out$Simulated))
-
-  # For each facet: contains min and max of combined range
-  for (v in unique(df$variable)) {
-    d <- df[df$variable == v, ]
-    rng <- range(c(d$Observed, d$Simulated), na.rm = TRUE)
-    o <- out[out$variable == v, ]
-    expect_true(any(abs(o$Observed - rng[1]) < 1e-12))
-    expect_true(any(abs(o$Observed - rng[2]) < 1e-12))
+# Small but complete input for create_all_diagnostic_plots().
+make_plot_data <- function(n_realizations = 2, variables = c("precip", "temp")) {
+  with_values <- function(d, observed) {
+    d$Observed <- observed
+    d$Simulated <- observed * (1 + (d$rlz - 1.5) / 50)
+    d
   }
-})
-
-test_that("create_all_diagnostic_plots returns expected plot names and ggplot objects", {
-  skip_if_not_installed("ggplot2")
-  skip_if_not_installed("dplyr")
-  skip_if_not_installed("tidyr")
-
-  # Minimal plot_data fixture with required columns
-  daily_stats_season <- data.frame(
-    rlz = c(1, 1, 1, 1),
-    id = c(1, 1, 1, 1),
-    mon = c(1, 2, 1, 2),
-    variable = c("precip", "precip", "temp", "temp"),
-    stat = c("mean", "mean", "mean", "mean"),
-    Observed = c(1, 2, 10, 11),
-    Simulated = c(1.1, 1.9, 9.8, 11.2)
+  grid <- function(...) expand.grid(..., stringsAsFactors = FALSE)
+  rlz <- seq_len(n_realizations)
+  daily <- grid(rlz = rlz, id = 1:2, mon = 1:3, variable = variables, stat = c("mean", "sd"))
+  days <- rbind(
+    grid(rlz = rlz, id = 1:2, mon = 1:3, rank = NA, stat = c("Dry", "Wet", "Very wet"),
+         type = "days"),
+    grid(rlz = rlz, id = 1:2, mon = 1:3, rank = NA, stat = c("Dry", "Wet"), type = "spells"),
+    grid(rlz = rlz, id = NA, mon = NA, rank = 1:4, stat = c("Dry", "Wet"), type = "longest"))
+  cross <- grid(rlz = rlz, id1 = 1, id2 = 2:3, variable1 = variables)
+  cross$variable2 <- cross$variable1
+  inter <- grid(rlz = rlz, id1 = 1:2, variable1 = "precip", variable2 = "temp")
+  inter$id2 <- inter$id1
+  conditional <- rbind(cbind(inter, regime = "all"), cbind(inter, regime = "dry"),
+                       cbind(inter, regime = "wet"))
+  monthly <- grid(rlz = rlz, year = 1:4, mon = 1:12, variable = variables,
+                  stat = c("mean", "sd", "skewness"))
+  monthly <- with_values(monthly, monthly$mon + monthly$year / 10)
+  annual <- grid(rlz = rlz, year = 1:4, variable = "precip", stat = "mean")
+  annual <- with_values(annual, 2 + annual$year %% 3)
+  observed <- function(d) d[d$rlz == 1, setdiff(names(d), c("rlz", "Simulated"))]
+  simulated <- function(d) d[setdiff(names(d), "Observed")]
+  list(
+    daily_stats_season = with_values(daily, daily$mon + daily$id / 10),
+    stats_wetdry = with_values(days, 3 + ifelse(is.na(days$mon), days$rank, days$mon)),
+    stats_crosscor = with_values(cross, cross$id2 / 5),
+    stats_intercor = with_values(inter, inter$id1 / 5),
+    stats_precip_cor_cond = with_values(conditional, conditional$id1 / 5),
+    stats_mon_aavg_sim = simulated(monthly), stats_mon_aavg_obs = observed(monthly),
+    stats_annual_aavg_sim = simulated(annual), stats_annual_aavg_obs = observed(annual)
   )
+}
 
-  # Need SD rows for daily_sd plot
-  daily_stats_sd <- daily_stats_season
-  daily_stats_sd$stat <- "sd"
-  daily_stats_sd$Observed <- c(0.5, 0.6, 1.0, 1.1)
-  daily_stats_sd$Simulated <- c(0.55, 0.58, 0.9, 1.2)
-
-  daily_stats_season <- rbind(daily_stats_season, daily_stats_sd)
-
-  # Wet/dry diagnostics used by spell_length + wetdry_days_count plots
-  stats_wetdry <- data.frame(
-    rlz = c(1, 1, 1, 1),
-    id = c(1, 1, 1, 1),
-    mon = c(1, 1, 1, 1),
-    variable = c("precip", "precip", "precip", "precip"),
-    stat = c("Wet", "Dry", "Wet", "Dry"),
-    type = c("days", "days", "spells", "spells"),
-    Observed = c(10, 20, 2.0, 3.0),
-    Simulated = c(11, 19, 2.2, 2.8)
-  )
-
-  # Cross-grid correlations: variable1 facets
-  stats_crosscor <- data.frame(
-    rlz = c(1, 1),
-    variable1 = c("precip", "temp"),
-    variable2 = c("precip", "temp"),
-    id1 = c(1, 1),
-    id2 = c(2, 2),
-    Observed = c(0.4, 0.2),
-    Simulated = c(0.35, 0.25)
-  )
-
-  # Inter-variable correlations: variable facets
-  stats_intercor <- data.frame(
-    rlz = c(1, 1),
-    variable = c("precip:temp", "precip:temp"),
-    variable1 = c("precip", "precip"),
-    variable2 = c("temp", "temp"),
-    id1 = c(1, 2),
-    id2 = c(1, 2),
-    Observed = c(0.1, 0.15),
-    Simulated = c(0.12, 0.14)
-  )
-
-  # Conditional precip correlations: regime ~ variable facets, within-grid only
-  stats_precip_cor_cond <- data.frame(
-    rlz = c(1, 1, 1),
-    id1 = c(1, 1, 1),
-    id2 = c(1, 1, 1),
-    variable1 = c("precip", "precip", "precip"),
-    variable2 = c("temp", "temp", "temp"),
-    regime = c("all", "wet", "dry"),
-    transform = c("precip", "log1p_precip", "precip"),
-    Observed = c(0.05, 0.10, 0.00),
-    Simulated = c(0.06, 0.09, -0.01)
-  )
-
-  # Monthly pattern inputs
-  stats_mon_aavg_sim <- data.frame(
-    rlz = c(1, 1, 1, 1),
-    year = c(1, 1, 1, 1),
-    mon = c(1, 2, 1, 2),
-    variable = c("precip", "precip", "temp", "temp"),
-    stat = c("mean", "mean", "mean", "mean"),
-    Simulated = c(1.0, 2.0, 10, 11)
-  )
-
-  stats_mon_aavg_obs <- data.frame(
-    year = c(1, 1, 1, 1),
-    mon = c(1, 2, 1, 2),
-    variable = c("precip", "precip", "temp", "temp"),
-    stat = c("mean", "mean", "mean", "mean"),
-    Observed = c(1.1, 1.9, 10.2, 10.8)
-  )
-
-  # Annual precip inputs
-  stats_annual_aavg_sim <- data.frame(
-    rlz = c(1, 1),
-    year = c(1, 2),
-    variable = c("precip", "precip"),
-    stat = c("mean", "mean"),
-    Simulated = c(1.5, 1.7)
-  )
-
-  stats_annual_aavg_obs <- data.frame(
-    year = c(1, 2),
-    variable = c("precip", "precip"),
-    stat = c("mean", "mean"),
-    Observed = c(1.6, 1.65)
-  )
-
-  plot_data <- list(
-    daily_stats_season = daily_stats_season,
-    stats_mon_aavg_sim = stats_mon_aavg_sim,
-    stats_mon_aavg_obs = stats_mon_aavg_obs,
-    stats_annual_aavg_sim = stats_annual_aavg_sim,
-    stats_annual_aavg_obs = stats_annual_aavg_obs,
-    stats_crosscor = stats_crosscor,
-    stats_intercor = stats_intercor,
-    stats_wetdry = stats_wetdry,
-    stats_precip_cor_cond = stats_precip_cor_cond
-  )
-
-  # No `theme` field: it was removed from plot_config, and a fixture carrying
-  # one would go inert -- silently supplying a value nothing reads, which is
-  # exactly how a theme regression would slip past this file.
-  plot_config <- list(
-    subtitle = "test subtitle",
-    alpha = 0.4,
-    colors = stats::setNames(c("blue3", "gray40"), c("Observed", "Simulated"))
-  )
-
-  variables <- c("precip", "temp")
-
-  plots <- create_all_diagnostic_plots(
-    plot_data = plot_data,
-    plot_config = plot_config,
-    variables = variables,
-    show_title = FALSE,
-    save_plots = FALSE,
-    out_dir = NULL
-  )
-
-  expect_true(is.list(plots))
-
-  # Expected base plot names
-  expected <- c(
-    "daily_mean", "daily_sd",
-    "spell_length", "wetdry_days_count",
-    "crossgrid", "intergrid",
-    "precip_cond_cor",
-    "monthly_cycle", "annual_precip",
-    "annual_pattern_precip", "annual_pattern_temp"
-  )
-  expect_true(all(expected %in% names(plots)))
-
-  # Every diagnostic carries the house theme.
-  #
-  # This is the assertion that was missing while annual_precip rendered in
-  # ggplot2's default grey: it applied no theme at all, and nothing here looked.
-  # panel.border$colour is the discriminator because it separates all three
-  # themes this package used to mix -- theme_light "#B3B3B3FF", theme_bw
-  # "#333333FF", theme_grey NULL. panel.background$fill would not: theme_light
-  # and theme_bw both give white. Compared against the function's own output so
-  # a deliberate house-theme change updates in one place.
-  house <- theme_weathergenr()
-  for (nm in expected) {
-    expect_identical(plots[[nm]]$theme$panel.border$colour,
-                     house$panel.border$colour,
-                     info = nm)
-    expect_identical(plots[[nm]]$theme$text$size, house$text$size, info = nm)
-  }
-
-  # All are ggplot objects.
-  #
-  # expect_s3_class() alone is close to vacuous here: a bare ggplot() with no
-  # data and no layers is an S3 "ggplot" and even survives ggplot_build(), so a
-  # panel that silently stopped drawing anything would still pass. Each plot is
-  # therefore also built, and required to carry at least one layer and to render
-  # at least one row -- which is what fails if a geom stops receiving data.
-  for (nm in expected) {
-    p <- plots[[nm]]
+test_that("create_all_diagnostic_plots returns every figure with its size and caption", {
+  plots <- create_all_diagnostic_plots(make_plot_data(), list(), c("precip", "temp"),
+                                       show_title = FALSE, save_plots = FALSE, out_dir = NULL)
+  expect_setequal(names(plots), c(
+    "daily_mean", "daily_sd", "spell_length", "wetdry_days_count", "crossgrid", "intergrid",
+    "precip_cond_cor", "monthly_cycle", "annual_precip",
+    "annual_pattern_precip", "annual_pattern_temp"))
+  for (id in names(plots)) {
+    p <- plots[[id]]
     expect_s3_class(p, "ggplot")
-    expect_gt(length(p$layers), 0L)
-
-    built <- ggplot2::ggplot_build(p)
-    expect_gt(sum(vapply(built$data, nrow, integer(1))), 0L)
+    expect_false(attr(p, "weathergenr_empty"), info = id)
+    expect_gt(nchar(attr(p, "weathergenr_caption")), 60)
+    # Every panel draws something.
+    panels <- if (inherits(p, "patchwork")) lapply(seq_along(p), function(i) p[[i]]) else list(p)
+    for (panel in panels) {
+      built <- expect_no_warning(ggplot2::ggplot_build(panel))
+      expect_gt(sum(vapply(built$data, nrow, integer(1))), 0L)
+    }
   }
+  # Dry, wet and very wet days; mean and longest spells of both kinds.
+  titles <- function(p) vapply(seq_along(p), function(i) p[[i]]$labels$title, character(1))
+  expect_length(titles(plots$wetdry_days_count), 3)
+  expect_equal(titles(plots$spell_length)[[3]], "c) Longest dry spell (days)")
+  expect_equal(titles(plots$precip_cond_cor),
+               c("a) Precip. and temp. | dry", "b) Precip. and temp. | wet"))
 })
 
-test_that("create_all_diagnostic_plots calls ggsave when save_plots=TRUE (mocked)", {
-  skip_if_not_installed("ggplot2")
-
-  # Minimal plot_data for one plot is not enough because create_all_diagnostic_plots builds all plots.
-  # Reuse the prior fixture by sourcing it from a helper if you have one.
-  # Here, keep it simple: mock ggsave and run with save_plots=TRUE + tempdir.
-
-  # Define a small valid fixture by reusing the previous test's objects if tests run in order is NOT guaranteed.
-  # So we rebuild a minimal-but-valid plot_data by calling the same builder logic in-line.
-
-  daily_stats_season <- data.frame(
-    rlz = c(1, 1),
-    id = c(1, 1),
-    mon = c(1, 1),
-    variable = c("precip", "precip"),
-    stat = c("mean", "sd"),
-    Observed = c(1, 0.5),
-    Simulated = c(1.1, 0.55)
-  )
-
-  stats_wetdry <- data.frame(
-    rlz = c(1, 1, 1, 1),
-    id = c(1, 1, 1, 1),
-    mon = c(1, 1, 1, 1),
-    variable = c("precip", "precip", "precip", "precip"),
-    stat = c("Wet", "Dry", "Wet", "Dry"),
-    type = c("days", "days", "spells", "spells"),
-    Observed = c(10, 20, 2.0, 3.0),
-    Simulated = c(11, 19, 2.2, 2.8)
-  )
-
-  stats_crosscor <- data.frame(
-    rlz = 1,
-    variable1 = "precip",
-    variable2 = "precip",
-    id1 = 1, id2 = 2,
-    Observed = 0.4, Simulated = 0.35
-  )
-
-  stats_intercor <- data.frame(
-    rlz = 1,
-    variable = "precip:temp",
-    variable1 = "precip", variable2 = "temp",
-    id1 = 1, id2 = 1,
-    Observed = 0.1, Simulated = 0.12
-  )
-
-  stats_precip_cor_cond <- data.frame(
-    rlz = c(1, 1, 1),
-    id1 = 1, id2 = 1,
-    variable1 = "precip", variable2 = "temp",
-    regime = c("all", "wet", "dry"),
-    transform = c("precip", "log1p_precip", "precip"),
-    Observed = c(0.05, 0.10, 0.00),
-    Simulated = c(0.06, 0.09, -0.01)
-  )
-
-  stats_mon_aavg_sim <- data.frame(
-    rlz = 1,
-    year = 1,
-    mon = 1,
-    variable = "precip",
-    stat = "mean",
-    Simulated = 1.0
-  )
-
-  stats_mon_aavg_obs <- data.frame(
-    year = 1,
-    mon = 1,
-    variable = "precip",
-    stat = "mean",
-    Observed = 1.1
-  )
-
-  stats_annual_aavg_sim <- data.frame(
-    rlz = 1,
-    year = 1,
-    variable = "precip",
-    stat = "mean",
-    Simulated = 1.5
-  )
-
-  stats_annual_aavg_obs <- data.frame(
-    year = 1,
-    variable = "precip",
-    stat = "mean",
-    Observed = 1.6
-  )
-
-  plot_data <- list(
-    daily_stats_season = daily_stats_season,
-    stats_mon_aavg_sim = stats_mon_aavg_sim,
-    stats_mon_aavg_obs = stats_mon_aavg_obs,
-    stats_annual_aavg_sim = stats_annual_aavg_sim,
-    stats_annual_aavg_obs = stats_annual_aavg_obs,
-    stats_crosscor = stats_crosscor,
-    stats_intercor = stats_intercor,
-    stats_wetdry = stats_wetdry,
-    stats_precip_cor_cond = stats_precip_cor_cond
-  )
-
-  # plot_dpi deliberately non-default: a site that hardcodes 300 fails here,
-  # which is what annual_precip.png used to do.
-  plot_config <- list(
-    subtitle = "test subtitle",
-    alpha = 0.4,
-    colors = stats::setNames(c("blue3", "gray40"), c("Observed", "Simulated")),
-    dpi = 150
-  )
-
-  out_dir <- tempdir()
-
-  # The classic profile: its geometry follows the panel grid, asserted below.
-  # test-plot_export.R covers the compact profile that is saved by default.
-  rlang::local_options(weathergenr.plot_profile = "classic")
-
-  # A recorder, not a counter.
-  #
-  # The previous version counted calls, and the count was misleading: the
-  # exporter called ggplot2::ggsave, and the namespace qualifier makes it
-  # invisible to local_mocked_bindings(). Only the one bare ggsave() in
-  # .create_annual_precip_plot() was ever intercepted, so `calls >= 1L` passed
-  # on a single write while ten others went unobserved -- which is how that
-  # function came to skip the theme and hardcode dpi without any test noticing.
+test_that("create_all_diagnostic_plots saves every figure at its own size", {
   captured <- list()
-  testthat::local_mocked_bindings(
-    ggsave = function(...) {
-      a <- list(...)
-      captured[[basename(a$filename)]] <<- a
-      invisible(NULL)
-    },
-    .package = "weathergenr"
-  )
-
-  plots <- create_all_diagnostic_plots(
-    plot_data = plot_data,
-    plot_config = plot_config,
-    variables = c("precip"),  # keep it minimal
-    show_title = FALSE,
-    save_plots = TRUE,
-    out_dir = out_dir
-  )
-
-  expect_true(is.list(plots))
-
-  # Every figure goes through the shared writer, annual_precip.png included.
-  expect_setequal(
-    names(captured),
-    c("daily_mean.png", "daily_sd.png", "spell_length.png",
-      "wetdry_days_count.png", "crossgrid_correlations.png",
-      "intergrid_correlations.png", "precip_conditional_correlations.png",
-      "annual_pattern_precip.png", "monthly_cycle.png", "annual_precip.png")
-  )
-
-  # The export contract, asserted on every write rather than inferred from one.
-  for (nm in names(captured)) {
-    expect_identical(captured[[nm]]$units, "in", info = nm)
-    expect_identical(captured[[nm]]$bg, "white", info = nm)
-    expect_equal(captured[[nm]]$dpi, 150, info = nm)
-    expect_false("device" %in% names(captured[[nm]]), info = nm)
+  local_mocked_bindings(ggsave = function(...) {
+    a <- list(...)
+    captured[[basename(a$filename)]] <<- a
+  })
+  out_dir <- tempfile("wgr-figures-")
+  dir.create(out_dir)
+  on.exit(unlink(out_dir, recursive = TRUE), add = TRUE)
+  # A dpi that is not the default, so a call that ignores it fails here.
+  plots <- create_all_diagnostic_plots(make_plot_data(), list(dpi = 150), c("precip", "temp"),
+                                       show_title = FALSE, save_plots = TRUE, out_dir = out_dir)
+  files <- c("daily_mean.png", "daily_sd.png", "spell_length.png",
+             "wetdry_days_count.png", "crossgrid_correlations.png",
+             "intergrid_correlations.png", "precip_conditional_correlations.png",
+             "annual_pattern_precip.png", "annual_pattern_temp.png", "monthly_cycle.png",
+             "annual_precip.png")
+  expect_setequal(names(captured), files)
+  for (a in captured) {
+    expect_identical(a$units, "in")
+    expect_identical(a$bg, "white")
+    expect_equal(a$dpi, 150)
+    expect_false("device" %in% names(a))
   }
+  size <- function(file) unlist(captured[[file]][c("width", "height")], use.names = FALSE) * 25.4
+  expect_equal(size("daily_mean.png"), c(95, 54.5))
+  expect_equal(size("daily_mean.png"), size("crossgrid_correlations.png"))
+  expect_equal(size("spell_length.png"), c(95, 102))
 
-  # Geometry comes from the panel grid. show_title = FALSE here, so no header.
-  #
-  # daily_mean is facet_wrap(~variable, ncol = 2, nrow = 2) and this fixture
-  # passes a single variable, so exactly one panel is drawn. Size follows the
-  # panels that render, not the grid that was requested: the old exporter read
-  # the requested 2x2 and wrote an 8 x 8.5 canvas holding one panel and three
-  # empty slots. With the usual four variables both agree at 8 x 8.5, which
-  # test-plot_export.R pins directly.
-  expect_equal(.panel_dims(plots$daily_mean), c(ncol = 1L, nrow = 1L))
-  expect_equal(unname(captured[["daily_mean.png"]][c("width", "height")]),
-               list(4, 4.5))
+  # The captions are kept beside the figures, not in them.
+  captions <- readLines(file.path(out_dir, "figure_captions.md"), encoding = "UTF-8")
+  expect_setequal(sub("^## ", "", grep("^## ", captions, value = TRUE)), files)
+  expect_null(captured[["daily_mean.png"]]$plot$patches$annotation$caption)
+})
 
-  # spell_length facets on `stat`, which has both levels here, so it is a real
-  # 2 x 1 and keeps the geometry it has always had.
-  expect_equal(unname(captured[["spell_length.png"]][c("width", "height")]),
-               list(8, 4.5))
+test_that("diagnostics without data to compare are marked empty and not saved", {
+  d <- make_plot_data(n_realizations = 1, variables = "precip")
+  d$stats_crosscor <- d$stats_crosscor[0, ]
+  d$stats_precip_cor_cond$Observed <- NA_real_
+  out_dir <- tempfile("wgr-figures-")
+  dir.create(out_dir)
+  on.exit(unlink(out_dir, recursive = TRUE), add = TRUE)
+  local_mocked_bindings(ggsave = function(filename, ...) file.create(filename))
+  plots <- expect_no_warning(create_all_diagnostic_plots(
+    d, list(), "precip", show_title = FALSE, save_plots = TRUE, out_dir = out_dir))
+  expect_true(attr(plots$crossgrid, "weathergenr_empty"))
+  expect_true(attr(plots$precip_cond_cor, "weathergenr_empty"))
+  expect_false(file.exists(file.path(out_dir, "crossgrid_correlations.png")))
+  expect_true(file.exists(file.path(out_dir, "daily_mean.png")))
+  expect_match(attr(plots$daily_mean, "weathergenr_caption"), "single realization")
 
-  # annual_precip draws one small panel per series -- here the observed record
-  # and one realization, side by side -- and sizes the canvas from that grid.
-  expect_equal(.panel_dims(plots$annual_precip), c(ncol = 2L, nrow = 1L))
-  expect_equal(unname(captured[["annual_precip.png"]][c("width", "height")]),
-               list(4, 2))
-
-  # precip_conditional_correlations has one row of panels per regime. It was
-  # once always written as a 2x2 -- 8.5 in tall -- regardless of how many
-  # regimes it drew. Assert it tracks the real grid rather than that fallback.
-  cond <- captured[["precip_conditional_correlations.png"]]
-  n_regimes <- length(unique(stats_precip_cor_cond$regime))
-  expect_equal(cond$height, .figure_size(n_regimes, 1, "square")[["height"]])
-  if (n_regimes != 2L) expect_false(isTRUE(all.equal(cond$height, 8.5)))
+  # A regime without values is left out rather than drawn empty.
+  d <- make_plot_data()
+  d$stats_precip_cor_cond$Observed[d$stats_precip_cor_cond$regime == "wet"] <- NA_real_
+  plots <- create_all_diagnostic_plots(d, list(), "precip", show_title = FALSE,
+                                       save_plots = FALSE, out_dir = NULL)
+  expect_match(plots$precip_cond_cor$labels$title, "| dry", fixed = TRUE)
 })
 
 
@@ -1498,11 +1212,9 @@ testthat::test_that("evaluate_weather_generator produces a full assessment witho
   # Dry days are the month length minus wet days, so a dry-day column would
   # repeat mae_days_Wet and weight wet-day frequency twice in overall_score.
   testthat::expect_false("mae_days_Dry" %in% names(fs))
-  days <- out$wetdry_days_count$data
-  testthat::expect_identical(unique(as.character(days$stat)), "Wet")
-  testthat::expect_equal(
-    nrow(ggplot2::ggplot_build(out$wetdry_days_count)$layout$layout), 1L
-  )
+  days <- attr(out, "statistics")$wetdry_days_count
+  testthat::expect_setequal(unique(as.character(days$stat[days$type == "days"])),
+                            c("Dry", "Wet", "Very wet"))
   for (m in real_metrics) {
     testthat::expect_true(all(is.finite(fs[[m]])), info = m)
     testthat::expect_true(all(fs[[m]] >= 0), info = m)   # MAEs are non-negative
@@ -1584,15 +1296,15 @@ testthat::test_that("evaluate_weather_generator produces a full assessment witho
   styled <- run_real(style)
   testthat::expect_identical(attr(styled, "fit_summary"), attr(again, "fit_summary"))
   testthat::expect_identical(.Random.seed, rng)
+  first <- function(p) if (inherits(p, "patchwork")) p[[1]] else p
   for (nm in expected_plots) {
-    testthat::expect_equal(styled[[nm]]$theme$text$size, 9, info = nm)
-    testthat::expect_equal(styled[[nm]]$data, again[[nm]]$data, info = nm)
+    testthat::expect_equal(first(styled[[nm]])$theme$text$size, 9, info = nm)
+    testthat::expect_equal(first(styled[[nm]])$data, first(again[[nm]])$data, info = nm)
     testthat::expect_no_error(ggplot2::ggplot_build(styled[[nm]]))
   }
-  testthat::expect_identical(styled$daily_mean$layers[[2]]$aes_params$colour, "purple")
-  testthat::expect_identical(styled$daily_mean$layers[[4]]$aes_params$colour, "green")
-  scale <- ggplot2::ggplot_build(styled$annual_pattern_precip)$plot$scales$get_scales("fill")
-  testthat::expect_identical(unname(scale$map(c("Observed", "Simulated"))), c("orange", "purple"))
+  point <- styled$daily_mean[[1]]$layers[[3]]$aes_params
+  testthat::expect_identical(point$fill, "purple")
+  testthat::expect_identical(styled$daily_mean[[1]]$layers[[1]]$aes_params$colour, "orange")
 })
 
 testthat::test_that("evaluation retains the full observed period for a shorter simulation", {
@@ -1629,13 +1341,10 @@ testthat::test_that("evaluation retains the full observed period for a shorter s
   # The observed monthly means include all three water years, averaging to a
   # 4-degree offset. Either two-year window would have a different mean.
   testthat::expect_equal(attr(out, "fit_summary")$mae_mean_temp, 0)
-  # Each series counts its own years from 1: the simulated line, then the
-  # observed one.
-  is_line <- vapply(out$annual_precip$layers,
-                    function(l) inherits(l$geom, "GeomLine"), logical(1))
-  annual_precip <- ggplot2::ggplot_build(out$annual_precip)$data[is_line]
-  testthat::expect_equal(annual_precip[[1]]$x, 1:2)
-  testthat::expect_equal(annual_precip[[2]]$x, 1:3)
+  # Each series counts its own years from 1.
+  args <- attr(out$annual_precip, "weathergenr_build")$args
+  testthat::expect_equal(range(args$sim$year), c(1, 2))
+  testthat::expect_equal(range(args$obs$year), c(1, 3))
 })
 
 # ==============================================================================
@@ -1706,15 +1415,16 @@ testthat::test_that("wet_threshold sets wet days and spells in both series", {
   }
 
   out <- run(1)
-  spells <- out$spell_length$data
+  spells <- attr(out, "statistics")$spell_length
+  spells <- spells[spells$type == "spells", ]
   expected <- ifelse(spells$stat == "Wet", 2, 3)
   testthat::expect_equal(nrow(spells), 2 * 12 * 2)
   testthat::expect_equal(spells$Observed, expected)
   testthat::expect_equal(spells$Simulated, expected)
 
   wet_per_year <- function(x) {
-    days <- x$wetdry_days_count$data
-    sum(days$Observed[days$stat == "Wet" & days$id == 1])
+    days <- attr(x, "statistics")$wetdry_days_count
+    sum(days$Observed[days$type == "days" & days$stat == "Wet" & days$id == 1])
   }
   testthat::expect_equal(wet_per_year(out), 365 * 2 / 5)
   # The monthly quantile also counts the 0.6 mm days as wet.

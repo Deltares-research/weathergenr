@@ -45,14 +45,17 @@ testthat::test_that("returning styled generation plots preserves scientific outp
     "obs_power_spectra", "warm_annual_precip", "warm_annual_stats", "warm_annual_wavelet"
   ))
   testthat::expect_length(list.files(out_dir, pattern = "\\.png$"), 0)
-  for (p in styled$plots) testthat::expect_equal(p$theme$text$size, 9)
-  testthat::expect_s3_class(styled$plots$warm_annual_stats$theme$axis.text.x, "element_blank")
+  testthat::expect_equal(styled$plots$obs_power_spectra[[2]]$theme$text$size, 9)
+  for (p in styled$plots[-1]) testthat::expect_equal(p$theme$text$size, 9)
   testthat::expect_identical(
     styled$plots$warm_annual_precip$layers[[2]]$aes_params$colour, "orange"
   )
-  testthat::expect_identical(
-    styled$plots$warm_annual_wavelet$layers[[1]]$aes_params$fill, "purple"
-  )
+  # The observed and the filter spectra share their periods.
+  observed <- attr(styled$plots$obs_power_spectra, "weathergenr_build")$args
+  filter <- attr(styled$plots$warm_annual_wavelet, "weathergenr_build")$args
+  testthat::expect_identical(filter$period, observed$period)
+  testthat::expect_identical(filter$obs, observed$gws)
+  testthat::expect_length(figure_captions(styled$plots), 4)
 })
 
 testthat::test_that("generate_weather returns expected structure quickly", {

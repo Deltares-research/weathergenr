@@ -11,7 +11,8 @@ export_weather_plot(
   height = NULL,
   dpi = 300,
   device = NULL,
-  bg = "white"
+  bg = "white",
+  caption = FALSE
 )
 }
 \arguments{
@@ -20,14 +21,19 @@ export_weather_plot(
 \item{filename}{Output path, including extension. Its parent must exist.}
 
 \item{width, height}{Positive dimensions in millimetres. Either may be omitted
-to use that dimension from automatic geometry. Package-produced plots retain
-their figure family and explicit canvas size; other plots use square panels.}
+to use that dimension from automatic geometry: the page size of a package
+diagnostic, or square panels for other plots. Without the caption: see
+\code{caption}.}
 
 \item{dpi}{Positive raster resolution. Default 300.}
 
 \item{device}{Graphics device function or name; NULL infers from extension.}
 
 \item{bg}{Background color. Default white; use "transparent" for transparency.}
+
+\item{caption}{Whether to draw the figure's caption below it. The page grows by
+the height of the text and the panels keep their size. Default FALSE; see
+\code{\link[=figure_captions]{figure_captions()}} for the text itself.}
 }
 \value{
 The exported plot, invisibly, with effective export typography.
@@ -44,19 +50,17 @@ Plotting entry points accept \code{plot_style = NULL} or a named list with:
 so unspecified layout choices survive. Explicit font sizes win over
 automatic export scaling. No global theme or options are changed.}
 \item{colors}{A named character vector, with any of \code{observed},
-\code{simulated}, \code{reference}, \code{baseline}, or \code{perturbed}. Observed covers measured series;
-simulated covers ensemble summaries, monochrome members and ribbons;
-reference covers identity/zero guides, significance thresholds, contours
-and cone-of-influence lines. Baseline and perturbed apply to the paired
+\code{simulated}, \code{reference}, \code{baseline}, or \code{perturbed}. Observed covers measured series
+and the agreement and zero lines of comparisons; simulated covers points,
+ensemble summaries, monochrome members and ribbons; reference covers
+significance thresholds and the limit of reliable wavelet periods. Baseline and perturbed apply to the paired
 climate perturbation plots. Omitted roles retain each plot's original
-colors, which can differ between figures. Invisible layout points do not
-carry semantic colors.}
-\item{ensemble_palette}{Color vector interpolated across realization IDs
-in the evaluation monthly-cycle plot, or used for the scenarios in
-\code{\link[=plot_perturbation_ensemble]{plot_perturbation_ensemble()}}. Omitted roles use each plot's default colors.}
+colors, which can differ between figures.}
+\item{ensemble_palette}{Color vector for the realizations in
+\code{warm_annual_precip}, interpolated when there are more realizations than
+colors, or for the scenarios in \code{\link[=plot_perturbation_ensemble]{plot_perturbation_ensemble()}}. Omitted roles use each plot's default colors.}
 \item{power_palette}{Color vector interpolated across log2 wavelet power.
-Existing limits, squishing and white missing-value cells are preserved.
-Omitted: retain the existing viridis C scale.}
+Omitted: the viridis C scale.}
 }
 These are presentation settings only. YAML parsing and any consumer-specific
 translation belong to the caller. Unknown fields and color roles are errors.
@@ -65,17 +69,13 @@ translation belong to the caller. Unknown fields and color roles are errors.
 \section{Saved diagnostics}{
 
 \code{\link[=generate_weather]{generate_weather()}}, \code{\link[=evaluate_weather_generator]{evaluate_weather_generator()}} and
-\code{\link[=run_weather_generator]{run_weather_generator()}} save their diagnostics in the compact profile of
-\code{\link[=style_weather_plot]{style_weather_plot()}}: lettered 45 mm panels on a page up to 180 mm wide,
-7 pt labels and no title block. A figure with two panels spreads them across
-the page, and a single-panel figure is 180 x 80 mm. \code{plot_style} still
-applies. The plots these functions return are not restyled, so they can be
-passed to \code{\link[=style_weather_plot]{style_weather_plot()}} with other settings.
-
-Set \code{options(weathergenr.plot_profile = "classic")} to save the larger
-figures with a title block instead. A figure the compact profile cannot
-restyle is saved in the classic style, with a warning. Perturbation figures
-have one style and ignore the option.
+\code{\link[=run_weather_generator]{run_weather_generator()}} save their diagnostics at fixed page sizes with 7 pt
+labels: 180 mm wide for four square or three monthly panels on a row, and
+140 mm or less for other grids and single panels. Figures of one type share
+their panel proportions, and all figures share their line widths and point sizes.
+The figures are the returned plots. Their captions are written to
+\code{figure_captions.md} in the same folder, and also below each figure with
+\code{plot_caption = TRUE}.
 }
 
 \examples{

@@ -26,7 +26,7 @@ global wavelet spectrum.}
 \code{nrow(sim_power) == length(period)} and one column per simulation.}
 
 \item{plot_style}{Optional presentation list; see the Plot styles section of
-\code{\link{export_weather_plot}}. Default NULL preserves existing styling.}
+\code{\link{export_weather_plot}}. Default NULL uses the package's design.}
 }
 \value{
 A \code{ggplot} object.

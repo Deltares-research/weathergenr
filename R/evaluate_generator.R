@@ -64,10 +64,9 @@
 #'   plots are not saved to disk. Named `out_dir` to match
 #'   [generate_weather()] and [run_weather_generator()]; see `output_dir` below.
 #' @param save_plots Logical. Whether to save plots to `out_dir` (default = `TRUE`).
-#'   Saved figures use the compact profile; see the Saved diagnostics section of
-#'   [export_weather_plot()].
-#' @param show_title Logical. Whether to display titles in the returned plots
-#'   (default = `TRUE`). Figures saved in the compact profile have no title block.
+#'   See the Saved diagnostics section of [export_weather_plot()].
+#' @param show_title Logical. Whether to add a title above each figure
+#'   (default = `FALSE`).
 #' @param verbose Logical. Whether to emit console messages and the fit summary table.
 #' @param parallel Logical. Whether to parallelize per-realization summaries
 #'   (default = `FALSE`).
@@ -82,12 +81,15 @@
 #'   evaluation run, and that cost scales with `dpi`, so lowering this is the
 #'   simplest way to speed up iterative work. Ignored when `save_plots = FALSE`.
 #' @param plot_style Optional presentation list; see the Plot styles section of
-#'   \code{\link{export_weather_plot}}. Default NULL preserves existing styling.
+#'   \code{\link{export_weather_plot}}. Default NULL uses the package's design.
 #' @param wet_threshold Positive number or `NULL`. Wet-day threshold in the units
 #'   of `precip`, used in every grid cell and month for the wet-day counts, the
 #'   spell lengths and the wet and dry regimes of the conditional correlations.
 #'   The default `1` assumes precipitation in mm/day; set it to match other
 #'   units. `NULL` uses the `wet_q` quantile of each grid cell and month instead.
+#' @param plot_caption Logical. Whether to also draw each caption below its saved
+#'   figure (default = `FALSE`). The captions are always written to
+#'   `figure_captions.md` in `out_dir`; see [figure_captions()].
 #' @param plot_device Optional graphics device passed to [ggplot2::ggsave()]
 #'   (default `NULL`, letting `ggsave()` infer it from the file extension).
 #'   Supplying a faster device, for example `ragg::agg_png`, typically halves
@@ -214,7 +216,7 @@ evaluate_weather_generator <- function(
     extreme_q = 0.8,
     out_dir = NULL,
     save_plots = TRUE,
-    show_title = TRUE,
+    show_title = FALSE,
     verbose = TRUE,
     parallel = FALSE,
     n_cores = NULL,
@@ -224,7 +226,8 @@ evaluate_weather_generator <- function(
     plot_device = NULL,
     output_dir = NULL,
     plot_style = NULL,
-    wet_threshold = 1
+    wet_threshold = 1,
+    plot_caption = FALSE
 ) {
 
   # ============================================================================
@@ -328,19 +331,17 @@ evaluate_weather_generator <- function(
 
   options(dplyr.summarise.inform = FALSE, tidyverse.quiet = TRUE)
 
-  # Pure data: a subtitle, two numbers, a device or NULL, and a colour vector.
-  # The theme used to live here too, which put a ggplot2 object in a
-  # computational file and left the wavelet and warm-filtering plots -- which
-  # never receive plot_config -- on themes of their own. Every builder now calls
-  # theme_weathergenr() directly instead, which is what makes one theme reach
-  # all three plot modules.
   plot_config <- list(
     plot_style = plot_style,
-    subtitle = "Value range and median from all simulations shown against observed",
+    plot_caption = isTRUE(plot_caption),
     dpi = plot_dpi,
     device = plot_device,
-    alpha = .PLOT_GEOM$point$summary$alpha,
-    colors = stats::setNames(c("blue3", "gray40"), c("Observed", "Simulated"))
+    wet_rule = if (is.null(wet_threshold)) {
+      paste0("precipitation above the ", round(100 * wet_q), "th percentile of observed rainy days ",
+             "in the grid cell and month")
+    } else {
+      paste("precipitation above", format(wet_threshold), "mm/day")
+    }
   )
 
   plots <- list()
@@ -1228,6 +1229,7 @@ evaluate_weather_generator <- function(
       dplyr::across(
         dplyr::all_of(metric_cols),
         ~ {
+          if (!any(is.finite(.x))) return(rep(0, length(.x)))
           rng <- range(.x, na.rm = TRUE)
           den <- rng[2] - rng[1]
           if (!is.finite(den) || den == 0) {
@@ -1294,7 +1296,7 @@ evaluate_weather_generator <- function(
   spells <- .find_spells(data_th)
   longest <- spells %>%
     dplyr::group_by(.data$id, .data$year, stat = ifelse(.data$wet, "Wet", "Dry")) %>%
-    dplyr::summarize(value = max(.data$n_days), .groups = "drop")
+    dplyr::summarize(value = max(.data$n_days, 0L), .groups = "drop")
 
   wetdry <- data_th %>%
     dplyr::group_by(.data$id, .data$mon) %>%
@@ -1757,9 +1759,9 @@ evaluate_weather_generator <- function(
   ranked <- function(x) {
     x %>%
       dplyr::group_by(dplyr::across(dplyr::any_of(c("rlz", "id", "stat")))) %>%
-      dplyr::group_modify(~ dplyr::tibble(
+      dplyr::group_modify(function(years, key) dplyr::tibble(
         rank = seq_len(n_years),
-        value = stats::quantile(.x$value, (seq_len(n_years) - 0.5) / n_years,
+        value = stats::quantile(years$value, (seq_len(n_years) - 0.5) / n_years,
                                 type = 5, names = FALSE)
       )) %>%
       dplyr::ungroup()

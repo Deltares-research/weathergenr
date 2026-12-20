@@ -176,7 +176,7 @@
 #'   \code{max(1, parallel::detectCores() - 1)}.
 #' @param verbose Logical; if \code{TRUE}, emits progress logs via \code{.log()}.
 #' @param save_plots Logical; if \code{TRUE}, writes plot to \code{out_dir}.
-#'   Saved figures use the compact profile; see the Saved diagnostics section of
+#'   See the Saved diagnostics section of
 #'   \code{\link{export_weather_plot}}.
 #' @param return_plots Logical; if TRUE, add a named \code{plots} list containing
 #'   \code{obs_power_spectra}, \code{warm_annual_precip},
@@ -193,6 +193,9 @@
 #' @param plot_style Optional presentation list; see the Plot styles section of
 #'   \code{\link{export_weather_plot}}. These controls do not change scientific
 #'   configuration, seeds or generated weather values.
+#' @param plot_caption Logical; if TRUE, also draw each caption below its saved
+#'   figure. The captions are always written to \code{figure_captions.md}; see
+#'   \code{\link{figure_captions}}. Default FALSE.
 #' @param plot_dpi Numeric; raster resolution for the diagnostic plots this
 #'   function writes (default 300). Ignored when \code{save_plots = FALSE}.
 #'   Matches the argument of the same name on
@@ -277,7 +280,8 @@ generate_weather <- function(
     plot_device = NULL,
     plot_style = NULL,
     return_plots = FALSE,
-    obs_period = NULL
+    obs_period = NULL,
+    plot_caption = FALSE
 ) {
 
 
@@ -286,6 +290,7 @@ generate_weather <- function(
   save_plots <- isTRUE(save_plots)
   .validate_plot_style(plot_style)
   return_plots <- isTRUE(return_plots)
+  plot_caption <- isTRUE(plot_caption)
   if (!is.null(annual_knn_n)) .warn_annual_knn_n()
   generation_plots <- list()
 
@@ -516,7 +521,8 @@ generate_weather <- function(
       gws_signif = warm_analysis$cwt$gws_signif_unmasked,
       coi = warm_analysis$cwt$coi,
       signif_mask = warm_analysis$cwt$sigm,
-      plot_style = plot_style
+      plot_style = plot_style,
+      signif_level = warm_signif
     )
 
   }
@@ -564,49 +570,23 @@ generate_weather <- function(
     n_cores  = n_cores)
 
   if (save_plots || return_plots) {
-    # Read the observed and the filter spectra on the same period and power axes.
-    if (!is.null(sim_annual_sub$plots)) {
-      aligned <- .align_wavelet_axes(p, sim_annual_sub$plots[[3]])
-      p <- aligned$power
-      sim_annual_sub$plots[[3]] <- aligned$filter
+    filter_plots <- sim_annual_sub$plots
+    if (!is.null(filter_plots)) {
+      # Show the observed and the filter spectra over the same periods.
+      filter_plots$wavelet_gws <- .align_wavelet_axes(p, filter_plots$wavelet_gws, plot_style)
     }
-    tryCatch(
-      # An explicit size rather than a family: this is a patchwork, and
-      # patchwork exposes no stable accessor for its panel grid, so
-      # .panel_dims() reports a single canvas. The 9.0 splits at the
-      # plot_layout(widths = c(3, 1.2)) ratio into a ~6.4 in power field and a
-      # ~2.6 in spectrum companion.
-      generation_plots$obs_power_spectra <- .export_figure(
-        p, "obs_power_spectra.png", out_dir = out_dir,
-        save_plots = save_plots, size = c(9.0, 4.5),
-        dpi = plot_dpi, device = plot_device,
-        plot_config = list(plot_style = plot_style)),
-      error = function(e) .log("Failed to save wavelet spectra plot: {e$message}", level = "warn", verbose = verbose)
-    )
-    tryCatch(
-      {
-        # [[2]] is the four-panel jitter strip: one column of dots per panel, so
-        # it takes the narrow family rather than square, which would give it
-        # 16 in of width for four columns of points.
-        generation_plots$warm_annual_precip <- .export_figure(
-                       sim_annual_sub$plots[[1]], "warm_annual_precip.png",
-                       out_dir = out_dir, save_plots = save_plots, family = "wide",
-                       dpi = plot_dpi, device = plot_device,
-        plot_config = list(plot_style = plot_style))
-        generation_plots$warm_annual_stats <- .export_figure(
-                       sim_annual_sub$plots[[2]], "warm_annual_stats.png",
-                       out_dir = out_dir, save_plots = save_plots, family = "narrow",
-                       dpi = plot_dpi, device = plot_device,
-        plot_config = list(plot_style = plot_style))
-        generation_plots$warm_annual_wavelet <- .export_figure(
-                       sim_annual_sub$plots[[3]], "warm_annual_wavelet.png",
-                       out_dir = out_dir, save_plots = save_plots, family = "wide",
-                       dpi = plot_dpi, device = plot_device,
-        plot_config = list(plot_style = plot_style))
-      },
-      error = function(e) .log("Failed to save warm filtering plots: {e$message}",
-                               level = "warn", verbose = verbose)
-    )
+    figures <- list(obs_power_spectra = p, warm_annual_precip = filter_plots$timeseries,
+                    warm_annual_stats = filter_plots$stats,
+                    warm_annual_wavelet = filter_plots$wavelet_gws)
+    for (id in names(figures)) {
+      if (is.null(figures[[id]])) next
+      tryCatch(
+        generation_plots[[id]] <- .save_figure(
+          figures[[id]], paste0(id, ".png"), out_dir, save_plots = save_plots,
+          plot_caption = plot_caption, dpi = plot_dpi, device = plot_device),
+        error = function(e) .log("Failed to save {id}: {e$message}", level = "warn", verbose = verbose)
+      )
+    }
   }
 
   # ---------------------------------------------------------------------------
@@ -758,7 +738,8 @@ generate_weather <- function(
 #' @param config List. Full simulation/evaluation configuration. Entries are
 #'   forwarded to [generate_weather()] and [evaluate_weather_generator()] under
 #'   the same names, including `warm_filter_bounds`, `relax_order`,
-#'   `variable_labels`, `plot_dpi`, `plot_device`, `plot_style` and `return_plots`.
+#'   `variable_labels`, `plot_dpi`, `plot_device`, `plot_style`, `plot_caption` and
+#'   `return_plots`.
 #'   `wet_threshold` applies to the evaluation only; generation always uses `wet_q`.
 #'   `list(wet_threshold = NULL)` evaluates with the `wet_q` quantile; without the
 #'   entry the evaluation uses its default of 1 mm/day.
@@ -982,6 +963,7 @@ run_weather_generator <- function(
       plot_dpi           = if (is.null(config$plot_dpi)) 300 else config$plot_dpi,
       plot_device        = config$plot_device,
       plot_style         = config$plot_style,
+      plot_caption       = config$plot_caption,
       return_plots       = config$return_plots
     )
 
@@ -1018,6 +1000,7 @@ run_weather_generator <- function(
       plot_dpi        = if (is.null(config$plot_dpi)) 300 else config$plot_dpi,
       plot_device     = config$plot_device,
       plot_style      = config$plot_style,
+      plot_caption    = config$plot_caption,
       wet_threshold   = config$wet_threshold
     )
     evaluation_args <- evaluation_args[!vapply(evaluation_args, is.null, logical(1))]

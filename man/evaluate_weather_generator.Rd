@@ -15,7 +15,7 @@ evaluate_weather_generator(
   extreme_q = 0.8,
   out_dir = NULL,
   save_plots = TRUE,
-  show_title = TRUE,
+  show_title = FALSE,
   verbose = TRUE,
   parallel = FALSE,
   n_cores = NULL,
@@ -25,7 +25,8 @@ evaluate_weather_generator(
   plot_device = NULL,
   output_dir = NULL,
   plot_style = NULL,
-  wet_threshold = NULL
+  wet_threshold = 1,
+  plot_caption = FALSE
 )
 }
 \arguments{
@@ -50,8 +51,8 @@ complete observed and simulated years.}
 
 \item{wet_q}{Numeric between 0 and 1. Quantile threshold for wet days
 (default = 0.2), taken from the observed days with precipitation of each
-grid cell and calendar month. Not used when \code{wet_threshold} is given, but
-still validated, including against \code{extreme_q}.}
+grid cell and calendar month. Used only when \code{wet_threshold = NULL}, but
+always validated, including against \code{extreme_q}.}
 
 \item{extreme_q}{Numeric between 0 and 1. Quantile threshold for extremely
 wet days (default = 0.8).}
@@ -61,11 +62,10 @@ plots are not saved to disk. Named \code{out_dir} to match
 \code{\link[=generate_weather]{generate_weather()}} and \code{\link[=run_weather_generator]{run_weather_generator()}}; see \code{output_dir} below.}
 
 \item{save_plots}{Logical. Whether to save plots to \code{out_dir} (default = \code{TRUE}).
-Saved figures use the compact profile; see the Saved diagnostics section of
-\code{\link[=export_weather_plot]{export_weather_plot()}}.}
+See the Saved diagnostics section of \code{\link[=export_weather_plot]{export_weather_plot()}}.}
 
-\item{show_title}{Logical. Whether to display titles in the returned plots
-(default = \code{TRUE}). Figures saved in the compact profile have no title block.}
+\item{show_title}{Logical. Whether to add a title above each figure
+(default = \code{FALSE}).}
 
 \item{verbose}{Logical. Whether to emit console messages and the fit summary table.}
 
@@ -98,13 +98,17 @@ one directory argument has one name across \code{\link[=generate_weather]{genera
 \code{\link[=run_weather_generator]{run_weather_generator()}} and this function.}
 
 \item{plot_style}{Optional presentation list; see the Plot styles section of
-\code{\link{export_weather_plot}}. Default NULL preserves existing styling.}
+\code{\link{export_weather_plot}}. Default NULL uses the package's design.}
 
-\item{wet_threshold}{Optional positive number. Absolute wet-day threshold in
-the units of \code{precip}, for example 1 for 1 mm/day. When given, it replaces
-the \code{wet_q} quantile in every grid cell and month, for the wet-day
-counts, the spell lengths and the wet and dry regimes of the conditional
-correlations. The default \code{NULL} uses \code{wet_q}.}
+\item{wet_threshold}{Positive number or \code{NULL}. Wet-day threshold in the units
+of \code{precip}, used in every grid cell and month for the wet-day counts, the
+spell lengths and the wet and dry regimes of the conditional correlations.
+The default \code{1} assumes precipitation in mm/day; set it to match other
+units. \code{NULL} uses the \code{wet_q} quantile of each grid cell and month instead.}
+
+\item{plot_caption}{Logical. Whether to also draw each caption below its saved
+figure (default = \code{FALSE}). The captions are always written to
+\code{figure_captions.md} in \code{out_dir}; see \code{\link[=figure_captions]{figure_captions()}}.}
 }
 \value{
 A named list of \code{ggplot2} plot objects with class "weather_assessment".
@@ -140,8 +144,11 @@ cluster startup overhead can outweigh gains; parallelization is most beneficial
 with many realizations and/or large grid counts. Use \code{seed} for reproducible
 grid subsampling; the original RNG state is restored on exit.
 
-A day is wet when its precipitation exceeds the wet-day threshold of its own
-grid cell and calendar month. Spells are runs of wet or dry days in the
+A day is wet when its precipitation exceeds \code{wet_threshold}, and dry
+otherwise. With \code{wet_threshold = NULL}, each grid cell and calendar month has
+its own threshold, the \code{wet_q} quantile. A day is very wet when its
+precipitation exceeds the 95th percentile of the observed wet days of its
+grid cell, taken over the whole year. Spells are runs of wet or dry days in the
 continuous daily series. Each spell counts once, at its full length, in the
 month it starts, so a spell can run past the end of that month. February 28
 and March 1 are consecutive. Spells cut off by the start or end of the
@@ -149,6 +156,12 @@ series, by a missing value or by a gap in the dates have an unknown length
 and are left out. These rules apply equally to observed and simulated series.
 A month in which no complete spell starts has no mean spell length and is
 left out of the spell errors.
+
+The longest spell of a year is the longest complete spell that starts in it.
+Observed and simulated years do not correspond, so these yearly values are
+compared by rank: each grid cell's values are sorted and read at as many
+evenly spaced probabilities as there are observed years. Very wet days and
+longest spells are diagnostics only and do not enter the fit score.
 }
 \section{Statistics}{
 
@@ -168,11 +181,14 @@ calendar month over all years. \code{daily_mean} and \code{monthly_cycle}
 use \code{stat == "mean"}, \code{daily_sd} uses \code{stat == "sd"}.
 \item \code{spell_length}, \code{wetdry_days_count}: a data frame with
 \code{rlz}, \code{id}, \code{mon}, \code{variable} (\code{"precip"}),
-\code{stat} (\code{"Dry"} or \code{"Wet"}), \code{type}, \code{Simulated}
-and \code{Observed}. Rows with \code{type == "spells"} hold the mean
-spell length in days and are used by \code{spell_length}; rows with
-\code{type == "days"} hold the mean number of days per month, and
-\code{wetdry_days_count} uses those with \code{stat == "Wet"}.
+\code{stat} (\code{"Dry"}, \code{"Wet"} or \code{"Very wet"}), \code{type},
+\code{Simulated}, \code{Observed} and \code{rank}. Rows with
+\code{type == "days"} hold the mean number of days per month and are used
+by \code{wetdry_days_count}. \code{spell_length} uses rows with
+\code{type == "spells"}, the mean spell length in days, and
+\code{type == "longest"}, the longest spell of a year in days. The latter
+have no \code{mon} but a \code{rank}, from 1 for the year with the
+shortest to the number of observed years for the one with the longest.
 \item \code{crossgrid}: a data frame with \code{rlz}, \code{id1},
 \code{variable1}, \code{id2}, \code{variable2}, \code{Simulated} and
 \code{Observed}: correlations of daily anomalies of one variable between
