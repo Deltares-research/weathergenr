@@ -1428,11 +1428,15 @@ evaluate_weather_generator <- function(
 
 #' Conditional precip-X correlations within each grid
 #'
+#' Days are split into wet and dry on their actual precipitation. Monthly means
+#' are then subtracted within the days of each regime, so a correlation reflects
+#' day-to-day departures and not the seasonal cycle of that regime.
+#'
 #' @param data Data frame with daily values and `date`/`id` columns.
 #' @param variables Character vector of variable names (must include `"precip"`).
 #' @param mc_thresholds Optional wet-day thresholds (required for `wet_def = "monthly_quantile"`).
 #' @param wet_def Wet-day definition: `"gt0"` or `"monthly_quantile"`.
-#' @param use_anom Logical; subtract monthly means before correlation.
+#' @param use_anom Logical; subtract the monthly means of the regime's days before correlation.
 #' @param use_log_precip_on_wet Logical; apply `log1p` to precip on wet days.
 #' @param method Correlation method passed to `stats::cor`.
 #' @param min_pairs Minimum number of paired values required to report a correlation.
@@ -1461,73 +1465,51 @@ evaluate_weather_generator <- function(
     ))
   }
 
-  # Optionally de-seasonalize (monthly mean anomalies) for all variables
-  dat <- data %>%
-    tidyr::pivot_longer(
-      cols = dplyr::all_of(c("precip", targets)),
-      names_to = "variable",
-      values_to = "value"
-    )
-
-  if (use_anom) {
-    dat <- dat %>%
-      dplyr::group_by(.data$id, .data$mon, .data$variable) %>%
-      dplyr::mutate(value = value - mean(value, na.rm = TRUE)) %>%
-      dplyr::ungroup()
-  }
-
-  # Wide format back (per grid) to compute pairwise cor easily with filtering
-  dat_wide <- dat %>%
-    tidyr::pivot_wider(names_from = "variable", values_from = "value")
-
-  # Join wet thresholds if needed. The join stays -- the per-cell block below
-  # reads df_id$wet.th from it -- but the wet/dry flags and the safe-correlation
-  # closure that used to live here are gone: the per-cell block defines its own,
-  # and these outer copies were left behind by the same superseded version
-  # described below. Computed over all cells at once, they could not have been
-  # used per cell without a length mismatch.
+  # The per-cell block below reads the threshold from df_id$wet.th.
   if (wet_def == "monthly_quantile") {
     if (is.null(mc_thresholds)) stop("mc_thresholds required when wet_def='monthly_quantile'", call. = FALSE)
-    dat_wide <- dat_wide %>% dplyr::left_join(mc_thresholds, by = c("id", "mon"))
+    data <- data %>% dplyr::left_join(mc_thresholds, by = c("id", "mon"))
   }
 
-  # Correlations are computed per grid cell, so split first. An earlier version
-  # computed them over all cells at once and filled id1/id2 with dat_wide$id[1]
-  # as a placeholder "fixed below"; the per-cell version below superseded it,
-  # but the collapsed one was left in place, building tibbles that were then
-  # discarded. Removed: it could not affect the result, only the runtime.
-  by_id <- split(dat_wide, dat_wide$id)
+  by_id <- split(data, data$id)
 
   out2 <- lapply(by_id, function(df_id) {
 
-    if (wet_def == "monthly_quantile") {
-      wet_flag <- df_id$precip >= df_id$wet.th
+    # As for the day counts: without a usable threshold, a day is wet above 0.
+    threshold <- if (wet_def == "monthly_quantile") {
+      ifelse(is.finite(df_id$wet.th) & df_id$wet.th > 0, df_id$wet.th, 0)
     } else {
-      wet_flag <- df_id$precip > 0
+      0
     }
+    wet_flag <- !is.na(df_id$precip) & df_id$precip > threshold
     dry_flag <- !wet_flag & !is.na(df_id$precip)
+
+    anomaly <- function(x, keep) {
+      x <- x[keep]
+      if (!use_anom) return(x)
+      x - stats::ave(x, df_id$mon[keep], FUN = function(v) mean(v, na.rm = TRUE))
+    }
 
     .safe_cor <- function(x, y) {
       ok <- is.finite(x) & is.finite(y)
       n <- sum(ok)
-      if (n < min_pairs) return(c(value = NA_real_, n = n))
+      # A constant series, such as dry days without any rain, has no correlation.
+      if (n < min_pairs || stats::sd(x[ok]) == 0 || stats::sd(y[ok]) == 0) {
+        return(c(value = NA_real_, n = n))
+      }
       c(value = stats::cor(x[ok], y[ok], method = method), n = n)
     }
 
     lapply(targets, function(v) {
 
-      res_all <- .safe_cor(df_id$precip, df_id[[v]])
-
-      if (use_log_precip_on_wet) {
-        p_wet <- log1p(pmax(df_id$precip, 0))
-        res_wet <- .safe_cor(p_wet[wet_flag], df_id[[v]][wet_flag])
-        tr_wet <- "log1p_precip"
-      } else {
-        res_wet <- .safe_cor(df_id$precip[wet_flag], df_id[[v]][wet_flag])
-        tr_wet <- "precip"
+      regime_cor <- function(precip, keep) {
+        .safe_cor(anomaly(precip, keep), anomaly(df_id[[v]], keep))
       }
-
-      res_dry <- .safe_cor(df_id$precip[dry_flag], df_id[[v]][dry_flag])
+      res_all <- regime_cor(df_id$precip, rep(TRUE, nrow(df_id)))
+      p_wet <- if (use_log_precip_on_wet) log1p(pmax(df_id$precip, 0)) else df_id$precip
+      tr_wet <- if (use_log_precip_on_wet) "log1p_precip" else "precip"
+      res_wet <- regime_cor(p_wet, wet_flag)
+      res_dry <- regime_cor(df_id$precip, dry_flag)
 
       dplyr::tibble(
         id1 = df_id$id[1],

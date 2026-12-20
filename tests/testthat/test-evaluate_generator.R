@@ -1720,3 +1720,31 @@ testthat::test_that("wet_threshold sets wet days and spells in both series", {
   # The monthly quantile also counts the 0.6 mm days as wet.
   testthat::expect_gte(wet_per_year(run(NULL)), 365 * 3 / 5)
 })
+
+testthat::test_that("conditional correlations split days on precipitation, not on its anomaly", {
+  # Half the days are wet in every month, but with very different amounts, so a
+  # threshold applied to monthly anomalies would misplace the weak wet days.
+  .set_seed_fixed_kind(11)
+  dates <- generate_noleap_dates("2001-01-01", 4 * 365)
+  mon <- as.integer(format(dates, "%m"))
+  wet <- rep_len(c(TRUE, FALSE), length(dates))
+  amount <- ifelse(wet, 1.1 + stats::rexp(length(dates), 1 / mon), stats::runif(length(dates)))
+  data <- data.frame(id = 1L, mon = mon, date = dates, precip = amount,
+                     temp = 20 + mon - 0.5 * log1p(amount) + stats::rnorm(length(dates)))
+  thresholds <- data.frame(id = 1L, mon = 1:12, wet.th = 1)
+  out <- .compute_conditional_precip_correlations(
+    data, c("precip", "temp"), thresholds, wet_def = "monthly_quantile")
+  testthat::expect_identical(out$n[match(c("all", "wet", "dry"), out$regime)],
+                             c(nrow(data), sum(wet), sum(!wet)))
+
+  within_month <- function(x, m) x - stats::ave(x, m)
+  expected <- stats::cor(within_month(log1p(data$precip[wet]), mon[wet]),
+                         within_month(data$temp[wet], mon[wet]))
+  testthat::expect_equal(unname(out$value[out$regime == "wet"]), expected)
+
+  # Dry days without any rain are constant: no correlation, and no warning.
+  data$precip[!wet] <- 0
+  out <- testthat::expect_no_warning(.compute_conditional_precip_correlations(
+    data, c("precip", "temp"), thresholds, wet_def = "monthly_quantile"))
+  testthat::expect_true(is.na(out$value[out$regime == "dry"]))
+})
