@@ -68,7 +68,7 @@ spectra for diagnostics; this can increase memory use.}
 pass rates, and relaxation actions.}
 
 \item{plot_style}{Optional presentation list; see the Plot styles section of
-\code{\link{export_weather_plot}}. Default NULL preserves existing styling.}
+\code{\link{export_weather_plot}}. Default NULL uses the package's design.}
 }
 \value{
 Named list with the following elements:

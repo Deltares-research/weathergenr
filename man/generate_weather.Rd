@@ -34,7 +34,8 @@ generate_weather(
   plot_device = NULL,
   plot_style = NULL,
   return_plots = FALSE,
-  obs_period = NULL
+  obs_period = NULL,
+  plot_caption = FALSE
 )
 }
 \arguments{
@@ -144,7 +145,7 @@ realizations in parallel using a PSOCK cluster.}
 \item{verbose}{Logical; if \code{TRUE}, emits progress logs via \code{.log()}.}
 
 \item{save_plots}{Logical; if \code{TRUE}, writes plot to \code{out_dir}.
-Saved figures use the compact profile; see the Saved diagnostics section of
+See the Saved diagnostics section of
 \code{\link{export_weather_plot}}.}
 
 \item{plot_dpi}{Numeric; raster resolution for the diagnostic plots this
@@ -176,6 +177,10 @@ from October 1990 to September 1991. Every year in the range must be complete,
 and the range must span at least 16 years.
 \code{NULL} (default) uses the longest run of complete years. When
 \code{n_years} is \code{NULL}, the simulation is as long as this period.}
+
+\item{plot_caption}{Logical; if TRUE, also draw each caption below its saved
+figure. The captions are always written to \code{figure_captions.md}; see
+\code{\link{figure_captions}}. Default FALSE.}
 }
 \value{
 A list with:

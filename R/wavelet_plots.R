@@ -15,8 +15,10 @@
 #'
 #' \strong{Key plotting choices}
 #' \itemize{
-#'   \item Power is shown on a \eqn{\log_2} scale after discarding non-finite values and
-#'   non-positive power.
+#'   \item Power is colored on a \eqn{\log_2} scale after discarding non-finite values and
+#'   non-positive power. Periods are on a \eqn{\log_2} axis.
+#'   \item Below the dashed line, the cone of influence, the ends of the record bias the
+#'   power. That area is drawn paler in both panels.
 #'   \item The power field is drawn on the native wavelet grid (no interpolation) using
 #'   explicit cell boundaries, which avoids smoothing artifacts.
 #'   \item Color limits are set using robust quantiles (5th-95th percentile) to avoid
@@ -53,7 +55,10 @@
 #' @param signif_mask Numeric matrix with dimensions \code{length(period) x length(series)}.
 #'   A contour is drawn at \code{1}. This is typically a significance ratio or a binary mask
 #'   encoded as 0/1 (or NA).
-#' @param unit Character. Unit label used in the global spectrum axis label (default: \code{"mm"}).
+#' @param unit Character. Unit of \code{series}, used in the power labels
+#'   (default: \code{"mm/day"}).
+#' @param signif_level Optional number between 0 and 1, the significance level behind
+#'   \code{gws_signif} and \code{signif_mask}, named in the legend and the caption.
 #'
 #' @return A \code{patchwork} object combining the power-field panel and the global spectrum panel.
 #'
@@ -79,7 +84,7 @@
 #' }
 #'
 #' @param plot_style Optional presentation list; see the Plot styles section of
-#'   \code{\link{export_weather_plot}}. Default NULL preserves existing styling.
+#'   \code{\link{export_weather_plot}}. Default NULL uses the package's design.
 #' @export
 #' @import ggplot2
 #' @import patchwork
@@ -94,8 +99,9 @@ plot_wavelet_power <- function(
     gws_signif,
     coi,
     signif_mask,
-    unit = "mm",
-    plot_style = NULL
+    unit = "mm/day",
+    plot_style = NULL,
+    signif_level = NULL
 ) {
 
   .validate_plot_style(plot_style)
@@ -124,132 +130,137 @@ plot_wavelet_power <- function(
     n_period <- length(period)
   }
 
-  .cell_bounds <- function(x) {
-    mids <- (x[-1L] + x[-length(x)]) / 2
-    list(
-      lower = c(x[1L] - (mids[1L] - x[1L]), mids),
-      upper = c(mids, x[length(x)] + (x[length(x)] - mids[length(mids)]))
-    )
+  .build_figure(".wavelet_power_figure", list(
+    time = time_axis, period = period, power = power, gws = gws, gws_signif = gws_signif,
+    coi = coi, signif_mask = signif_mask, unit = unit, signif_level = signif_level
+  ), plot_style)
+}
+
+# Builder for .build_figure(): the wavelet power field and the global spectrum.
+.wavelet_power_figure <- function(time, period, power, gws, gws_signif, coi, signif_mask,
+                                  unit, signif_level = NULL, plot_style = NULL) {
+  n_time <- length(time)
+  n_period <- length(period)
+  years <- .cell_edges(time)
+  # Cell edges halfway between periods on the log axis.
+  edges <- 2^.cell_edges(log2(period))
+  power[!is.finite(power) | power <= 0] <- NA_real_
+  field <- data.frame(
+    x = rep(time, times = n_period), y = rep(period, each = n_time),
+    xmin = rep(years[-length(years)], times = n_period), xmax = rep(years[-1L], times = n_period),
+    ymin = rep(edges[-length(edges)], each = n_time), ymax = rep(edges[-1L], each = n_time),
+    z = as.vector(t(log2(power))), signif = as.vector(t(signif_mask))
+  )
+  x_limits <- range(years)
+  longest <- max(edges)
+  y_limits <- c(longest, min(edges)) # short periods on top
+  # Extend the cone to the panel edges, half a year beyond the first and last year.
+  cone <- data.frame(x = c(x_limits[[1L]], time, x_limits[[2L]]),
+                     y = pmin(c(coi[[1L]], coi, coi[[n_time]]), longest))
+  reliable <- max(cone$y, na.rm = TRUE)
+  color_limits <- stats::quantile(field$z[is.finite(field$z)], c(0.05, 0.95), names = FALSE)
+
+  marks <- .FIGURE_MARKS
+  guide_color <- .plot_color(plot_style, "reference", .FIGURE_COLORS$ink)
+  palette <- plot_style$power_palette
+  if (is.null(palette)) palette <- scales::viridis_pal(option = "C")(256L)
+  power_unit <- paste0("(", unit, ")\u00b2")
+  level <- .significance_label(signif_level)
+
+  left <- ggplot(field) +
+    geom_rect(aes(xmin = .data$xmin, xmax = .data$xmax, ymin = .data$ymin, ymax = .data$ymax,
+                  fill = .data$z)) +
+    geom_ribbon(data = cone, aes(x = .data$x, ymin = .data$y, ymax = longest),
+                fill = "white", alpha = 0.55) +
+    geom_line(data = cone, aes(.data$x, .data$y), colour = guide_color,
+              linewidth = marks$guide, linetype = "22") +
+    scale_fill_gradientn(
+      colours = palette, limits = color_limits, oob = scales::squish, na.value = "white",
+      breaks = scales::breaks_width(max(1, ceiling(diff(color_limits) / 6))),
+      labels = function(z) ifelse(z < 0, paste0("1/", 2^-z), 2^z),
+      name = paste("Power", power_unit, sep = "\n")) +
+    .scale_period("y") +
+    coord_cartesian(xlim = x_limits, ylim = y_limits, expand = FALSE) +
+    labs(x = "Year", y = "Period (years)", title = "Wavelet power spectrum") +
+    .theme_figure() +
+    theme(legend.position = "bottom", legend.justification.bottom = "left",
+          legend.key.height = grid::unit(2, "mm"), legend.key.width = grid::unit(11, "mm"),
+          legend.title = element_text(vjust = 1, lineheight = 1.1),
+          legend.margin = margin(0, 0, 0, 0))
+  # Without significant power there is no contour to draw.
+  mask <- field$signif[is.finite(field$signif)]
+  if (length(mask) > 0L && min(mask) < 1 && max(mask) >= 1) {
+    left <- left + stat_contour(aes(.data$x, .data$y, z = .data$signif), breaks = 1,
+                                colour = "black", linewidth = marks$reference)
   }
 
-  xb <- .cell_bounds(time_axis)
-  yb <- .cell_bounds(period)
+  spectrum <- data.frame(period = period, gws = gws, signif = gws_signif)
+  top <- max(pretty(c(0, spectrum$gws, spectrum$signif)))
+  keys <- c("Observed", level)
+  colors <- c(.plot_color(plot_style, "observed", .FIGURE_COLORS$observed),
+              .plot_color(plot_style, "reference", .FIGURE_COLORS$reference))
+  right <- ggplot(spectrum, aes(y = .data$period)) +
+    geom_path(aes(x = .data$signif, colour = level, linetype = level),
+              linewidth = marks$reference, na.rm = TRUE) +
+    geom_path(aes(x = .data$gws, colour = "Observed", linetype = "Observed"),
+              linewidth = marks$observed, na.rm = TRUE) +
+    annotate("rect", xmin = 0, xmax = top, ymin = reliable, ymax = longest,
+             fill = "white", alpha = 0.65) +
+    geom_hline(yintercept = reliable, colour = guide_color, linewidth = marks$guide,
+               linetype = "22") +
+    scale_colour_manual(NULL, values = stats::setNames(colors, keys), breaks = keys) +
+    scale_linetype_manual(NULL, values = stats::setNames(c("solid", "32"), keys), breaks = keys) +
+    .scale_period("y") +
+    coord_cartesian(xlim = c(0, top), ylim = y_limits, expand = FALSE) +
+    labs(x = paste("Power", power_unit), y = NULL, title = "Global wavelet spectrum") +
+    .theme_figure() + .theme_inside_legend("right")
 
-  power[!is.finite(power) | power <= 0] <- NA_real_
-  z <- log2(power)
-
-  df_power <- data.frame(
-    x = rep(time_axis, times = n_period),
-    y = rep(period, each = n_time),
-    xmin = rep(xb$lower, times = n_period),
-    xmax = rep(xb$upper, times = n_period),
-    ymin = rep(yb$lower, each = n_time),
-    ymax = rep(yb$upper, each = n_time),
-    z = as.vector(t(z))
+  list(
+    panels = list(left, right), type = "tall", columns = 2L, widths = c(2.6, 1),
+    title = "Wavelet power of the observed annual series",
+    caption = paste0(
+      "Wavelet analysis of the observed annual series, ", min(time), "\u2013", max(time),
+      ". (a) Wavelet power through time; contours enclose significant power",
+      if (!is.null(signif_level)) paste0(" (", .percent(signif_level), " level)"),
+      ". (b) Global wavelet spectrum, the average over time, with its significance threshold. ",
+      "Power beyond the dashed line is affected by the ends of the record.")
   )
+}
 
-  # compute limits from finite z only (but do NOT drop rows)
-  zlims <- stats::quantile(df_power$z[is.finite(df_power$z)], c(0.05, 0.95), na.rm = TRUE)
+# Edges of cells centered on increasing positions.
+.cell_edges <- function(x) {
+  n <- length(x)
+  if (n == 1L) return(x + c(-0.5, 0.5))
+  mids <- (x[-1L] + x[-n]) / 2
+  c(2 * x[[1L]] - mids[[1L]], mids, 2 * x[[n]] - mids[[n - 1L]])
+}
 
-  y_limits <- range(c(yb$lower, yb$upper), finite = TRUE)
-  x_limits <- range(c(xb$lower, xb$upper), finite = TRUE)
+.percent <- function(x) paste0(round(100 * x), "%")
 
-  p_spectrum <- ggplot(df_power) +
-    theme_weathergenr() +
-    geom_rect(aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, fill = z)) +
-    scale_y_reverse(expand = c(0, 0)) +
-    scale_x_continuous(expand = c(0, 0)) +
-    (if (is.null(plot_style$power_palette)) {
-      scale_fill_viridis_c(option = "C", na.value = "white",
-                          limits = zlims, oob = scales::squish)
-    } else {
-      scale_fill_gradientn(colors = plot_style$power_palette, na.value = "white",
-                           limits = zlims, oob = scales::squish)
-    }) +
-    coord_cartesian(xlim = x_limits, ylim = rev(y_limits), expand = FALSE) +
-    labs(x = "Time", y = "Period (years)") +
-    guides(fill = "none") +
-    geom_line(
-      data = data.frame(x = time_axis, y = coi),
-      aes(x = x, y = y),
-      linetype = "dashed", color = .plot_color(plot_style, "reference", "red"),
-      linewidth = .PLOT_GEOM$line$reference$linewidth
-    ) +
-    stat_contour(
-      data = data.frame(
-        x = rep(time_axis, times = n_period),
-        y = rep(period, each = n_time),
-        z = as.vector(t(signif_mask))
-      ),
-      aes(x = x, y = y, z = z),
-      breaks = 1,
-      color = .plot_color(plot_style, "reference", "black"))
+.significance_label <- function(signif_level) {
+  if (is.null(signif_level)) "Significance" else paste(.percent(signif_level), "significance")
+}
 
-  gws_df <- data.frame(period = period, gws = gws, signif = gws_signif)
-
-  p_gws <- ggplot(gws_df, aes(x = period, y = gws)) +
-    theme_weathergenr() +
-    geom_line(color = .plot_color(plot_style, "observed", "blue"), linewidth = .PLOT_GEOM$line$observed$linewidth) +
-    geom_line(aes(y = signif), color = .plot_color(plot_style, "reference", "red"), linetype = "dashed",
-              linewidth = .PLOT_GEOM$line$reference$linewidth) +
-    scale_x_reverse(expand = c(0,0)) +
-    coord_flip(xlim = range(period), expand = FALSE) +
-    labs(y = bquote(Power ~ (.(unit)^2)), x = "")
-
-  p <- .style_plot(p_spectrum + p_gws + plot_layout(widths = c(3, 1.2)), plot_style)
-  attr(p, "weathergenr_geometry") <- list(size = c(9, 4.5))
-  p
+# Periods on a log2 axis: increasing to the right, or downward.
+.scale_period <- function(axis) {
+  breaks <- c(2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128)
+  if (axis == "y") scale_y_continuous(transform = c("log2", "reverse"), breaks = breaks)
+  else scale_x_continuous(transform = "log2", breaks = breaks)
 }
 
 
-# Put the observed global spectrum (panel b of plot_wavelet_power()) and the
-# WARM filter's spectrum comparison on the same axes: the periods the power
-# field shows and power from zero to a rounded maximum of both. The observed
-# spectrum and its significance line run over the whole axis in both. The filter
-# compares the simulated spectra over a shorter window, the cone of influence of
-# the shorter series, so their band and mean end there and the rest of the axis
-# is shaded as not compared. The axes are also recorded as an attribute, for
-# styling that rebuilds scales.
-.align_wavelet_axes <- function(power_plot, filter_plot) {
-  field <- power_plot[[1]]$data
-  gws <- power_plot[[2]]$data
-  periods <- range(c(field$ymin, field$ymax), finite = TRUE)
-  has <- function(layer, column) is.data.frame(layer$data) && column %in% names(layer$data)
-  compared <- max(unlist(lapply(filter_plot$layers, function(layer) {
-    if (has(layer, "mean")) layer$data$period
-  })))
-  observed <- data.frame(period = gws$period, obs = gws$gws, signif = gws$signif)
-  filter_plot$layers <- lapply(filter_plot$layers, function(layer) {
-    if (!has(layer, "obs")) return(layer)
-    copy <- ggplot2::ggproto(NULL, layer)
-    copy$data <- observed
-    copy
-  })
-  values <- c(gws$gws, gws$signif, unlist(lapply(filter_plot$layers, function(layer) {
-    data <- layer$data
-    if (!is.data.frame(data)) return(NULL)
-    unlist(data[intersect(names(data), c("lo", "hi", "mean", "obs", "signif"))])
-  })))
-  top <- max(pretty(c(0, max(values, na.rm = TRUE))))
-  geometry <- attr(power_plot, "weathergenr_geometry")
-  suppressMessages({
-    power_plot[[2]] <- power_plot[[2]] +
-      coord_flip(xlim = periods, ylim = c(0, top), expand = FALSE)
-    filter_plot <- filter_plot +
-      coord_cartesian(xlim = periods, ylim = c(0, top), expand = FALSE)
-    if (compared < periods[2]) {
-      filter_plot <- filter_plot +
-        annotate("rect", xmin = compared, xmax = periods[2], ymin = -Inf, ymax = Inf,
-                 fill = "grey50", alpha = 0.08) +
-        annotate("text", x = (compared + periods[2]) / 2, y = top * 0.95,
-                 label = "Not compared", colour = "grey40", size = 2.1, vjust = 1)
-    }
-  })
-  attr(power_plot, "weathergenr_geometry") <- geometry
-  axes <- list(period = periods, power = c(0, top))
-  attr(power_plot, "weathergenr_wavelet_axes") <- axes
-  attr(filter_plot, "weathergenr_wavelet_axes") <- axes
-  list(power = power_plot, filter = filter_plot)
+# Draw the filter's spectrum comparison over the same periods as the observed
+# wavelet figure, with the same limit of reliable periods. The filter itself
+# compares a shorter range of periods, the one the shorter series supports.
+.align_wavelet_axes <- function(power_plot, filter_plot, plot_style = NULL) {
+  observed <- attr(power_plot, "weathergenr_build")$args
+  args <- attr(filter_plot, "weathergenr_build")$args
+  args$period <- observed$period
+  args$obs <- observed$gws
+  args$signif <- observed$gws_signif
+  args$limits <- range(2^.cell_edges(log2(observed$period)))
+  args$reliable <- max(observed$coi, na.rm = TRUE)
+  .build_figure(".warm_wavelet_figure", args, plot_style)
 }
 
 
@@ -299,7 +310,7 @@ plot_wavelet_power <- function(
 #' }
 #'
 #' @param plot_style Optional presentation list; see the Plot styles section of
-#'   \code{\link{export_weather_plot}}. Default NULL preserves existing styling.
+#'   \code{\link{export_weather_plot}}. Default NULL uses the package's design.
 #' @export
 #' @import ggplot2
 #' @importFrom tibble tibble
@@ -319,14 +330,16 @@ plot_wavelet_global_spectrum <- function(
     signif = signif
   )
 
+  marks <- .FIGURE_MARKS
   p <- ggplot(df_obs, aes(x = period)) +
-    theme_weathergenr() +
-    geom_line(aes(y = obs), color = .plot_color(plot_style, "observed", "blue"), linewidth = .PLOT_GEOM$line$observed$linewidth) +
-    geom_line(aes(y = signif), color = .plot_color(plot_style, "reference", "red"), linetype = "dashed",
-              linewidth = .PLOT_GEOM$line$reference$linewidth) +
+    .theme_figure() +
+    geom_line(aes(y = obs), color = .plot_color(plot_style, "observed", .FIGURE_COLORS$observed),
+              linewidth = marks$observed) +
+    geom_line(aes(y = signif), linetype = "32", linewidth = marks$reference,
+              color = .plot_color(plot_style, "reference", .FIGURE_COLORS$reference)) +
     scale_x_continuous(expand = c(0, 0)) +
     scale_y_continuous(expand = c(0, 0)) +
-    labs(x = "Period (years)", y = expression(paste("Power (", mm^2, ")")))
+    labs(x = "Period (years)", y = "Power (mm/day)\u00b2")
 
   if (!is.null(sim_power)) {
     sim_mu <- rowMeans(sim_power, na.rm = TRUE)
@@ -334,9 +347,12 @@ plot_wavelet_global_spectrum <- function(
       data = tibble(period = period, sim_mu = sim_mu),
       aes(x = period, y = sim_mu),
       color = .plot_color(plot_style, "simulated", "black"),
-      linewidth = .PLOT_GEOM$line$reference$linewidth
+      linewidth = marks$simulated
     )
   }
 
-  .style_plot(p, plot_style)
+  p <- .add_plot_theme(p, plot_style$theme)
+  attr(p, "weathergenr_geometry") <- list(size = unname(.figure_canvas("wide")) / 25.4,
+                                         fixed_text = TRUE)
+  p
 }

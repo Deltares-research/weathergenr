@@ -9,17 +9,19 @@
 #' It does not validate plot input structure beyond basic use in downstream plotting.
 #'
 #' @param plot_data List of precomputed diagnostic datasets produced by the evaluation pipeline.
-#' @param plot_config List of plotting configuration options (theme, alpha, colors, subtitle).
+#' @param plot_config List of plotting settings. Recognized entries are
+#'   \code{dpi}, \code{device}, \code{plot_style}, \code{plot_caption} (draw
+#'   the caption below each saved figure) and \code{wet_rule}, the wet-day
+#'   definition as worded in the captions, such as
+#'   \code{"precipitation above 1 mm/day"}. All are optional.
 #' @param variables Character vector of variable names to loop over for monthly pattern plots.
-#' @param show_title Logical; if \code{TRUE}, titles/subtitles are added to the
-#'   returned plots where supported. Figures saved in the compact profile have no
-#'   title block.
-#' @param save_plots Logical; if \code{TRUE}, plots are written to \code{out_dir}
-#'   in the compact profile; see the Saved diagnostics section of
+#' @param show_title Logical; if \code{TRUE}, adds a title above each figure.
+#' @param save_plots Logical; if \code{TRUE}, writes the figures and their captions
+#'   to \code{out_dir}; see the Saved diagnostics section of
 #'   \code{\link{export_weather_plot}}.
 #' @param out_dir Character; output directory for saved plots.
 #' @param plot_style Optional presentation list; see the Plot styles section of
-#'   \code{\link{export_weather_plot}}. Default NULL preserves existing styling.
+#'   \code{\link{export_weather_plot}}. Default NULL uses the package's design.
 #' @param output_dir Deprecated. The former name of \code{out_dir}. Supplying it
 #'   still works but warns; supplying both is an error.
 #'
@@ -27,15 +29,9 @@
 #'
 #' @examples
 #' \dontrun{
-#'   plot_data <- list()
-#'   plot_config <- list(
-#'     subtitle = "Example",
-#'     alpha = 0.4,
-#'     colors = c(Observed = "blue3", Simulated = "gray40")
-#'   )
 #'   plots <- create_all_diagnostic_plots(
 #'     plot_data = plot_data,
-#'     plot_config = plot_config,
+#'     plot_config = list(dpi = 300),
 #'     variables = c("precip", "temp"),
 #'     show_title = FALSE,
 #'     save_plots = FALSE,
@@ -46,6 +42,7 @@
 #' @import ggplot2
 #' @import dplyr
 #' @import tidyr
+#' @importFrom rlang .data
 #' @export
 create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
                                         show_title, save_plots, out_dir = NULL,
@@ -59,964 +56,417 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
     new_supplied = !missing(out_dir), old_supplied = !missing(output_dir)
   )
 
-  if (!is.null(plot_style)) plot_config$plot_style <- plot_style
-  .validate_plot_style(plot_config$plot_style)
+  if (is.null(plot_style)) plot_style <- plot_config$plot_style
+  .validate_plot_style(plot_style)
+  wet_rule <- plot_config$wet_rule
+  dpi <- if (is.null(plot_config$dpi)) 300 else plot_config$dpi
 
-  plots <- list()
-
-  plots$daily_mean <- .create_daily_mean_plot(
-    daily_stats_season = plot_data$daily_stats_season,
-    plot_config = plot_config,
-    show_title = show_title,
-    save_plots = save_plots,
-    out_dir = out_dir
-  )
-
-  plots$daily_sd <- .create_daily_sd_plot(
-    daily_stats_season = plot_data$daily_stats_season,
-    plot_config = plot_config,
-    show_title = show_title,
-    save_plots = save_plots,
-    out_dir = out_dir
-  )
-
-  plots$spell_length <- .create_spell_length_plot(
-    stats_wetdry = plot_data$stats_wetdry,
-    plot_config = plot_config,
-    show_title = show_title,
-    save_plots = save_plots,
-    out_dir = out_dir
-  )
-
-  plots$wetdry_days_count <- .create_wetdry_days_plot(
-    stats_wetdry = plot_data$stats_wetdry,
-    plot_config = plot_config,
-    show_title = show_title,
-    save_plots = save_plots,
-    out_dir = out_dir
-  )
-
-  plots$crossgrid <- .create_crossgrid_cor_plot(
-    stats_crosscor = plot_data$stats_crosscor,
-    plot_config = plot_config,
-    show_title = show_title,
-    save_plots = save_plots,
-    out_dir = out_dir
-  )
-
-  plots$intergrid <- .create_intergrid_cor_plot(
-    stats_intercor = plot_data$stats_intercor,
-    plot_config = plot_config,
-    show_title = show_title,
-    save_plots = save_plots,
-    out_dir = out_dir
-  )
-
-  plots$precip_cond_cor <- .create_precip_cond_cor_plot(
-    stats_precip_cor_cond = plot_data$stats_precip_cor_cond,
-    plot_config = plot_config,
-    show_title = show_title,
-    save_plots = save_plots,
-    out_dir = out_dir
-  )
-
-  # Monthly patterns per variable (use var name as label)
-  for (v in variables) {
-    plot_name <- paste0("annual_pattern_", v)
-    plots[[plot_name]] <- .create_monthly_pattern_plot(
-      stats_mon_aavg_sim = plot_data$stats_mon_aavg_sim,
-      stats_mon_aavg_obs = plot_data$stats_mon_aavg_obs,
-      variable = v,
-      plot_config = plot_config,
-      show_title = show_title,
-      save_plots = save_plots,
-      out_dir = out_dir
-    )
+  draw <- function(filename, builder, ...) {
+    .save_figure(.build_figure(builder, list(...), plot_style), filename, out_dir,
+                 save_plots = save_plots, show_title = show_title,
+                 plot_caption = isTRUE(plot_config$plot_caption),
+                 dpi = dpi, device = plot_config$device)
   }
 
-  plots$monthly_cycle <- .create_monthly_cycle_plot(
-    daily_stats_season = plot_data$daily_stats_season,
-    plot_config = plot_config,
-    show_title = show_title,
-    save_plots = save_plots,
-    out_dir = out_dir
+  plots <- list(
+    daily_mean = draw("daily_mean.png", ".daily_figure",
+                      stats = plot_data$daily_stats_season, stat = "mean"),
+    daily_sd = draw("daily_sd.png", ".daily_figure",
+                    stats = plot_data$daily_stats_season, stat = "sd"),
+    spell_length = draw("spell_length.png", ".spell_length_figure",
+                        stats = plot_data$stats_wetdry, wet_rule = wet_rule),
+    wetdry_days_count = draw("wetdry_days_count.png", ".wetdry_days_figure",
+                             stats = plot_data$stats_wetdry, wet_rule = wet_rule),
+    crossgrid = draw("crossgrid_correlations.png", ".crossgrid_figure",
+                     stats = plot_data$stats_crosscor),
+    intergrid = draw("intergrid_correlations.png", ".intergrid_figure",
+                     stats = plot_data$stats_intercor),
+    precip_cond_cor = draw("precip_conditional_correlations.png", ".precip_cond_cor_figure",
+                           stats = plot_data$stats_precip_cor_cond, wet_rule = wet_rule)
   )
 
-  plots$annual_precip <- .create_annual_precip_plot(
-    stats_annual_aavg_sim = plot_data$stats_annual_aavg_sim,
-    stats_annual_aavg_obs = plot_data$stats_annual_aavg_obs,
-    plot_config = plot_config,
-    show_title = show_title,
-    save_plots = save_plots,
-    out_dir = out_dir
-  )
+  for (v in variables) {
+    name <- paste0("annual_pattern_", v)
+    plots[[name]] <- draw(paste0(name, ".png"), ".annual_pattern_figure",
+                          sim = plot_data$stats_mon_aavg_sim,
+                          obs = plot_data$stats_mon_aavg_obs, variable = v)
+  }
 
+  plots$monthly_cycle <- draw("monthly_cycle.png", ".monthly_cycle_figure",
+                              stats = plot_data$daily_stats_season)
+  plots$annual_precip <- draw("annual_precip.png", ".annual_precip_figure",
+                              sim = plot_data$stats_annual_aavg_sim,
+                              obs = plot_data$stats_annual_aavg_obs)
   plots
 }
 
 
-#' Create daily mean diagnostic plot
-#'
-#' Faceted observed-vs-simulated comparison of daily mean values by variable, using
-#' summary ranges and medians across grid cells/months. Optionally saves the plot.
-#'
-#' @param daily_stats_season Data frame of seasonal daily statistics including columns
-#'   \code{stat}, \code{Observed}, \code{Simulated}, and \code{variable}.
-#' @param plot_config List of plotting configuration options (subtitle, alpha,
-#'   colors, dpi, device). The theme is not among them: every builder calls
-#'   \code{\link{theme_weathergenr}} directly.
-#' @param show_title Logical; if \code{TRUE}, adds title/subtitle.
-#' @param save_plots Logical; if \code{TRUE}, writes plot to \code{out_dir}.
-#' @param out_dir Character; output directory for saved plots.
-#'
-#' @return ggplot object (returned invisibly by \code{.export_figure()}).
-#'
-#' @keywords internal
-#' @import ggplot2
-#' @import dplyr
-.create_daily_mean_plot <- function(daily_stats_season, plot_config,
-                                   show_title, save_plots, out_dir) {
+# The functions below are builders for .build_figure(), which describes what they
+# return. Each takes tables from .build_plot_data() and the plot style.
 
-  data_mean <- daily_stats_season %>%
-    dplyr::filter(stat == "mean")
-
-  dummy_points <- generate_symmetric_dummy_points(
-    df = data_mean,
-    facet_var = "variable",
-    x_col = "Observed",
-    y_col = "Simulated"
-  )
-
-  p <- ggplot(data_mean, aes(x = Observed, y = Simulated)) +
-    theme_weathergenr() +
-    geom_point(data = dummy_points, color = "blue", alpha = 0) +
-    stat_summary(
-      geom = "linerange",
-      fun.max = max,
-      fun.min = min,
-      alpha = plot_config$alpha,
-      color = .plot_color(plot_config$plot_style, "simulated", "black"),
-      linewidth = .PLOT_GEOM$line$range$linewidth
-    ) +
-    stat_summary(fun = "median", geom = "point", alpha = plot_config$alpha,
-                 size = .PLOT_GEOM$point$summary$size,
-                 color = .plot_color(plot_config$plot_style, "simulated", "black")) +
-    geom_abline(color = .plot_color(plot_config$plot_style, "reference", "blue"), linewidth = .PLOT_GEOM$line$reference$linewidth) +
-    labs(x = "Observed", y = "Simulated") +
-    facet_wrap(~ variable, scales = "free", ncol = 2, nrow = 2)
-
-  .export_figure(
-    plot_config = plot_config,
-    p = p,
-    filename = "daily_mean.png",
-    show_title = show_title,
-    save_plots = save_plots,
-    title = "Daily means for all grid cells and months",
-    subtitle = plot_config$subtitle,
-    out_dir = out_dir
+# Means or standard deviations of the daily values of each grid cell and month.
+.daily_figure <- function(stats, stat, plot_style = NULL) {
+  s <- as.data.frame(stats)
+  s <- s[s$stat == stat, ]
+  # A table without grid cells or months has one point per row of a realization.
+  key <- .point_key(s, c("id", "mon"))
+  d <- data.frame(panel = as.character(s$variable), key = key, s[c("Observed", "Simulated")])
+  variables <- .order_variables(d$panel)
+  titles <- vapply(variables, function(v) .with_unit(.variable_name(v, "short"), v), character(1))
+  panels <- .scatter_panels(d, stats::setNames(titles, variables), plot_style)
+  if (is.null(panels)) return(list(empty = "No daily statistics to compare"))
+  what <- if (stat == "mean") "means" else "standard deviations"
+  list(
+    panels = panels, type = "scatter", columns = .scatter_columns(length(panels)),
+    title = paste("Daily", what, "by grid cell and month"),
+    caption = paste0("Observed and simulated ", what, " of daily values in each grid cell and ",
+                     "calendar month. ", .caption_points(length(unique(s$rlz))))
   )
 }
 
-
-#' Create daily standard deviation diagnostic plot
-#'
-#' Faceted observed-vs-simulated comparison of daily standard deviations by variable,
-#' using summary ranges and medians across grid cells/months. Optionally saves the plot.
-#'
-#' @param daily_stats_season Data frame of seasonal daily statistics including columns
-#'   \code{stat}, \code{Observed}, \code{Simulated}, and \code{variable}.
-#' @param plot_config List of plotting configuration options (subtitle, alpha,
-#'   colors, dpi, device). The theme is not among them: every builder calls
-#'   \code{\link{theme_weathergenr}} directly.
-#' @param show_title Logical; if \code{TRUE}, adds title/subtitle.
-#' @param save_plots Logical; if \code{TRUE}, writes plot to \code{out_dir}.
-#' @param out_dir Character; output directory for saved plots.
-#'
-#' @return ggplot object (returned invisibly by \code{.export_figure()}).
-#'
-#' @keywords internal
-#' @import ggplot2
-#' @import dplyr
-.create_daily_sd_plot <- function(daily_stats_season, plot_config,
-                                 show_title, save_plots, out_dir) {
-
-  data_sd <- daily_stats_season %>%
-    dplyr::filter(stat == "sd")
-
-  dummy_points <- generate_symmetric_dummy_points(
-    df = data_sd,
-    facet_var = "variable",
-    x_col = "Observed",
-    y_col = "Simulated"
-  )
-
-  p <- ggplot(data_sd, aes(x = Observed, y = Simulated)) +
-    theme_weathergenr() +
-    geom_point(data = dummy_points, color = "blue", alpha = 0) +
-    stat_summary(
-      geom = "linerange",
-      fun.max = max,
-      fun.min = min,
-      alpha = plot_config$alpha,
-      color = .plot_color(plot_config$plot_style, "simulated", "black"),
-      linewidth = .PLOT_GEOM$line$range$linewidth
-    ) +
-    stat_summary(fun = "median", geom = "point", alpha = plot_config$alpha,
-                 size = .PLOT_GEOM$point$summary$size,
-                 color = .plot_color(plot_config$plot_style, "simulated", "black")) +
-    geom_abline(color = .plot_color(plot_config$plot_style, "reference", "blue"), linewidth = .PLOT_GEOM$line$reference$linewidth) +
-    labs(x = "Observed", y = "Simulated") +
-    facet_wrap(~ variable, scales = "free", ncol = 2, nrow = 2)
-
-  .export_figure(
-    plot_config = plot_config,
-    p = p,
-    filename = "daily_sd.png",
-    show_title = show_title,
-    save_plots = save_plots,
-    title = "Daily standard deviations for all grid cells and months",
-    subtitle = plot_config$subtitle,
-    out_dir = out_dir
-  )
-}
-
-
-#' Create wet/dry spell length diagnostic plot
-#'
-#' Observed-vs-simulated comparison of average wet and dry spell lengths, faceted by
-#' spell type/statistic. Uses dummy points to enforce symmetric axes per facet.
-#'
-#' @param stats_wetdry Data frame of wet/dry diagnostics including spell statistics.
-#' @param plot_config List of plotting configuration options (subtitle, alpha,
-#'   colors, dpi, device). The theme is not among them: every builder calls
-#'   \code{\link{theme_weathergenr}} directly.
-#' @param show_title Logical; if \code{TRUE}, adds title/subtitle.
-#' @param save_plots Logical; if \code{TRUE}, writes plot to \code{out_dir}.
-#' @param out_dir Character; output directory for saved plots.
-#'
-#' @return ggplot object (returned invisibly by \code{.export_figure()}).
-#'
-#' @keywords internal
-#' @import ggplot2
-#' @import dplyr
-#' @import tidyr
-.create_spell_length_plot <- function(stats_wetdry, plot_config,
-                                     show_title, save_plots, out_dir) {
-
-  data_spells <- stats_wetdry %>%
-    dplyr::filter(type == "spells")
-
-  dummy_points <- data_spells %>%
-    dplyr::group_by(stat) %>%
-    dplyr::summarize(
-      minval = min(Simulated, Observed, na.rm = TRUE),
-      maxval = max(Simulated, Observed, na.rm = TRUE),
-      .groups = "drop"
-    ) %>%
-    tidyr::pivot_longer(
-      cols = c(minval, maxval),
-      names_to = "type",
-      values_to = "value"
-    ) %>%
-    dplyr::select(stat, Observed = value, Simulated = value)
-
-  p <- ggplot(data_spells, aes(x = Observed, y = Simulated)) +
-    theme_weathergenr() +
-    geom_abline(color = .plot_color(plot_config$plot_style, "reference", "blue"), linewidth = .PLOT_GEOM$line$reference$linewidth) +
-    geom_point(data = dummy_points, color = "blue", alpha = 0) +
-    # A month in which no complete spell starts has no mean length to draw.
-    stat_summary(
-      geom = "linerange",
-      na.rm = TRUE,
-      fun.max = max,
-      fun.min = min,
-      alpha = plot_config$alpha,
-      color = .plot_color(plot_config$plot_style, "simulated", "black"),
-      linewidth = .PLOT_GEOM$line$range$linewidth
-    ) +
-    stat_summary(fun = "median", geom = "point", na.rm = TRUE, alpha = plot_config$alpha,
-                 size = .PLOT_GEOM$point$summary$size,
-                 color = .plot_color(plot_config$plot_style, "simulated", "black")) +
-    facet_wrap(~ stat, ncol = 2, nrow = 1, scales = "free") +
-    labs(x = "Observed", y = "Simulated")
-
-  .export_figure(
-    plot_config = plot_config,
-    p = p,
-    filename = "spell_length.png",
-    show_title = show_title,
-    save_plots = save_plots,
-    title = "Average dry and wet spell length per month, across all grid cells",
-    subtitle = plot_config$subtitle,
-    out_dir = out_dir
-  )
-}
-
-
-#' Create wet-day count diagnostic plot
-#'
-#' Observed-vs-simulated comparison of average monthly wet-day counts in a single
-#' panel. Dry-day counts are the month length minus the wet-day counts, so a second
-#' panel would mirror the first. Uses dummy points to enforce symmetric axes.
-#'
-#' @param stats_wetdry Data frame of wet/dry diagnostics including day-count statistics.
-#' @param plot_config List of plotting configuration options (subtitle, alpha,
-#'   colors, dpi, device). The theme is not among them: every builder calls
-#'   \code{\link{theme_weathergenr}} directly.
-#' @param show_title Logical; if \code{TRUE}, adds title/subtitle.
-#' @param save_plots Logical; if \code{TRUE}, writes plot to \code{out_dir}.
-#' @param out_dir Character; output directory for saved plots.
-#'
-#' @return ggplot object (returned invisibly by \code{.export_figure()}).
-#'
-#' @keywords internal
-#' @import ggplot2
-#' @import dplyr
-#' @import tidyr
-.create_wetdry_days_plot <- function(stats_wetdry, plot_config,
-                                    show_title, save_plots, out_dir) {
-
-  data_days <- stats_wetdry %>%
-    dplyr::filter(type == "days", stat == "Wet")
-
-  dummy_points <- data_days %>%
-    dplyr::group_by(stat) %>%
-    dplyr::summarize(
-      minval = min(Simulated, Observed, na.rm = TRUE),
-      maxval = max(Simulated, Observed, na.rm = TRUE),
-      .groups = "drop"
-    ) %>%
-    tidyr::pivot_longer(
-      cols = c(minval, maxval),
-      names_to = "type",
-      values_to = "value"
-    ) %>%
-    dplyr::select(stat, Observed = value, Simulated = value)
-
-  p <- ggplot(data_days, aes(x = Observed, y = Simulated)) +
-    theme_weathergenr() +
-    geom_abline(color = .plot_color(plot_config$plot_style, "reference", "blue"), linewidth = .PLOT_GEOM$line$reference$linewidth) +
-    geom_point(data = dummy_points, color = "blue", alpha = 0) +
-    stat_summary(
-      geom = "linerange",
-      fun.max = max,
-      fun.min = min,
-      alpha = plot_config$alpha,
-      color = .plot_color(plot_config$plot_style, "simulated", "black"),
-      linewidth = .PLOT_GEOM$line$range$linewidth
-    ) +
-    stat_summary(fun = "median", geom = "point", alpha = plot_config$alpha,
-                 size = .PLOT_GEOM$point$summary$size,
-                 color = .plot_color(plot_config$plot_style, "simulated", "black")) +
-    # One facet level: the strip names the statistic, and style_weather_plot()
-    # reads the panel title from the facet.
-    facet_wrap(~ stat, scales = "free") +
-    labs(x = "Observed", y = "Simulated")
-
-  .export_figure(
-    plot_config = plot_config,
-    p = p,
-    filename = "wetdry_days_count.png",
-    show_title = show_title,
-    save_plots = save_plots,
-    title = "Average number of wet days per month across all grid cells",
-    subtitle = plot_config$subtitle,
-    out_dir = out_dir
-  )
-}
-
-
-#' Create cross-grid correlation diagnostic plot
-#'
-#' Observed-vs-simulated comparison of cross-grid correlations, faceted by the first
-#' variable in each correlation pair. Uses dummy points to enforce symmetric axes.
-#'
-#' @param stats_crosscor Data frame of cross-grid correlation summaries with columns
-#'   \code{Observed}, \code{Simulated}, and \code{variable1}.
-#' @param plot_config List of plotting configuration options (subtitle, alpha,
-#'   colors, dpi, device). The theme is not among them: every builder calls
-#'   \code{\link{theme_weathergenr}} directly.
-#' @param show_title Logical; if \code{TRUE}, adds title/subtitle.
-#' @param save_plots Logical; if \code{TRUE}, writes plot to \code{out_dir}.
-#' @param out_dir Character; output directory for saved plots.
-#'
-#' @return ggplot object (returned invisibly by \code{.export_figure()}).
-#'
-#' @keywords internal
-#' @import ggplot2
-.create_crossgrid_cor_plot <- function(stats_crosscor, plot_config,
-                                      show_title, save_plots, out_dir) {
-
-  dummy_points <- generate_symmetric_dummy_points(
-    df = stats_crosscor,
-    facet_var = "variable1",
-    x_col = "Observed",
-    y_col = "Simulated"
-  )
-
-  p <- ggplot(stats_crosscor, aes(x = Observed, y = Simulated)) +
-    theme_weathergenr() +
-    geom_abline(color = .plot_color(plot_config$plot_style, "reference", "blue"), linewidth = .PLOT_GEOM$line$reference$linewidth) +
-    geom_point(data = dummy_points, color = "blue", alpha = 0) +
-    stat_summary(
-      geom = "linerange",
-      fun.max = max,
-      fun.min = min,
-      alpha = plot_config$alpha,
-      color = .plot_color(plot_config$plot_style, "simulated", "black"),
-      linewidth = .PLOT_GEOM$line$range$linewidth
-    ) +
-    stat_summary(fun = "median", geom = "point", alpha = plot_config$alpha,
-                 size = .PLOT_GEOM$point$summary$size,
-                 color = .plot_color(plot_config$plot_style, "simulated", "black")) +
-    facet_wrap(~ variable1, ncol = 2, nrow = 2, scales = "free") +
-    labs(x = "Observed", y = "Simulated")
-
-  .export_figure(
-    plot_config = plot_config,
-    p = p,
-    filename = "crossgrid_correlations.png",
-    show_title = show_title,
-    save_plots = save_plots,
-    title = "Cross-grid correlations",
-    subtitle = paste0(plot_config$subtitle, "\nCorrelations calculated over daily series"),
-    out_dir = out_dir
-  )
-}
-
-
-#' Create inter-variable correlation diagnostic plot
-#'
-#' Observed-vs-simulated comparison of inter-variable correlations, faceted by variable.
-#' Uses dummy points to enforce symmetric axes per facet.
-#'
-#' @param stats_intercor Data frame of inter-variable correlation summaries with columns
-#'   \code{Observed}, \code{Simulated}, and \code{variable}.
-#' @param plot_config List of plotting configuration options (subtitle, alpha,
-#'   colors, dpi, device). The theme is not among them: every builder calls
-#'   \code{\link{theme_weathergenr}} directly.
-#' @param show_title Logical; if \code{TRUE}, adds title/subtitle.
-#' @param save_plots Logical; if \code{TRUE}, writes plot to \code{out_dir}.
-#' @param out_dir Character; output directory for saved plots.
-#'
-#' @return ggplot object (returned invisibly by \code{.export_figure()}).
-#'
-#' @keywords internal
-#' @import ggplot2
-.create_intergrid_cor_plot <- function(stats_intercor, plot_config,
-                                      show_title, save_plots, out_dir) {
-
-  dummy_points <- generate_symmetric_dummy_points(
-    df = stats_intercor,
-    facet_var = "variable",
-    x_col = "Observed",
-    y_col = "Simulated"
-  )
-
-  p <- ggplot(stats_intercor, aes(x = Observed, y = Simulated)) +
-    theme_weathergenr() +
-    geom_abline(color = .plot_color(plot_config$plot_style, "reference", "blue"), linewidth = .PLOT_GEOM$line$reference$linewidth) +
-    geom_point(data = dummy_points, color = "blue", alpha = 0) +
-    stat_summary(
-      geom = "linerange",
-      fun.max = max,
-      fun.min = min,
-      alpha = plot_config$alpha,
-      color = .plot_color(plot_config$plot_style, "simulated", "black"),
-      linewidth = .PLOT_GEOM$line$range$linewidth
-    ) +
-    stat_summary(fun = "median", geom = "point", alpha = plot_config$alpha,
-                 size = .PLOT_GEOM$point$summary$size,
-                 color = .plot_color(plot_config$plot_style, "simulated", "black")) +
-    facet_wrap(~ variable, ncol = 3, nrow = 2, scales = "free") +
-    labs(x = "Observed", y = "Simulated")
-
-  .export_figure(
-    plot_config = plot_config,
-    p = p,
-    filename = "intergrid_correlations.png",
-    show_title = show_title,
-    save_plots = save_plots,
-    title = "Inter-variable correlations",
-    subtitle = paste0(plot_config$subtitle, "\nCorrelations calculated over daily series"),
-    out_dir = out_dir
-  )
-}
-
-
-#' Create conditional precipitation correlation diagnostic plot
-#'
-#' Observed-vs-simulated within-grid correlations between precipitation and other variables,
-#' stratified by precipitation regime (e.g., all/wet/dry). One panel per regime (rows) and
-#' variable pair (columns), each with equal x and y ranges so the reference line is the
-#' 1:1 diagonal.
-#'
-#' @param stats_precip_cor_cond Data frame of conditional correlation summaries with columns
-#'   \code{variable1}, \code{variable2}, \code{id1}, \code{id2}, \code{regime},
-#'   \code{Observed}, and \code{Simulated}.
-#' @param plot_config List of plotting configuration options (subtitle, alpha,
-#'   colors, dpi, device). The theme is not among them: every builder calls
-#'   \code{\link{theme_weathergenr}} directly.
-#' @param show_title Logical; if \code{TRUE}, adds title/subtitle.
-#' @param save_plots Logical; if \code{TRUE}, writes plot to \code{out_dir}.
-#' @param out_dir Character; output directory for saved plots.
-#'
-#' @return ggplot object (returned invisibly by \code{.export_figure()}).
-#'
-#' @keywords internal
-#' @import ggplot2
-#' @import dplyr
-.create_precip_cond_cor_plot <- function(stats_precip_cor_cond, plot_config,
-                                        show_title, save_plots, out_dir) {
-
-  dat <- stats_precip_cor_cond %>%
-    dplyr::mutate(variable = paste0(variable1, ":", variable2)) %>%
-    dplyr::filter(id1 == id2)
-
-  # A regime with too few days reports no correlation (for example wet days in
-  # an arid climate). It has nothing to draw and no finite limits, so its
-  # panel is left out.
-  drawable <- is.finite(dat$Observed) & is.finite(dat$Simulated)
-  if (any(drawable)) dat <- dat[drawable, , drop = FALSE]
-
-  # Equal x and y ranges per panel, not per row and column as facet_grid would
-  # share them, so the 1:1 line is each panel's diagonal.
-  dummy_points <- generate_symmetric_dummy_points(
-    df = dat,
-    facet_var = c("regime", "variable"),
-    x_col = "Observed",
-    y_col = "Simulated"
-  )
-
-  p <- ggplot(dat, aes(x = Observed, y = Simulated)) +
-    theme_weathergenr() +
-    geom_abline(color = .plot_color(plot_config$plot_style, "reference", "blue"), linewidth = .PLOT_GEOM$line$reference$linewidth) +
-    geom_point(data = dummy_points, color = "blue", alpha = 0) +
-    stat_summary(
-      geom = "linerange",
-      fun.max = max,
-      fun.min = min,
-      alpha = plot_config$alpha,
-      color = .plot_color(plot_config$plot_style, "simulated", "black"),
-      linewidth = .PLOT_GEOM$line$range$linewidth
-    ) +
-    stat_summary(fun = "median", geom = "point", alpha = plot_config$alpha,
-                 size = .PLOT_GEOM$point$summary$size,
-                 color = .plot_color(plot_config$plot_style, "simulated", "black")) +
-    facet_wrap(c("regime", "variable"), scales = "free",
-               ncol = dplyr::n_distinct(dat$variable)) +
-    labs(x = "Observed", y = "Simulated")
-
-  .export_figure(
-    plot_config = plot_config,
-    p = p,
-    filename = "precip_conditional_correlations.png",
-    show_title = show_title,
-    save_plots = save_plots,
-    title = "Conditional precip-variable correlations (within-grid)",
-    subtitle = "Rows: all/wet/dry. Wet uses log1p(precip) if enabled.",
-    out_dir = out_dir
-  )
-}
-
-
-#' Create monthly pattern plot for a single variable
-#'
-#' Compares observed and simulated monthly distributions (boxplots) for a given variable,
-#' faceted by statistic. Simulated distributions are shown across realizations.
-#'
-#' @param stats_mon_aavg_sim Data frame of simulated monthly aggregated statistics.
-#' @param stats_mon_aavg_obs Data frame of observed monthly aggregated statistics.
-#' @param variable Character; variable name to plot (must exist in the inputs).
-#' @param plot_config List of plotting configuration options (theme, alpha, colors, subtitle, etc.).
-#' @param show_title Logical; if \code{TRUE}, adds title/subtitle.
-#' @param save_plots Logical; if \code{TRUE}, writes plot to \code{out_dir}.
-#' @param out_dir Character; output directory for saved plots.
-#'
-#' @return ggplot object (returned invisibly by \code{.export_figure()}).
-#'
-#' @keywords internal
-#' @import ggplot2
-#' @import dplyr
-.create_monthly_pattern_plot <- function(stats_mon_aavg_sim, stats_mon_aavg_obs,
-                                        variable, plot_config,
-                                        show_title, save_plots, out_dir) {
-
-  dat_sim <- stats_mon_aavg_sim %>%
-    dplyr::filter(variable == !!variable) %>%
-    dplyr::mutate(
-      rlz = as.integer(rlz),
-      type = "Simulated"
-    ) %>%
-    dplyr::rename(value = Simulated)
-
-  dat_obs <- stats_mon_aavg_obs %>%
-    dplyr::mutate(rlz = 0L, .before = year) %>%
-    dplyr::filter(variable == !!variable, !is.nan(Observed)) %>%
-    dplyr::mutate(type = "Observed") %>%
-    dplyr::rename(value = Observed)
-
-  dat <- dplyr::bind_rows(dat_sim, dat_obs)
-
-  colors <- plot_config$colors
-  if (length(plot_config$plot_style$colors)) {
-    if (is.null(names(colors))) names(colors) <- c("Observed", "Simulated")
-    colors <- c(Observed = .plot_color(plot_config$plot_style, "observed", colors[["Observed"]]),
-                Simulated = .plot_color(plot_config$plot_style, "simulated", colors[["Simulated"]]))
+# Identify what one point is from the columns that are there.
+.point_key <- function(data, columns) {
+  columns <- intersect(columns, names(data))
+  if (length(columns) == 0L) {
+    return(stats::ave(seq_len(nrow(data)), data$rlz, FUN = seq_along))
   }
+  do.call(paste, unname(as.list(data[columns])))
+}
 
-  p <- ggplot(dat, aes(
-    x = as.factor(mon),
-    y = value,
-    fill = type,
-    color = type
-  )) +
-    theme_weathergenr() +
-    geom_boxplot(alpha = .PLOT_GEOM$area$box$alpha) +
-    facet_wrap(~ stat, scales = "free", ncol = 2, nrow = 2) +
-    scale_fill_manual("", values = colors) +
-    scale_color_manual("", values = colors) +
-    stat_summary(
-      fun = "mean",
-      size = .PLOT_GEOM$point$member$size,
-      geom = "point",
-      position = position_dodge(0.8),
-      shape = 18
-    ) +
-    labs(x = "", y = "") +
-    # This is the only exported figure with a visible legend, so its styling
-    # stays local rather than becoming a package-wide rule inferred from one
-    # case. rel(1) reproduces the previous flat 12 pt at base_size 12 while now
-    # tracking base_size.
-    theme(
-      legend.position = "inside",
-      legend.position.inside = c(1, 0),
-      legend.justification.inside = c(1, 0),
-      legend.background = element_rect(fill = "white", color = NA),
-      legend.text = element_text(size = rel(1))
-    ) +
-    scale_x_discrete(labels = substr(month.name, 1, 1))
+# How the captions state the wet-day definition.
+.wet_rule_text <- function(wet_rule) {
+  if (is.null(wet_rule)) "precipitation above the wet-day threshold" else wet_rule
+}
 
-  .export_figure(
-    plot_config = plot_config,
-    p = p,
-    filename = paste0("annual_pattern_", variable, ".png"),
-    show_title = show_title,
-    save_plots = save_plots,
-    title = paste0("Monthly patterns for ", variable),
-    subtitle = paste0(plot_config$subtitle, "\nResults averaged across all grid cells"),
-    out_dir = out_dir
+# Mean spell lengths by month, and the longest spell of each year by rank.
+.spell_length_figure <- function(stats, wet_rule = NULL, plot_style = NULL) {
+  s <- as.data.frame(stats)
+  means <- s[s$type == "spells", ]
+  longest <- s[s$type == "longest", ]
+  d <- data.frame(panel = paste("mean", means$stat), key = .point_key(means, c("id", "mon")),
+                  means[c("Observed", "Simulated")])
+  if (nrow(longest) > 0L) {
+    # Yearly extremes of neighbouring cells say nearly the same, so average them.
+    longest <- stats::aggregate(longest[c("Observed", "Simulated")],
+                                longest[c("stat", "rank", "rlz")], mean)
+    d <- rbind(d, data.frame(panel = paste("longest", longest$stat),
+                             key = as.character(longest$rank), longest[c("Observed", "Simulated")]))
+  }
+  titles <- c("mean Dry" = "Mean dry spell (days)", "mean Wet" = "Mean wet spell (days)",
+              "longest Dry" = "Longest dry spell (days)", "longest Wet" = "Longest wet spell (days)")
+  panels <- .scatter_panels(d, titles, plot_style, log = TRUE)
+  if (is.null(panels)) return(list(empty = "No complete wet or dry spells to compare"))
+  list(
+    panels = panels, type = "scatter", columns = min(2L, length(panels)),
+    title = "Dry and wet spell lengths",
+    caption = paste0(
+      "Observed and simulated lengths of dry and wet spells (logarithmic axes). Mean spell length ",
+      "is shown by grid cell and starting month",
+      if (nrow(longest) > 0L) "; the longest spell of each year by rank, averaged over grid cells",
+      ". Wet days have ", .wet_rule_text(wet_rule), ". ", .caption_points(length(unique(s$rlz))))
   )
 }
 
+# Number of dry, wet and very wet days per month.
+.wetdry_days_figure <- function(stats, wet_rule = NULL, plot_style = NULL) {
+  s <- as.data.frame(stats)
+  s <- s[s$type == "days", ]
+  d <- data.frame(panel = as.character(s$stat), key = .point_key(s, c("id", "mon")),
+                  s[c("Observed", "Simulated")])
+  titles <- c(Dry = "Dry days per month", Wet = "Wet days per month",
+              "Very wet" = "Very wet days per month")
+  panels <- .scatter_panels(d, titles, plot_style)
+  if (is.null(panels)) return(list(empty = "No wet or dry days to compare"))
+  list(
+    panels = panels, type = "scatter", columns = length(panels),
+    title = "Dry, wet and very wet days per month",
+    caption = paste0(
+      "Observed and simulated number of dry, wet and very wet days in each grid cell ",
+      "and calendar month. Wet days have ", .wet_rule_text(wet_rule),
+      "; very wet days exceed the ", round(100 * .VERY_WET_QUANTILE), "th percentile of ",
+      "observed wet days. ", .caption_points(length(unique(s$rlz))))
+  )
+}
 
-#' Create monthly cycle diagnostic plot
-#'
-#' Plots annual cycles by month for each variable: simulated cycles are shown for all
-#' realizations, while the observed cycle is shown as a single reference line.
-#'
-#' @param daily_stats_season Data frame of daily seasonal statistics including mean values.
-#' @param plot_config List of plotting configuration options (subtitle, alpha,
-#'   colors, dpi, device). The theme is not among them: every builder calls
-#'   \code{\link{theme_weathergenr}} directly.
-#' @param show_title Logical; if \code{TRUE}, adds title/subtitle.
-#' @param save_plots Logical; if \code{TRUE}, writes plot to \code{out_dir}.
-#' @param out_dir Character; output directory for saved plots.
-#'
-#' @return ggplot object (returned invisibly by \code{.export_figure()}).
-#'
-#' @keywords internal
-#' @import ggplot2
-#' @import dplyr
-.create_monthly_cycle_plot <- function(daily_stats_season, plot_config,
-                                      show_title, save_plots, out_dir) {
+# Correlation of one variable between two grid cells.
+.crossgrid_figure <- function(stats, plot_style = NULL) {
+  s <- as.data.frame(stats)
+  d <- data.frame(panel = as.character(s$variable1), key = paste(s$id1, s$id2),
+                  s[c("Observed", "Simulated")])
+  variables <- .order_variables(d$panel)
+  titles <- vapply(variables, .variable_name, character(1), form = "short")
+  panels <- .scatter_panels(d, stats::setNames(titles, variables), plot_style,
+                            same_span = TRUE, upper = 1)
+  if (is.null(panels)) return(list(empty = "No pairs of grid cells to compare"))
+  list(
+    panels = panels, type = "scatter", columns = .scatter_columns(length(panels)),
+    title = "Correlations between grid cells",
+    caption = paste0(
+      "Observed and simulated correlations of daily anomalies between pairs of grid cells. ",
+      .caption_points(length(unique(s$rlz))), " Anomalies are departures from the monthly mean; ",
+      "all axes have the same length.")
+  )
+}
 
-  sim_avg <- daily_stats_season %>%
-    dplyr::group_by(rlz, mon, variable) %>%
-    dplyr::filter(stat == "mean") %>%
-    dplyr::summarize(value = mean(Simulated, na.rm = TRUE), .groups = "drop") %>%
-    dplyr::mutate(type = "Simulated")
+# Correlation of two variables in one grid cell.
+.intergrid_figure <- function(stats, plot_style = NULL) {
+  s <- as.data.frame(stats)
+  d <- data.frame(panel = .pair_key(s$variable1, s$variable2), key = as.character(s$id1),
+                  s[c("Observed", "Simulated")])
+  panels <- .scatter_panels(d, .pair_titles(c(s$variable1, s$variable2)), plot_style,
+                            same_span = TRUE, upper = 1)
+  if (is.null(panels)) return(list(empty = "No pairs of variables to compare"))
+  list(
+    panels = panels, type = "scatter", columns = .scatter_columns(length(panels)),
+    title = "Correlations between variables",
+    caption = paste0(
+      "Observed and simulated correlations of daily anomalies between pairs of variables in each ",
+      "grid cell. ", .caption_points(length(unique(s$rlz))),
+      " Anomalies are departures from the monthly mean; all axes have the same length.")
+  )
+}
 
-  obs_avg <- daily_stats_season %>%
-    dplyr::group_by(mon, variable) %>%
-    dplyr::filter(stat == "mean") %>%
-    dplyr::summarize(value = mean(Observed, na.rm = TRUE), .groups = "drop") %>%
-    dplyr::mutate(type = "Observed")
+# One key per pair of variables, whichever comes first in the table.
+.pair_key <- function(first, second) {
+  order <- .order_variables(c(first, second))
+  a <- match(first, order)
+  b <- match(second, order)
+  paste(order[pmin(a, b)], order[pmax(a, b)], sep = ":")
+}
 
-  # Drop (rlz, variable) and (variable) groups with <2 points; geom_line warns
-  # otherwise ("Each group consists of only one observation").
-  sim_line <- sim_avg %>%
-    dplyr::group_by(rlz, variable) %>%
-    dplyr::filter(dplyr::n() >= 2) %>%
-    dplyr::ungroup()
+.pair_titles <- function(variables) {
+  variables <- .order_variables(variables)
+  if (length(variables) < 2L) return(character(0))
+  pairs <- utils::combn(variables, 2L)
+  stats::setNames(
+    apply(pairs, 2L, function(p) .variable_pair_title(p[[1L]], p[[2L]])),
+    apply(pairs, 2L, paste, collapse = ":")
+  )
+}
 
-  obs_line <- obs_avg %>%
-    dplyr::group_by(variable) %>%
-    dplyr::filter(dplyr::n() >= 2) %>%
-    dplyr::ungroup()
+# Correlation of precipitation with another variable on dry and on wet days. The
+# table also has rows for all days; the intergrid figure shows those.
+.precip_cond_cor_figure <- function(stats, wet_rule = NULL, plot_style = NULL) {
+  s <- as.data.frame(stats)
+  s <- s[s$id1 == s$id2 & s$regime %in% c("dry", "wet"), ]
+  others <- .order_variables(s$variable2)
+  grid <- expand.grid(variable = others, regime = c("dry", "wet"), stringsAsFactors = FALSE)
+  titles <- stats::setNames(
+    paste(vapply(grid$variable, function(v) .variable_pair_title("precip", v), character(1)),
+          "|", grid$regime),
+    paste(grid$regime, grid$variable))
+  d <- data.frame(panel = paste(s$regime, s$variable2), key = as.character(s$id1),
+                  s[c("Observed", "Simulated")])
+  # A regime with too few days has no correlation, and no panel.
+  panels <- .scatter_panels(d, titles, plot_style, same_span = TRUE, upper = 1)
+  if (is.null(panels)) return(list(empty = "Too few wet or dry days for a correlation"))
+  list(
+    panels = panels, type = "scatter",
+    # One row per regime; a single other variable puts both regimes on one row.
+    columns = if (length(others) == 1L) length(panels) else min(length(others), length(panels)),
+    title = "Correlations between precipitation and other variables on dry and wet days",
+    caption = paste0(
+      "Observed and simulated correlations of daily anomalies between precipitation and other ",
+      "variables in each grid cell, conditional on dry or wet days. Wet days have ",
+      .wet_rule_text(wet_rule), "; their precipitation is log-transformed. ",
+      .caption_points(length(unique(s$rlz))), " All axes have the same length.")
+  )
+}
 
-  p <- ggplot(sim_avg, aes(x = as.factor(mon), y = value)) +
-    theme_weathergenr() +
-    facet_wrap(~ variable, scales = "free", ncol = 2, nrow = 2)
-
-  if (nrow(sim_line) > 0) {
-    p <- p + geom_line(
-      data = sim_line,
-      aes(group = rlz, color = rlz),
-      linewidth = .PLOT_GEOM$line$trace_hued$linewidth,
-      alpha = .PLOT_GEOM$line$trace_hued$alpha
-    )
+# Box plots of the monthly statistics of all years.
+.annual_pattern_figure <- function(sim, obs, variable, plot_style = NULL) {
+  sources <- c("Observed", "Simulated")
+  pick <- function(d, column) {
+    d <- as.data.frame(d)
+    d <- d[d$variable == variable & is.finite(d[[column]]), ]
+    data.frame(source = rep(column, nrow(d)), mon = d$mon, stat = as.character(d$stat),
+               value = d[[column]])
   }
+  d <- rbind(pick(obs, "Observed"), pick(sim, "Simulated"))
+  titles <- c(mean = .with_unit("Mean", variable), sd = .with_unit("Standard deviation", variable),
+              skewness = "Skewness")
+  titles <- titles[names(titles) %in% d$stat]
+  if (length(titles) == 0L) return(list(empty = "No monthly statistics to compare"))
+  boxes <- .box_statistics(d)
+  style <- .box_style(plot_style, sources)
+  panels <- lapply(seq_along(titles), function(i) {
+    stat <- names(titles)[[i]]
+    .month_box_panel(boxes$box[boxes$box$stat == stat, ], boxes$outlier[boxes$outlier$stat == stat, ],
+                     style, titles[[i]], legend = i == 1L)
+  })
+  years <- function(x) length(unique(as.data.frame(x)$year))
+  name <- tolower(.variable_name(variable))
+  list(
+    panels = panels, type = "months", columns = length(panels),
+    title = paste0("Monthly statistics of daily values: ", name),
+    caption = paste0(
+      "Mean, standard deviation and skewness of daily ", name, " in each month of each year, over ",
+      "all grid cells: ", years(obs), " observed years and ", length(unique(sim$rlz)),
+      if (length(unique(sim$rlz)) == 1L) " realization" else " realizations", " of ", years(sim),
+      " years. Center line, median; box, interquartile range; whiskers, values within 1.5 times ",
+      "the interquartile range; dots, outliers.")
+  )
+}
 
-  if (nrow(obs_line) > 0) {
-    p <- p + geom_line(
-      data = obs_line,
-      color = .plot_color(plot_config$plot_style, "observed", "black"),
-      group = 1,
-      linewidth = .PLOT_GEOM$line$observed$linewidth
-    )
+# Standard box-plot statistics: whiskers reach the last value within 1.5 box
+# heights of the box, and values beyond them are outliers.
+.box_statistics <- function(d) {
+  parts <- lapply(split(d, d[c("source", "mon", "stat")], drop = TRUE), function(g) {
+    q <- stats::quantile(g$value, c(0.25, 0.5, 0.75), names = FALSE)
+    reach <- 1.5 * (q[[3L]] - q[[1L]])
+    inside <- g$value >= q[[1L]] - reach & g$value <= q[[3L]] + reach
+    list(box = data.frame(g[1L, c("source", "mon", "stat")], low = min(g$value[inside]),
+                          q25 = q[[1L]], q50 = q[[2L]], q75 = q[[3L]], high = max(g$value[inside])),
+         outlier = g[!inside, ])
+  })
+  list(box = do.call(rbind, lapply(parts, `[[`, "box")),
+       outlier = do.call(rbind, lapply(parts, `[[`, "outlier")))
+}
+
+# Fill, border and median colors of the observed and simulated boxes.
+.box_style <- function(plot_style, sources) {
+  style <- data.frame(row.names = sources, fill = c("#9DB1F5", "#D9D9D9"),
+                      border = c("#0A2FB8", "#262626"), median = c("#071F7A", "black"))
+  for (source in sources) {
+    color <- .plot_color(plot_style, tolower(source), NULL)
+    if (is.null(color)) next
+    style[source, ] <- list(grDevices::colorRampPalette(c("white", color))(5L)[[3L]], color, color)
   }
+  style
+}
 
-  if (!is.null(plot_config$plot_style$ensemble_palette)) {
-    palette <- plot_config$plot_style$ensemble_palette
-    if (is.numeric(sim_avg$rlz)) {
-      p <- p + scale_color_gradientn(colors = palette)
+.month_box_panel <- function(box, outlier, style, title, legend) {
+  half <- 0.17
+  side <- function(source) ifelse(source == "Observed", -0.2, 0.2)
+  box$x <- box$mon + side(box$source)
+  outlier$x <- outlier$mon + side(outlier$source)
+  box$source <- factor(box$source, levels = rownames(style))
+  border <- style[as.character(box$source), "border"]
+  ggplot(box) +
+    geom_point(data = outlier, aes(.data$x, .data$value), size = 0.7, stroke = 0, alpha = 0.35,
+               colour = style[outlier$source, "border"]) +
+    geom_segment(aes(x = .data$x, xend = .data$x, y = .data$low, yend = .data$q25),
+                 colour = border, linewidth = .FIGURE_MARKS$guide) +
+    geom_segment(aes(x = .data$x, xend = .data$x, y = .data$q75, yend = .data$high),
+                 colour = border, linewidth = .FIGURE_MARKS$guide) +
+    geom_rect(aes(xmin = .data$x - half, xmax = .data$x + half, ymin = .data$q25,
+                  ymax = .data$q75, fill = .data$source, colour = .data$source),
+              linewidth = 0.22) +
+    geom_segment(aes(x = .data$x - half, xend = .data$x + half, y = .data$q50, yend = .data$q50),
+                 colour = style[as.character(box$source), "median"], linewidth = 0.8) +
+    scale_colour_manual(NULL, values = stats::setNames(style$border, rownames(style))) +
+    scale_fill_manual(NULL, values = stats::setNames(style$fill, rownames(style))) +
+    .scale_x_months(limits = c(0.5, 12.5), expand = c(0, 0)) +
+    # Headroom keeps the legend clear of the boxes, whatever the season.
+    scale_y_continuous(expand = expansion(mult = c(0.05, if (legend) 0.2 else 0.05))) +
+    labs(x = NULL, y = NULL, title = title) +
+    .theme_figure() +
+    theme(panel.grid.major.x = element_blank()) +
+    (if (legend) .theme_inside_legend() + theme(
+      legend.direction = "horizontal", legend.key.width = grid::unit(3, "mm"),
+      legend.key.height = grid::unit(2.5, "mm"), legend.background = element_blank())
+     else theme(legend.position = "none"))
+}
+
+# Mean seasonal cycle over all grid cells.
+.monthly_cycle_figure <- function(stats, plot_style = NULL) {
+  s <- as.data.frame(stats)
+  s <- s[s$stat == "mean" & is.finite(s$Simulated) & is.finite(s$Observed), ]
+  if (nrow(s) == 0L) return(list(empty = "No monthly means to compare"))
+  s$variable <- as.character(s$variable)
+  sim <- stats::aggregate(Simulated ~ rlz + mon + variable, s, mean)
+  obs <- stats::aggregate(Observed ~ mon + variable, s, mean)
+  band <- stats::aggregate(Simulated ~ mon + variable, sim, range)
+  band <- data.frame(band[c("mon", "variable")], lowest = band$Simulated[, 1L],
+                     highest = band$Simulated[, 2L])
+  n <- length(unique(sim$rlz))
+  variables <- .order_variables(s$variable)
+  simulated <- .plot_color(plot_style, "simulated", .FIGURE_COLORS$simulated)
+  panels <- lapply(seq_along(variables), function(i) {
+    v <- variables[[i]]
+    p <- ggplot(obs[obs$variable == v, ], aes(x = .data$mon)) +
+      geom_ribbon(data = band[band$variable == v, ], alpha = 0.35,
+                  aes(ymin = .data$lowest, ymax = .data$highest, fill = "Simulated range")) +
+      geom_line(aes(y = .data$Observed, colour = "Observed"), linewidth = .FIGURE_MARKS$observed) +
+      scale_colour_manual(NULL, values = c(
+        Observed = .plot_color(plot_style, "observed", .FIGURE_COLORS$observed),
+        Simulated = simulated)) +
+      (if (n > 1L) scale_fill_manual(NULL, values = c("Simulated range" = simulated))) +
+      guides(colour = guide_legend(order = 1), fill = guide_legend(order = 2)) +
+      .scale_x_months(expand = expansion(add = 0.4)) +
+      labs(x = NULL, y = NULL, title = .with_unit(.variable_name(v), v)) +
+      .theme_figure() + theme(panel.grid.major.x = element_blank()) +
+      (if (i == 1L) .theme_inside_legend() else theme(legend.position = "none"))
+    # One realization has no range, so draw it as a line.
+    if (n == 1L) {
+      p$layers[[1L]] <- geom_line(data = sim[sim$variable == v, ], linewidth = .FIGURE_MARKS$simulated,
+                                  aes(y = .data$Simulated, colour = "Simulated"))
+    }
+    if (v == "precip") {
+      p <- p + scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.05)))
+    }
+    p
+  })
+  list(
+    panels = panels, type = "months", columns = min(2L, length(panels)),
+    title = "Mean seasonal cycle",
+    caption = paste0(
+      "Mean seasonal cycle of observed and simulated daily values, averaged over all years and ",
+      "grid cells.",
+      if (n > 1L) paste0(" The shaded band shows the full range of ", n, " realizations."))
+  )
+}
+
+# Annual mean precipitation, one panel per series. Simulated years have no
+# observed counterpart, so each series is read against the observed mean and
+# range rather than year by year.
+.annual_precip_figure <- function(sim, obs, plot_style = NULL) {
+  pick <- function(d) {
+    d <- as.data.frame(d)
+    d[d$variable == "precip" & d$stat == "mean", ]
+  }
+  sim <- pick(sim)
+  obs <- pick(obs)
+  if (nrow(sim) == 0L || nrow(obs) == 0L) return(list(empty = "No annual precipitation to compare"))
+  # Realization numbers can be text: order them as numbers, so 10 follows 9.
+  ids <- unique(as.character(sim$rlz))
+  number <- suppressWarnings(as.numeric(ids))
+  ids <- if (anyNA(number)) sort(ids) else ids[order(number)]
+  panels <- c("Observed", paste("Realization", ids))
+  sim$panel <- factor(paste("Realization", sim$rlz), levels = panels)
+  obs$panel <- factor("Observed", levels = panels)
+  reference <- data.frame(lowest = min(obs$Observed), highest = max(obs$Observed),
+                          mean = mean(obs$Observed))
+  observed <- .plot_color(plot_style, "observed", .FIGURE_COLORS$observed)
+  simulated <- .plot_color(plot_style, "simulated", .FIGURE_COLORS$simulated)
+  # A line needs two years.
+  series <- function(data, y, color, width) {
+    if (length(unique(data$year)) > 1L) {
+      geom_line(data = data, aes(x = .data$year, y = .data[[y]]), colour = color, linewidth = width)
     } else {
-      p <- p + scale_color_manual(values = grDevices::colorRampPalette(
-        palette)(length(unique(sim_avg$rlz))))
+      geom_point(data = data, aes(x = .data$year, y = .data[[y]]), colour = color,
+                 size = .FIGURE_MARKS$point$size)
     }
   }
-
-  p <- p +
-    scale_x_discrete(labels = substr(month.name, 1, 1)) +
-    labs(x = "", y = "") +
-    guides(color = "none")
-
-  .export_figure(
-    plot_config = plot_config,
-    p = p,
-    filename = "monthly_cycle.png",
-    show_title = show_title,
-    save_plots = save_plots,
-    title = "Annual cycles of variables",
-    subtitle = paste0(plot_config$subtitle, "\nResults averaged over all grid cells and across each month"),
-    out_dir = out_dir
+  columns <- min(6L, ceiling(sqrt(length(panels))))
+  plot <- ggplot() +
+    geom_rect(data = reference, aes(xmin = -Inf, xmax = Inf, ymin = .data$lowest,
+                                    ymax = .data$highest), fill = observed, alpha = 0.08) +
+    geom_hline(data = reference, aes(yintercept = .data$mean), colour = observed,
+               linewidth = .FIGURE_MARKS$guide) +
+    series(sim, "Simulated", simulated, .FIGURE_MARKS$simulated) +
+    series(obs, "Observed", observed, .FIGURE_MARKS$observed) +
+    facet_wrap(~panel, ncol = columns, drop = FALSE) +
+    scale_x_continuous(breaks = .serial_year_breaks, expand = expansion(add = 1)) +
+    labs(x = "Year of series", y = "mm/day") +
+    .theme_figure() +
+    theme(panel.grid.major.x = element_blank(), panel.spacing = grid::unit(2.5, "mm"))
+  list(
+    plot = plot, n_panels = length(panels), type = "small", columns = columns,
+    title = "Annual mean precipitation",
+    caption = paste0(
+      "Annual mean precipitation of the observed record and of ", .caption_members(length(ids)),
+      ", averaged over all grid cells. The horizontal line and shaded band in every panel show ",
+      "the observed mean and full range. Years are counted from the start of each series.")
   )
 }
-
-
-#' Create annual mean precipitation diagnostic plot
-#'
-#' Draws the annual mean precipitation of each series in its own panel on
-#' shared axes: the observed series first, then one panel per realization.
-#' Every panel carries the observed mean as a horizontal line and the observed
-#' range as a band, so each realization is read against the observed record
-#' rather than year by year against it: each series counts its years from 1,
-#' and a simulated year has no observed counterpart.
-#'
-#' @param stats_annual_aavg_sim Data frame of simulated annual aggregated statistics.
-#' @param stats_annual_aavg_obs Data frame of observed annual aggregated statistics.
-#' @param plot_config List of plotting configuration options (subtitle, alpha,
-#'   colors, dpi, device). The theme is not among them: every builder calls
-#'   \code{\link{theme_weathergenr}} directly.
-#' @param show_title Logical; if \code{TRUE}, adds title to the plot.
-#' @param save_plots Logical; if \code{TRUE}, writes plot to \code{out_dir}.
-#' @param out_dir Character; output directory for saved plots.
-#'
-#' @return ggplot object returned invisibly.
-#'
-#' @keywords internal
-#' @import ggplot2
-#' @import dplyr
-.create_annual_precip_plot <- function(stats_annual_aavg_sim, stats_annual_aavg_obs,
-                                      plot_config, show_title, save_plots, out_dir) {
-
-  sim_precip <- stats_annual_aavg_sim %>%
-    dplyr::filter(stat == "mean", variable == "precip")
-
-  obs_precip <- stats_annual_aavg_obs %>%
-    dplyr::filter(stat == "mean", variable == "precip")
-
-  # One panel per series: the observed record first, then the realizations in
-  # their own order. Each layer keeps its own data, with Observed or Simulated
-  # in it, because style_weather_plot() assigns a layer's role from its columns.
-  rlz_levels <- sort(unique(sim_precip$rlz))
-  series_levels <- c("Observed", paste("Realization", rlz_levels))
-  sim_precip$series <- factor(paste("Realization", sim_precip$rlz),
-                              levels = series_levels)
-  obs_precip$series <- factor(rep("Observed", nrow(obs_precip)),
-                              levels = series_levels)
-
-  observed_col <- .plot_color(plot_config$plot_style, "observed", "blue")
-  simulated_col <- .plot_color(plot_config$plot_style, "simulated", "black")
-
-  p <- ggplot() + theme_weathergenr()
-
-  # The observed range and mean have no series column, so they repeat in every
-  # panel. No band is drawn across realizations: serial years of different
-  # series do not correspond.
-  if (nrow(obs_precip) > 0) {
-    observed_ref <- data.frame(
-      ymin = min(obs_precip$Observed, na.rm = TRUE),
-      ymax = max(obs_precip$Observed, na.rm = TRUE),
-      yintercept = mean(obs_precip$Observed, na.rm = TRUE)
-    )
-    p <- p +
-      geom_rect(
-        data = observed_ref,
-        aes(xmin = -Inf, xmax = Inf, ymin = ymin, ymax = ymax),
-        inherit.aes = FALSE,
-        fill = observed_col,
-        # Half the ribbon alpha: the band fills most of every panel and sits
-        # behind the series, so at full ribbon alpha it outweighs them.
-        alpha = .PLOT_GEOM$area$ribbon$alpha / 2
-      ) +
-      geom_hline(
-        yintercept = observed_ref$yintercept,
-        color = observed_col,
-        linewidth = .PLOT_GEOM$line$trace_hued$linewidth
-      )
-  }
-
-  p <- .add_line_if_possible(
-    p = p,
-    data = sim_precip,
-    mapping = aes(x = year, y = Simulated, group = rlz),
-    linewidth = .PLOT_GEOM$line$trace_hued$linewidth,
-    alpha = .PLOT_GEOM$line$trace_hued$alpha,
-    color = simulated_col,
-    group_col = "rlz"
-  )
-  if (nrow(sim_precip) > 0) {
-    p <- p + geom_point(
-      data = sim_precip,
-      aes(x = year, y = Simulated),
-      color = simulated_col,
-      size = .PLOT_GEOM$point$summary$size / 2,
-      alpha = .PLOT_GEOM$line$trace_hued$alpha
-    )
-  }
-
-  if (nrow(obs_precip) >= 2) {
-    p <- p + geom_line(
-      data = obs_precip,
-      aes(x = year, y = Observed, group = 1),
-      color = observed_col,
-      linewidth = .PLOT_GEOM$line$trace_hued$linewidth
-    )
-  }
-  if (nrow(obs_precip) > 0) {
-    p <- p + geom_point(
-      data = obs_precip,
-      aes(x = year, y = Observed),
-      color = observed_col,
-      size = .PLOT_GEOM$point$summary$size / 2
-    )
-  }
-
-  # Wider than tall: about two columns for every row.
-  n_panels <- length(series_levels)
-  p <- p +
-    facet_wrap(~series, ncol = ceiling(sqrt(2 * n_panels)), drop = FALSE) +
-    labs(x = "Serial year", y = "mm/day") +
-    theme(
-      panel.grid.minor = element_blank(),
-      panel.grid.major.x = element_blank()
-    )
-
-  # The title block is attached by .export_figure(), not here: it is what tells
-  # the exporter to allow height for it.
-  .export_figure(
-    plot_config = plot_config,
-    p = p,
-    filename = "annual_precip.png",
-    show_title = show_title,
-    save_plots = save_plots,
-    title = "Annual mean precipitation (mm/day)",
-    out_dir = out_dir,
-    family = "small"
-  )
-}
-
-
-
-#' Generate Dummy Points to Enforce Symmetric Facet Axes
-#'
-#' @description
-#' Creates invisible points with x = y at the min/max range per facet to force ggplot
-#' to use symmetric x/y limits within each facet when scales are free.
-#'
-#' @details
-#' The output includes two points per facet (min and max). These points can be added
-#' with \code{geom_blank()} to enforce consistent axis limits without affecting
-#' the visible data.
-#'
-#' @param df Data frame containing the plotted data.
-#' @param facet_var Character; name of the facet column in \code{df}.
-#' @param x_col Character; name of the x column in \code{df}.
-#' @param y_col Character; name of the y column in \code{df}.
-#'
-#' @return Data frame with columns \code{facet_var}, \code{Observed}, \code{Simulated}
-#'   (using \code{x_col} and \code{y_col} names) containing min/max dummy points.
-#'
-#' @examples
-#' df <- data.frame(
-#'   variable = c("precip", "precip", "temp", "temp"),
-#'   Observed = c(1, 5, 10, 12),
-#'   Simulated = c(0.5, 6, 9, 13)
-#' )
-#' generate_symmetric_dummy_points(df, "variable", "Observed", "Simulated")
-#'
-#' @import dplyr
-#' @import rlang
-#' @keywords internal
-#' @noRd
-generate_symmetric_dummy_points <- function(df, facet_var, x_col, y_col) {
-
-  if (!is.data.frame(df)) stop("df must be a data.frame.", call. = FALSE)
-  if (!is.character(facet_var) || length(facet_var) < 1L) stop("facet_var must name one or more columns.", call. = FALSE)
-  if (!is.character(x_col) || length(x_col) != 1L) stop("x_col must be a single character string.", call. = FALSE)
-  if (!is.character(y_col) || length(y_col) != 1L) stop("y_col must be a single character string.", call. = FALSE)
-
-  if (!all(facet_var %in% names(df))) stop("facet_var not found in df.", call. = FALSE)
-  if (!x_col %in% names(df)) stop("x_col not found in df.", call. = FALSE)
-  if (!y_col %in% names(df)) stop("y_col not found in df.", call. = FALSE)
-
-  # compute symmetric limits per facet
-  out <- df %>%
-    dplyr::group_by(dplyr::across(dplyr::all_of(facet_var))) %>%
-    dplyr::summarise(
-      .min = min(c(.data[[x_col]], .data[[y_col]]), na.rm = TRUE),
-      .max = max(c(.data[[x_col]], .data[[y_col]]), na.rm = TRUE),
-      .groups = "drop"
-    )
-
-  # two points per facet: (min,min) and (max,max)
-  out <- dplyr::bind_rows(
-    out %>% dplyr::transmute(dplyr::across(dplyr::all_of(facet_var)), !!x_col := .min, !!y_col := .min),
-    out %>% dplyr::transmute(dplyr::across(dplyr::all_of(facet_var)), !!x_col := .max, !!y_col := .max)
-  )
-
-  out
-}
-
-#' Add geom_line only for groups with >= 2 observations
-#' @keywords internal
-.add_line_if_possible <- function(p, data, mapping, group_col, ...) {
-
-  if (is.null(data) || nrow(data) < 2) return(p)
-  if (!group_col %in% names(data)) return(p)
-
-  # count rows per group and keep groups with >=2 points
-  tab <- table(data[[group_col]])
-  keep <- names(tab)[tab >= 2]
-
-  if (length(keep) == 0) return(p)
-
-  data2 <- data[data[[group_col]] %in% keep, , drop = FALSE]
-  if (nrow(data2) < 2) return(p)
-
-  p + ggplot2::geom_line(data = data2, mapping = mapping, inherit.aes = FALSE, ...)
-}
-
-

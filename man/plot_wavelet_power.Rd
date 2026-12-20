@@ -13,8 +13,9 @@ plot_wavelet_power(
   gws_signif,
   coi,
   signif_mask,
-  unit = "mm",
-  plot_style = NULL
+  unit = "mm/day",
+  plot_style = NULL,
+  signif_level = NULL
 )
 }
 \arguments{
@@ -43,10 +44,14 @@ in the same units as \code{period}. Values outside the plotted period range are 
 A contour is drawn at \code{1}. This is typically a significance ratio or a binary mask
 encoded as 0/1 (or NA).}
 
-\item{unit}{Character. Unit label used in the global spectrum axis label (default: \code{"mm"}).}
+\item{unit}{Character. Unit of \code{series}, used in the power labels
+(default: \code{"mm/day"}).}
 
 \item{plot_style}{Optional presentation list; see the Plot styles section of
-\code{\link{export_weather_plot}}. Default NULL preserves existing styling.}
+\code{\link{export_weather_plot}}. Default NULL uses the package's design.}
+
+\item{signif_level}{Optional number between 0 and 1, the significance level behind
+\code{gws_signif} and \code{signif_mask}, named in the legend and the caption.}
 }
 \value{
 A \code{patchwork} object combining the power-field panel and the global spectrum panel.
@@ -66,8 +71,10 @@ Produces a two-panel diagnostic figure for a 1D time series wavelet analysis:
 
 \strong{Key plotting choices}
 \itemize{
-\item Power is shown on a \eqn{\log_2} scale after discarding non-finite values and
-non-positive power.
+\item Power is colored on a \eqn{\log_2} scale after discarding non-finite values and
+non-positive power. Periods are on a \eqn{\log_2} axis.
+\item Below the dashed line, the cone of influence, the ends of the record bias the
+power. That area is drawn paler in both panels.
 \item The power field is drawn on the native wavelet grid (no interpolation) using
 explicit cell boundaries, which avoids smoothing artifacts.
 \item Color limits are set using robust quantiles (5th-95th percentile) to avoid

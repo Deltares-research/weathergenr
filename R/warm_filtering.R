@@ -67,7 +67,7 @@
 #'   This value is used only for diagnostics. If NULL, a value is estimated from
 #'   the observed record length.
 #' @param plot_style Optional presentation list; see the Plot styles section of
-#'   \code{\link{export_weather_plot}}. Default NULL preserves existing styling.
+#'   \code{\link{export_weather_plot}}. Default NULL uses the package's design.
 #' @param make_plots Logical scalar. If TRUE, compute diagnostic plots for the
 #'   selected realizations and return them in \code{plots}.
 #' @param parallel Logical scalar. If TRUE, allows spectral metrics to be
@@ -664,7 +664,7 @@ filter_warm_pool <- function(
 #' Plot controls:
 #' \describe{
 #'   \item{plot_wavelet_q}{Two probabilities used to summarize simulated spectra
-#'   in diagnostic plots. Default c(0.50, 0.95).}
+#'   in diagnostic plots. Default c(0, 1), their full range.}
 #' }
 #'
 #' Relaxation controls:
@@ -736,7 +736,7 @@ filter_warm_bounds_defaults <- function() {
     peak_match_frac_min  = 1.0,      # require all significant peaks found to match (set <1 to relax)
 
     # --- plotting diagnostics ---
-    plot_wavelet_q = c(0.50, 0.95),
+    plot_wavelet_q = c(0, 1),
 
     # --- relaxation controls ---
     relax_mult     = 1.25,

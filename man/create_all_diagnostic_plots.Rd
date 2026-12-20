@@ -18,16 +18,18 @@ create_all_diagnostic_plots(
 \arguments{
 \item{plot_data}{List of precomputed diagnostic datasets produced by the evaluation pipeline.}
 
-\item{plot_config}{List of plotting configuration options (theme, alpha, colors, subtitle).}
+\item{plot_config}{List of plotting settings. Recognized entries are
+\code{dpi}, \code{device}, \code{plot_style}, \code{plot_caption} (draw
+the caption below each saved figure) and \code{wet_rule}, the wet-day
+definition as worded in the captions, such as
+\code{"precipitation above 1 mm/day"}. All are optional.}
 
 \item{variables}{Character vector of variable names to loop over for monthly pattern plots.}
 
-\item{show_title}{Logical; if \code{TRUE}, titles/subtitles are added to the
-returned plots where supported. Figures saved in the compact profile have no
-title block.}
+\item{show_title}{Logical; if \code{TRUE}, adds a title above each figure.}
 
-\item{save_plots}{Logical; if \code{TRUE}, plots are written to \code{out_dir}
-in the compact profile; see the Saved diagnostics section of
+\item{save_plots}{Logical; if \code{TRUE}, writes the figures and their captions
+to \code{out_dir}; see the Saved diagnostics section of
 \code{\link{export_weather_plot}}.}
 
 \item{out_dir}{Character; output directory for saved plots.}
@@ -36,7 +38,7 @@ in the compact profile; see the Saved diagnostics section of
 still works but warns; supplying both is an error.}
 
 \item{plot_style}{Optional presentation list; see the Plot styles section of
-\code{\link{export_weather_plot}}. Default NULL preserves existing styling.}
+\code{\link{export_weather_plot}}. Default NULL uses the package's design.}
 }
 \value{
 Named list of ggplot objects for all diagnostics created.
@@ -51,15 +53,9 @@ It does not validate plot input structure beyond basic use in downstream plottin
 }
 \examples{
 \dontrun{
-  plot_data <- list()
-  plot_config <- list(
-    subtitle = "Example",
-    alpha = 0.4,
-    colors = c(Observed = "blue3", Simulated = "gray40")
-  )
   plots <- create_all_diagnostic_plots(
     plot_data = plot_data,
-    plot_config = plot_config,
+    plot_config = list(dpi = 300),
     variables = c("precip", "temp"),
     show_title = FALSE,
     save_plots = FALSE,

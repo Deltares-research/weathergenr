@@ -4,11 +4,10 @@
 \alias{.summarize_monthly_spells}
 \title{Mean wet and dry spell lengths by start month}
 \usage{
-.summarize_monthly_spells(data)
+.summarize_monthly_spells(spells)
 }
 \arguments{
-\item{data}{Data frame with one row per grid cell and day, and columns \code{id},
-\code{date}, \code{mon}, \code{precip} and \code{wet.th} (the wet-day threshold).}
+\item{spells}{Data frame returned by \code{.find_spells()}.}
 }
 \value{
 Data frame with \code{id}, \code{mon}, \code{Dry_spells} and \code{Wet_spells} (mean
@@ -16,9 +15,6 @@ lengths in days, \code{NA} when no complete spell of that type starts in the
 month). Months without any complete spell have no row.
 }
 \description{
-Finds spells in the continuous daily series of each grid cell, so a spell can
-cross month and year boundaries. Each day is classified with its own
-threshold. Only complete spells count: both neighbouring days must be
-observed and in the opposite state.
+Mean wet and dry spell lengths by start month
 }
 \keyword{internal}

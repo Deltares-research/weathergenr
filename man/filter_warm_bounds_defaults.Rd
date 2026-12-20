@@ -88,7 +88,7 @@ before concluding this filter did anything.}
 Plot controls:
 \describe{
 \item{plot_wavelet_q}{Two probabilities used to summarize simulated spectra
-in diagnostic plots. Default c(0.50, 0.95).}
+in diagnostic plots. Default c(0, 1), their full range.}
 }
 
 Relaxation controls:

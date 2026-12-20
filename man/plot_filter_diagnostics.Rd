@@ -15,7 +15,7 @@ plot_filter_diagnostics(
   power_obs,
   power_signif,
   wavelet_pars,
-  wavelet_q = c(0.05, 0.95),
+  wavelet_q = c(0, 1),
   plot_style = NULL
 )
 }
@@ -45,16 +45,22 @@ threshold as a stub over the short periods instead of across the axis.}
 \item{wavelet_pars}{Named list. Wavelet settings passed to analyze_wavelet_spectrum() (signif_level,
 noise_type, period_lower_limit, detrend).}
 
-\item{wavelet_q}{Two quantiles for ribbon (e.g., c(0.50, 0.95))}
+\item{wavelet_q}{Two probabilities, the quantiles of the simulated spectra that
+bound the shaded band. The default \code{c(0, 1)} is their full range.}
 
 \item{plot_style}{Optional presentation list; see the Plot styles section of
-\code{\link{export_weather_plot}}. Default NULL preserves existing styling.}
+\code{\link{export_weather_plot}}. Default NULL uses the package's design.}
 }
 \value{
 List of ggplot objects (timeseries, stats, wavelet_gws)
 }
 \description{
 Internal function used by filter_warm_pool() to create diagnostic plots.
-Shows time series, statistics scatter, and wavelet GWS comparisons.
+Shows time series, relative differences in summary statistics (including the
+driest and wettest means over 3 and 5 consecutive years), and wavelet GWS
+comparisons. Differences in multi-year extremes also reflect the length of the
+series: a longer simulation reaches further extremes than a short record. The
+filter compares spectra only up to the longest period the shorter series
+supports, which can be less than the figure shows.
 }
 \keyword{internal}

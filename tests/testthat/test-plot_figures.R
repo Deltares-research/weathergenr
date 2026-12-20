@@ -1,0 +1,160 @@
+# The shared design in R/plot_figures.R and its rebuild by style_weather_plot().
+
+make_scatter <- function(values = 1:6, panel_count = 4, ...) {
+  d <- expand.grid(key = seq_along(values), rlz = 1:3, panel = letters[seq_len(panel_count)],
+                   stringsAsFactors = FALSE)
+  d$Observed <- values[d$key]
+  d$Simulated <- d$Observed + (d$rlz - 2) / 10
+  titles <- stats::setNames(paste("Panel", letters[seq_len(panel_count)]),
+                            letters[seq_len(panel_count)])
+  .scatter_panels(d, titles, ...)
+}
+
+make_power_plot <- function(...) {
+  series <- 5 + sin(seq_len(40) / 2)
+  w <- analyze_wavelet_spectrum(series, mode = "complete", seed = 1)
+  plot_wavelet_power(series, period = w$period, power = w$power, gws = w$gws,
+                     gws_signif = w$gws_signif, coi = w$coi, signif_mask = w$sigm, ...)
+}
+
+test_that("figures of one type share their widths and panel proportions", {
+  # Square panels: the same height per row in every grid on the same page width.
+  expect_equal(unname(.figure_canvas("scatter", 4, 1)), c(180, 52))
+  expect_equal(unname(.figure_canvas("scatter", 3, 2)), c(140, 280 / 3 + 7))
+  for (columns in 1:4) {
+    one <- .figure_canvas("scatter", columns, 1)
+    two <- .figure_canvas("scatter", columns, 2)
+    expect_equal(one[["width"]], two[["width"]])
+    expect_equal(two[["height"]] - one[["height"]], one[["width"]] / columns)
+  }
+  expect_equal(unname(.figure_canvas("months", 3, 1)), c(180, 58))
+  # No figure is wider than a journal page.
+  types <- c("scatter", "months", "wide", "tall", "small")
+  for (type in types) expect_lte(.figure_canvas(type, 12, 3)[["width"]], 180)
+})
+
+test_that("a point keeps its own range when two observed values are equal", {
+  p <- make_scatter(values = c(1, 1, 2), panel_count = 1)[[1]]
+  expect_equal(nrow(p$data), 3)
+  expect_equal(p$data$highest - p$data$lowest, rep(0.2, 3))
+})
+
+test_that("scatter axes are equal, share a span on request and stop at the largest value", {
+  limits <- function(p) p$coordinates$limits
+  for (p in make_scatter()) expect_equal(limits(p)$x, limits(p)$y)
+  d <- data.frame(panel = rep(c("a", "b"), each = 4), key = rep(1:2, 4), rlz = rep(1:2, each = 2),
+                  Observed = c(0.1, 0.5, 0.1, 0.5, 0.97, 0.99, 0.97, 0.99))
+  d$Simulated <- d$Observed
+  p <- .scatter_panels(d, c(a = "A", b = "B"), same_span = TRUE, upper = 1)
+  expect_equal(diff(limits(p[[1]])$x), diff(limits(p[[2]])$x))
+  expect_equal(limits(p[[2]])$x[[2]], 1)
+  expect_gte(length(.scatter_axis(c(10.9, 18.3))$breaks), 2)
+  # One point still has an axis, also on a log scale.
+  expect_gt(diff(.scatter_axis(c(3, 3))$limits), 0)
+  expect_gt(diff(.scatter_axis(c(3, 3), log = TRUE)$limits), 0)
+  expect_null(.scatter_panels(d[0, ], c(a = "A")))
+})
+
+test_that("captions stay outside the figure unless asked for", {
+  calls <- list()
+  local_mocked_bindings(ggsave = function(...) calls[[length(calls) + 1L]] <<- list(...))
+  p <- make_power_plot()
+  expect_match(figure_captions(list(obs = p)), "^Wavelet analysis")
+  expect_named(figure_captions(list(obs = p, other = ggplot2::ggplot())), "obs")
+  expect_error(figure_captions("a"), "figure")
+
+  export_weather_plot(p, "f.png")
+  export_weather_plot(p, "f.png", caption = TRUE)
+  expect_null(calls[[1]]$plot$patches$annotation$caption)
+  expect_match(calls[[2]]$plot$patches$annotation$caption, "^Wavelet analysis")
+  # The page grows by the text, so the panels keep their size.
+  expect_equal(calls[[2]]$width, calls[[1]]$width)
+  expect_gt(calls[[2]]$height, calls[[1]]$height)
+  expect_warning(export_weather_plot(ggplot2::ggplot(), "f.png", caption = TRUE), "no caption")
+})
+
+test_that("a title and a caption can be drawn together", {
+  calls <- list()
+  local_mocked_bindings(ggsave = function(...) calls[[length(calls) + 1L]] <<- list(...))
+  dir <- tempfile("wgr-titles-")
+  dir.create(dir)
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  height <- function(show_title, plot_caption, figure) {
+    .save_figure(figure, "f.png", dir, show_title = show_title, plot_caption = plot_caption)
+    calls[[length(calls)]]$height
+  }
+  grid <- make_power_plot()
+  plain <- height(FALSE, FALSE, grid)
+  expect_gt(height(TRUE, FALSE, grid), plain)
+  expect_gt(height(TRUE, TRUE, grid), calls[[2]]$height)
+  drawn <- calls[[3]]$plot$patches$annotation
+  expect_match(drawn$title, "^Wavelet power")
+  expect_match(drawn$caption, "^Wavelet analysis")
+
+  # One panel keeps its own title, which names the variable and unit.
+  daily <- data.frame(variable = "precip", mon = 1:3, rlz = 1, id = 1, stat = "mean",
+                      Observed = 1:3, Simulated = 1:3)
+  one <- .build_figure(".daily_figure", list(stats = daily, stat = "mean"))
+  height(TRUE, TRUE, one)
+  labels <- calls[[4]]$plot$labels
+  expect_match(labels$subtitle, "mm/day")
+  expect_identical(labels$title, attr(one, "weathergenr_title"))
+  expect_match(labels$caption, "single realization")
+})
+
+test_that("the caption file keeps the entries of earlier calls", {
+  dir <- tempfile("wgr-captions-")
+  dir.create(dir)
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  path <- file.path(dir, "figure_captions.md")
+  .write_figure_captions(dir, c(a.png = "First (\u00b0C).", b.png = "Second."))
+  .write_figure_captions(dir, c(b.png = "Changed.", c.png = "Third."))
+  once <- readLines(path, encoding = "UTF-8")
+  expect_equal(once, c("# Figure captions", "", "## a.png", "", "First (\u00b0C).", "",
+                       "## b.png", "", "Changed.", "", "## c.png", "", "Third."))
+  .write_figure_captions(dir, c(c.png = "Third."))
+  expect_equal(readLines(path, encoding = "UTF-8"), once)
+})
+
+test_that("style_weather_plot draws a diagnostic again with another style or layout", {
+  p <- make_power_plot()
+  .set_seed_fixed_kind(42)
+  seed <- .Random.seed
+  styled <- style_weather_plot(p, "obs_power_spectra",
+                               plot_style = list(colors = c(observed = "orange")))
+  expect_identical(.Random.seed, seed)
+  color <- function(p) {
+    ggplot2::ggplot_build(p[[2]])$plot$scales$get_scales("colour")$map("Observed")
+  }
+  expect_equal(unname(color(styled)), "orange")
+  expect_equal(styled[[2]]$data, p[[2]]$data)
+  # Without a style the figure keeps the one it has.
+  expect_equal(unname(color(style_weather_plot(styled, "obs_power_spectra"))), "orange")
+
+  expect_error(style_weather_plot(p, "unknown"), "stable plot ID")
+  expect_error(style_weather_plot(p, "obs_power_spectra", panel_layout = list(size = 1)),
+               "panel_layout")
+  expect_error(style_weather_plot(ggplot2::ggplot(), "daily_mean"), "not a diagnostic")
+})
+
+test_that("panel_layout gives the panels of a diagnostic a fixed size", {
+  daily <- expand.grid(variable = c("precip", "temp", "temp_min"), mon = 1:3, rlz = 1:2, id = 1)
+  daily$stat <- "mean"
+  daily$Observed <- daily$mon + as.integer(daily$variable)
+  daily$Simulated <- daily$Observed + daily$rlz / 10
+  p <- .build_figure(".daily_figure", list(stats = daily, stat = "mean"))
+  expect_equal(attr(p, "weathergenr_panel_layout")$columns, 3L)
+  styled <- style_weather_plot(p, "daily_mean", panel_layout = list(
+    panel_width_mm = 60, panel_height_mm = 60, preferred_columns = 2))
+  layout <- attr(styled, "weathergenr_panel_layout")
+  expect_equal(c(layout$columns, layout$rows, layout$panel_width_mm), c(2, 2, 60))
+  expect_equal(attr(styled, "weathergenr_geometry")$size * 25.4, unname(layout$canvas_mm))
+})
+
+test_that("variables are named, ordered and lettered consistently", {
+  expect_equal(.order_variables(c("wind", "temp_min", "precip")), c("precip", "temp_min", "wind"))
+  expect_equal(.variable_pair_title("temp_max", "temp_min"), "Max. and min. temp.")
+  expect_equal(.variable_pair_title("precip", "wind"), "Precip. and wind")
+  expect_equal(.with_unit("Wind", "wind"), "Wind")
+  expect_equal(.panel_letter(27), "aa")
+})
