@@ -34,7 +34,7 @@ library(weathergenr)
 # Sample climates cover 1981-2025. Two other choices:
 #   "ntoum"          ERA5 example basin, 6 grid cells over 2000-2020
 #   a file path      your own NetCDF file
-dataset <- "ntoum"
+dataset <- "seville"
 
 # Observed years to use, such as c(1991, 2020), at least 16; NULL = all complete years
 obs_period <- NULL
