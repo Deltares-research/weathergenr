@@ -178,14 +178,14 @@ plot_wavelet_power <- function(
       colours = palette, limits = color_limits, oob = scales::squish, na.value = "white",
       breaks = scales::breaks_width(max(1, ceiling(diff(color_limits) / 6))),
       labels = function(z) ifelse(z < 0, paste0("1/", 2^-z), 2^z),
-      name = paste("Power", power_unit, sep = "\n")) +
+      name = paste("Power", power_unit)) +
     .scale_period("y") +
     coord_cartesian(xlim = x_limits, ylim = y_limits, expand = FALSE) +
     labs(x = "Year", y = "Period (years)", title = "Wavelet power spectrum") +
     .theme_figure() +
     theme(legend.position = "bottom", legend.justification.bottom = "left",
-          legend.key.height = grid::unit(2, "mm"), legend.key.width = grid::unit(11, "mm"),
-          legend.title = element_text(vjust = 1, lineheight = 1.1),
+          legend.key.height = grid::unit(2, "mm"), legend.key.width = grid::unit(12, "mm"),
+          legend.title = element_text(vjust = 1, margin = margin(r = 8)),
           legend.margin = margin(0, 0, 0, 0))
   # Without significant power there is no contour to draw.
   mask <- field$signif[is.finite(field$signif)]
@@ -213,7 +213,12 @@ plot_wavelet_power <- function(
     .scale_period("y") +
     coord_cartesian(xlim = c(0, top), ylim = y_limits, expand = FALSE) +
     labs(x = paste("Power", power_unit), y = NULL, title = "Global wavelet spectrum") +
-    .theme_figure() + .theme_inside_legend("right")
+    # Below the panel, because the lines can run through any corner.
+    .theme_figure() +
+    theme(legend.position = "bottom", legend.justification.bottom = "left",
+          legend.direction = "vertical", legend.key.width = grid::unit(5, "mm"),
+          legend.key.height = grid::unit(2.8, "mm"), legend.key.spacing.y = grid::unit(0, "mm"),
+          legend.margin = margin(0, 0, 0, 0))
 
   list(
     panels = list(left, right), type = "tall", columns = 2L, widths = c(2.6, 1),

@@ -18,7 +18,8 @@
 #' object with `+` are not kept. Add them after this function instead.
 #'
 #' All diagnostics share one set of type sizes, line widths and point styles.
-#' Pages are 180 mm wide with four square or three monthly panels on a row, and
+#' Pages are 180 mm wide with four square or three monthly panels on a row and for the
+#' observed wavelet spectra, and
 #' 140 mm wide for single panels and most other grids. `observed` colors observed
 #' series and agreement lines (blue by default), `simulated` colors realizations,
 #' ranges and points (gray), and `reference` colors significance thresholds (red)

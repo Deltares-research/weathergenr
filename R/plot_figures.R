@@ -43,7 +43,7 @@
     },
     months = c(pick(c(95, 140, 180)), 55 * rows + 3),
     wide = c(140, 66),
-    tall = c(140, 84),
+    tall = c(if (columns > 1L) 180 else 140, if (columns > 1L) 100 else 84),
     small = c(if (columns > 4L) 180 else 140, 27 * rows + 14)
   )
   c(width = size[[1L]], height = size[[2L]])
