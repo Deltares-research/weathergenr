@@ -48,7 +48,7 @@ Earlier candidate, which did not beat the constant: the fewest components that t
 1. Decide how to choose the number of components:
    1. Done 2026-12-21: literature screened on the rules for climate fields and on how generators chose; reading depth is recorded per source in the task note. Wilks 2016, North et al. 1982, Westra et al. 2007 and Najibi et al. 2021 were read in abstract only, because the publishers refuse automated access.
    2. Done 2026-12-21: `prototype-ncomp-rules.R` counts the components per rule for the eight climates, records of 15 to 45 years and grids from 2x2 to 15x15.
-   3. Done 2026-12-22: compared on 5x5, 9x9 and 15x15 grids with 45 and 20 years. 2x2 grids were not run.
+   3. Done 2026-12-22: compared on 5x5, 9x9 and 15x15 grids with 45 and 20 years. On 2x2 grids (45 years) 3 components do no harm.
    4. The owner decides on the number of components.
 2. Add the trace state to the chain of `b502f68`, on top of the components, and measure daily spells on both grid sizes.
 3. Add to the comparison: lag-1 persistence of temperature and rain, heat waves and cold spells. The 18 December change was made for persistence, so going back may lose some.
