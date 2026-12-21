@@ -2,13 +2,13 @@
 title: Replace the realization rank with an ensemble check and trace profiles
 type: todo-item
 sequence: 14
-status: backlog
+status: active
 area: science
-waiting_on: agent
-waiting_for: prototype both tables on the Ntoum run
+waiting_on: owner
+waiting_for: read the prototype tables and settle the choices in S2
 queue:
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 > [!note] Overview
@@ -22,10 +22,9 @@ updated: 2026-12-20
 
 ## Progress
 
-Next: Write a prototype script that reads the saved Ntoum run and prints both tables.
-Stop when: The owner has seen both tables with real Ntoum numbers.
+Next: Owner reads the prototype tables and settles the choices in S2.
 
-- [ ] S1 Prototype both tables as a script on the existing Ntoum run, with no package change
+- [x] S1 Prototype both tables as a script on the existing Ntoum run, with no package change — [prototype-tables.md](prototype-tables.md), written by [prototype.R](prototype.R)
 - [ ] S2 Owner settles the statistics list, the basics tolerance, and whether the per-metric error columns stay
 - [ ] S3 Build the ensemble check in `R/evaluate_generator.R`, with the record-length rule from Scope
 - [ ] S4 Build the realization profile with its basics flag, and remove `overall_score`, `rank` and the printed ranking
@@ -39,6 +38,7 @@ In scope, as proposed and open to change in S2:
 - **Ensemble check.** One row per statistic: the observed value, the median and range across realizations, and how many realizations are more extreme than observed. Statistics: the monthly means and standard deviations, wet-day counts, mean spell lengths and correlations the score uses today; the mean, standard deviation and lag-1 correlation of annual precipitation; and the length-dependent ones, which are the driest and wettest 1-, 3- and 5-year means and the longest dry and wet spells.
 - **Realization profile.** One row per realization: its driest and wettest 1-, 3- and 5-year means and its annual standard deviation as a percentage difference from the record, its longest dry and wet spells as a difference in days, and a basics flag that names any basic statistic outside tolerance. Rows are not ranked.
 - **Record length.** Length-dependent statistics are compared only when a realization is as long as the observed record.
+- **Selection.** The ensemble check says which statistics the annual-trace filter already selects on, because the realizations cannot differ much from the record on those.
 
 Out of scope: automatic selection of a set of realizations that spans dry to wet, any change to generation or to the WARM trace filter, and `blueearth_cst`, which does not read the score or rank.
 
@@ -69,10 +69,21 @@ Literature, with how far each source was read:
 - Whateley, Steinschneider and Brown (2016), abstract: a subset of realizations is selected to cover a wide range of risk, from climate statistics or from a storage calculation. The criteria were not read.
 - Not found: any study that ranks single realizations by closeness to observations, or a standard per-realization variability score. The two-table design is this task's proposal.
 
-Reasoning, not from a source: if the generator is right, about half of the same-length realizations should have a worse drought than the record; with 11 realizations the observed value falls outside their range about one time in six by chance.
+Reasoning, not from a source: for a statistic the generator is not selected on, about half of the same-length realizations should lie above the observed value, and with 11 realizations the observed value falls outside their range about one time in six by chance. This does not hold for the annual mean and standard deviation of precipitation. The 11 realizations come from 50,000 annual traces filtered by `filter_warm_pool()` on the mean, standard deviation, tail mass and spectrum of annual precipitation (default bounds: mean and standard deviation within 3 %).
+
+Prototype on the Ntoum run, 2026-12-21 ([tables](prototype-tables.md)); its values for monthly and annual means match those saved by the package:
+
+- The observed value lies inside the range of the 11 realizations for 14 of 17 statistics.
+- Outside the range: the standard deviation of annual temperature (0.44 °C observed, 0.17 to 0.25 simulated) and the mean dry and wet spell lengths (3.16 and 14.1 days observed; all 11 realizations are shorter, by a median of 6 % and 3 %). The observed temperature record may hold a warming trend that the generator does not reproduce; the prototype does not separate it.
+- Multi-year droughts are not biased: 5 of 11 realizations have a drier 3-year mean than the record and 8 of 11 a drier 5-year mean. The deepest simulated 5-year drought is 3.7 % below the record's.
+- The longest dry spell is shorter than observed in 9 of 11 realizations (median 38.7 against 46.8 days).
+- On the selected statistics the realizations differ from the record by -0.9 to +1.8 % in the annual mean and -11 to +11 % in the standard deviation. Their range covers 50 to 58 % of the record's 95 % sampling range, where 11 independent samples would be expected to cover about 80 %.
+- The old rank says nothing about these properties: rank 1 has the second-largest difference in standard deviation (+10.8 %), and the realization with the driest single year (-8.5 %) is rank 4.
 
 ## References
 
+- [Prototype tables](prototype-tables.md) — the ensemble check, the realization profile and the spread against the record's sampling range, for the Ntoum run
+- [Prototype script](prototype.R) — computes the tables from the saved run; its input sits in the untracked `.tmp/` folder
 - `R/evaluate_generator.R` — `.summarize_realization_fit()` and `.print_fit_summary_table()`, the code to replace
 - `tests/testthat/helper-baseline.R` — the baseline fingerprint hashes `fit_summary`
 - `vignettes/getting_started.qmd` — the section that explains the score and rank
