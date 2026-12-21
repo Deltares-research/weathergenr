@@ -182,14 +182,16 @@
 #' observed value, and \code{outside_range}, the statistics in which the
 #' realization lies outside the sampling range of the record. A difference is
 #' in percent of the observed value, or in the units of the statistic where
-#' \code{difference} is \code{"absolute"}. A statistic named in
+#' \code{difference} is \code{"absolute"}: lengths in days, annual means of
+#' the other variables and the lag-1 correlation. A statistic named in
 #' \code{outside_range} is not a failure: among many statistics and
 #' realizations some values fall outside the range by chance.
 #'
 #' Realizations from [generate_weather()] follow annual series that were
-#' selected to match the record, see [filter_warm_pool()]. The mean and the
-#' standard deviation of the annual values of that variable therefore agree
-#' with the record by construction.
+#' selected to match the record in mean and standard deviation, see
+#' [filter_warm_pool()]. Closeness of these two statistics of that variable is
+#' therefore expected, and the daily series still differ from the annual series
+#' they follow.
 #'
 #' @section Statistics:
 #' Each entry of \code{attr(out, "statistics")} is the table its plot is drawn

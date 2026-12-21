@@ -238,7 +238,8 @@
 }
 
 # The statistics of the ensemble check in the order they are reported: their
-# labels, whether a realization's difference from the record is a percentage,
+# labels, whether a realization's difference from the record is a percentage or,
+# for lengths in days, means of other variables and the correlation, absolute,
 # whether they depend on the length of the series, and whether they can be
 # recomputed for resampled years.
 .ensemble_registry <- function(variables, variable_labels, windows, heat_var, cold_var) {
@@ -260,7 +261,7 @@
   rows <- c(
     list(
       row("precip_annual_mean", "Annual precipitation, mean"),
-      row("precip_annual_sd", "Annual precipitation, standard deviation"),
+      row("precip_annual_sd", "Annual precipitation, SD"),
       row("precip_annual_lag1", "Annual precipitation, lag-1 correlation", "absolute", resampled = FALSE)
     ),
     multi_year("driest_", "Driest"),
@@ -268,10 +269,10 @@
     list(
       row("wet_days", "Wet days per year"),
       row("very_wet_days", "Very wet days per year"),
-      row("dry_spell_mean", "Dry spell, mean length (days)"),
-      row("dry_spell_longest", "Dry spell, longest (days)", length_dependent = TRUE),
-      row("wet_spell_mean", "Wet spell, mean length (days)"),
-      row("wet_spell_longest", "Wet spell, longest (days)", length_dependent = TRUE),
+      row("dry_spell_mean", "Dry spell, mean length (days)", "absolute"),
+      row("dry_spell_longest", "Dry spell, longest (days)", "absolute", length_dependent = TRUE),
+      row("wet_spell_mean", "Wet spell, mean length (days)", "absolute"),
+      row("wet_spell_longest", "Wet spell, longest (days)", "absolute", length_dependent = TRUE),
       row("wettest_day_mean", "Wettest day of the year, mean"),
       row("wettest_day_record", "Wettest day of the record", length_dependent = TRUE),
       row("wettest_5day_mean", "Wettest 5 days of the year, mean")
@@ -279,18 +280,18 @@
     unlist(lapply(others, function(v) {
       list(
         row(paste0(v, "_annual_mean"), paste0("Annual ", labels[[v]], ", mean"), "absolute"),
-        row(paste0(v, "_annual_sd"), paste0("Annual ", labels[[v]], ", standard deviation without trend"))
+        row(paste0(v, "_annual_sd"), paste0("Annual ", labels[[v]], ", SD without trend"))
       )
     }), recursive = FALSE),
     if (!is.null(heat_var)) list(
       row("heat_waves", "Heat waves per year"),
-      row("heat_wave_mean", "Heat wave, mean length (days)"),
-      row("heat_wave_longest", "Heat wave, longest (days)", length_dependent = TRUE)
+      row("heat_wave_mean", "Heat wave, mean length (days)", "absolute"),
+      row("heat_wave_longest", "Heat wave, longest (days)", "absolute", length_dependent = TRUE)
     ),
     if (!is.null(cold_var)) list(
       row("cold_spells", "Cold spells per year"),
-      row("cold_spell_mean", "Cold spell, mean length (days)"),
-      row("cold_spell_longest", "Cold spell, longest (days)", length_dependent = TRUE)
+      row("cold_spell_mean", "Cold spell, mean length (days)", "absolute"),
+      row("cold_spell_longest", "Cold spell, longest (days)", "absolute", length_dependent = TRUE)
     )
   )
   do.call(rbind, rows)
@@ -394,6 +395,9 @@
     Above = ifelse(is.na(check$n_above), "-", paste(check$n_above, "of", check$n_realizations)),
     Outside = ifelse(is.na(check$n_outside), "-", as.character(check$n_outside))
   )
+  # One block of columns: a wrapped table cannot be read across.
+  old <- options(width = max(getOption("width"), 160L))
+  on.exit(options(old), add = TRUE)
   cat("\n Ensemble check: observed record against", check$n_realizations[1L], "realizations\n\n")
   print(shown, row.names = FALSE, right = FALSE)
   cat("\n Median and Range: across realizations. Above: realizations above the observed value.\n",

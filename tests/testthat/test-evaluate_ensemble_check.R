@@ -161,6 +161,10 @@ test_that(".ensemble_tables places the record among the realizations", {
   # A correlation differs in its own units, and scaling leaves it unchanged.
   expect_equal(at("precip_annual_lag1")$difference, "absolute")
   expect_equal(fit$precip_annual_lag1, c(0, 0))
+  # Lengths differ in days: both realizations have the record's spells.
+  expect_equal(at("dry_spell_longest")$difference, "absolute")
+  expect_equal(fit$dry_spell_longest, c(0, 0))
+  expect_equal(at("wet_days")$difference, "percent")
 
   # The sampling range holds the record, is given only where the order of the
   # years does not matter, and marks the realization that lies outside it.
