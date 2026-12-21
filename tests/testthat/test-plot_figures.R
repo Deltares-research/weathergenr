@@ -20,7 +20,7 @@ make_power_plot <- function(...) {
 test_that("figures of one type share their widths and panel proportions", {
   # Square panels: the same height per row in every grid on the same page width.
   expect_equal(unname(.figure_canvas("scatter", 4, 1)), c(180, 52))
-  expect_equal(unname(.figure_canvas("scatter", 3, 2)), c(140, 280 / 3 + 7))
+  expect_equal(unname(.figure_canvas("scatter", 3, 2)), c(180, 127))
   for (columns in 1:4) {
     one <- .figure_canvas("scatter", columns, 1)
     two <- .figure_canvas("scatter", columns, 2)

@@ -24,7 +24,9 @@
   ink = "#203344", muted = "#526778", frame = "#90A4AE", grid = "#E4EAEC"
 )
 
-# Page sizes in mm by figure type. Figures of one type with the same number of
+# Page sizes in mm by figure type. All type is 7 pt, so the pages are close to
+# 180 mm wide to keep the text equally small in every figure; one or two square
+# panels take a narrower page. Figures of one type with the same number of
 # columns have the same width, and their panels the same proportions.
 # - scatter: square observed-against-simulated panels
 # - months:  panels with the calendar months on the x-axis
@@ -38,13 +40,13 @@
   pick <- function(widths) widths[[min(columns, length(widths))]]
   size <- switch(type,
     scatter = {
-      width <- pick(c(55, 95, 140, 180))
+      width <- pick(c(90, 130, 180, 180))
       c(width, rows * width / columns + 7)
     },
-    months = c(pick(c(95, 140, 180)), 55 * rows + 3),
-    wide = c(140, 66),
-    tall = c(if (columns > 1L) 180 else 140, if (columns > 1L) 100 else 84),
-    small = c(if (columns > 4L) 180 else 140, 27 * rows + 14)
+    months = c(pick(c(130, 180, 180)), pick(c(65, 60, 55)) * rows + 3),
+    wide = c(180, 85),
+    tall = c(180, 100),
+    small = c(180, (if (columns > 4L) 27 else 34) * rows + 14)
   )
   c(width = size[[1L]], height = size[[2L]])
 }

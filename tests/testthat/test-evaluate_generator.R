@@ -734,9 +734,9 @@ test_that("create_all_diagnostic_plots saves every figure at its own size", {
     expect_false("device" %in% names(a))
   }
   size <- function(file) unlist(captured[[file]][c("width", "height")], use.names = FALSE) * 25.4
-  expect_equal(size("daily_mean.png"), c(95, 54.5))
+  expect_equal(size("daily_mean.png"), c(130, 72))
   expect_equal(size("daily_mean.png"), size("crossgrid_correlations.png"))
-  expect_equal(size("spell_length.png"), c(95, 102))
+  expect_equal(size("spell_length.png"), c(130, 137))
 
   # The captions are kept beside the figures, not in them.
   captions <- readLines(file.path(out_dir, "figure_captions.md"), encoding = "UTF-8")
