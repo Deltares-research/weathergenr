@@ -227,12 +227,17 @@ Error of each choice minus the error of always using 3, over all grids and recor
 | 70 percent share, none below 5 percent | 0.40 (0.13) | 0.45 (0.18) |
 | Broken stick | 0.42 (0.16) | 0.45 (0.16) |
 | Effective number, rounded | 0.31 (0.13) | 0.43 (0.16) |
+| 70 percent share, at least 2 | 0.19 (0.08) | 0.34 (0.11) |
+| Broken stick, at least 2 | 0.19 (0.13) | 0.30 (0.15) |
+| Effective number, at least 2 | 0.16 (0.10) | 0.32 (0.12) |
 
 - Most of the gain comes with the second component, also on 5x5 grids. The third adds a little and a fourth nothing.
-- No rule beats a constant of 3. They lose mainly by choosing 1 on 5x5 grids. Without the area-average statistic the order stays the same but the differences shrink to 0.2 to 0.3, one to three standard errors.
+- No rule beats a constant of 3. They lose mainly by choosing 1 on 5x5 grids. On the two spatial statistics alone (spread around the area average, cell correlations) their deficit is within about 1.5 standard errors.
+- With a floor of 2, added after these results were seen, the rules do as well as always 2 and still not better than 3.
+- That at least 2 are needed is well supported. The advantage of 3 over 2 is modest: 2 to 3 percent of the total error, and 0.05 (0.08) and 0.23 (0.14) without the area-average statistic.
 - The best count per climate is not a property of the climate: it scatters from 0 to 5 over the grids.
 - A lower ceiling for short records does not help consistently: with 20 years, 2 is better on 15x15 and 3 on 9x9 and 5x5.
-- One component is no better than the area average, on any grid.
+- One component gives little and inconsistent gain over the area average, and none in the spread between cells or in component 2.
 - Components do not shorten the spell error noticeably. The change of daily step does: at 3 components on 15x15, dry / wet spells go from -7.8 / -7.1 on the tag to -6.5 / -5.5 on `b502f68`, and the run takes about 40 percent of the time.
 - 2x2 grids (`b502f68`, 45 years, 16 runs): 3 components do no harm and little good. Against the area average: area-average variability 11.9 and 11.7, spread around it -13.1 and -14.9, driest 3 years -5.3 and -6.3, dry / wet spell -4.1 / -2.9 and -4.3 / -3.7.
 - Limits: grids larger than 15x15, and 2x2 grids with short records, were not run, the eight climates also served to form the expectation of 3, and sub-grids and records of one climate are not independent.

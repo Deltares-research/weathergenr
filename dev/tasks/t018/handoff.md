@@ -39,7 +39,7 @@ Improve weathergenr as a general generator, on small and large grids: simulated 
 
 ## Open: number of components
 
-The method is undecided. The literature screening and the count each rule gives are done (task note, "Number of components: literature and rules"); the owner chose three rules to compare. Result (task note, "fixed counts compared"): 2 or more components are needed, 3 is as good as 4 or 5, and no rule beats a constant of 3. Proposed, not agreed: a fixed default of 3, limited by the number of cells, with `n_components` as the user setting.
+The method is undecided. The literature screening and the count each rule gives are done (task note, "Number of components: literature and rules"); the owner chose three rules to compare. Result (task note, "fixed counts compared"): 2 or more components are needed, 3 is as good as 4 or 5, and no rule beats a constant of 3. With a floor of 2 the rules do as well as always 2. Proposed, not agreed: a fixed default of 3, limited by the number of cells, with `n_components` as the user setting. This conflicts with decision 4 above, so the owner has to replace that decision or choose a rule with a floor of 2, for example the effective number of patterns.
 
 Earlier candidate, which did not beat the constant: the fewest components that together explain at least 70 percent of annual variance, none below 5 percent, with a user setting such as `n_components` and the choice reported in the log. It gives 1 on every 2x2 grid; on 15x15 grids 2 in Bergen and Seville, 4 in Manaus and 3 elsewhere. The thresholds are common-sense values.
 
