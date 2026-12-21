@@ -22,13 +22,13 @@ updated: 2026-12-21
 
 ## Progress
 
-- [ ] S1 Land t015, the eight test climates and the larger extents
+- [x] S1 Land t015, the eight test climates and the larger extents
 - [ ] S2 Fix t009, so that verbose and variable_labels reach the evaluation
 - [ ] S3 Group NEWS into breaking changes, new features and fixes, and add a short upgrade guide
 - [ ] S4 Install the build and run blueearth_cst against it, without changing its pin
 - [ ] S5 Follow dev/workflows/release-and-publish.md up to the tag: bump, gates, articles and site
 - [ ] S6 Owner approves the push, the tag and the GitHub release
-- [ ] S7 Publish the weathergenr-climates-v1 release with the 15 x 15 files
+- [x] S7 Publish the weathergenr-climates-v1 release with the 15 x 15 files — published 2026-12-21
 - [ ] S8 Hand the new pin and the upgrade guide to blueearth_cst
 
 ## Decision
