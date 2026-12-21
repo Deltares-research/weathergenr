@@ -5,7 +5,7 @@ sequence: 18
 status: backlog
 area: 
 waiting_on: owner
-waiting_for: approve testing improvements to the chain
+waiting_for: confirm testing the rule for the number of components
 queue:
 created: 2026-12-21
 updated: 2026-12-21
@@ -22,6 +22,8 @@ updated: 2026-12-21
 
 ## Progress
 
+Next: Read `handoff.md`, confirm its step 1 with the owner, then compare the thresholds for the number of components.
+
 - [x] S1 Measure and prototype across the eight climates
 - [x] S2 Decide with the owner whether jumps follow the most similar day
 - [ ] S3 Implement, including the spell factors
@@ -32,7 +34,7 @@ updated: 2026-12-21
 
 2026-12-21, owner: the Markov chain stays the step that decides wet and dry days, because it is fundamental to the method. The prototype without the chain is not adopted. The remaining steps apply to an improved chain.
 
-2026-12-21, owner: build on the principal-component approach of the 2018 San Francisco study (SFPUC technical report 1), extended with several components and the Markov chain, and use the daily step of 2.2.2, from before 18 December, as the baseline.
+2026-12-21, owner: build on the principal-component approach of the owner's San Francisco study of 2018, extended with several components and the Markov chain, and use the daily step of 2.2.2, from before 18 December, as the baseline.
 
 ## Evidence
 
@@ -121,6 +123,8 @@ The wavelet model runs on each leading component of standardized annual rain per
 
 ## References
 
+- `handoff.md`: where the work stands and how to continue; read first
+- `prototype-ncomp.R`: rules for the number of components
 - `method-review.md`: the review, with the tests required before a merge
 - `prototype-bias.R`: the test of the rain bias
 - `prototype-chain.R`: the versions that keep the chain; reads `prototype-variants.R` as `variants.R` for the statistics

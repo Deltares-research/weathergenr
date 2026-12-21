@@ -3,7 +3,7 @@
 #  srch = day chosen by spatial patterns among all analogue years; c75 = continue on 75 percent of days
 #  every = the chain draws every day, and the next observed day is used only when it has the drawn state
 A <- commandArgs(TRUE); S <- A[1]; DIR <- A[2]; NR <- as.integer(A[3]); V <- strsplit(A[4],",")[[1]]
-L <- readLines(file.path(S,"variants.R")); one1 <- function(p){g<-grep(p,L,fixed=TRUE);stopifnot(length(g)==1);g}
+L <- readLines(file.path(S,"prototype-variants.R")); one1 <- function(p){g<-grep(p,L,fixed=TRUE);stopifnot(length(g)==1);g}
 STAT <- L[one1("  stat <- function(ix){"):(one1("  o <- stat(seq_along(d));")-1)]
 prep <- function(y,D,o) {
   yr <- order(abs(D$ann-D$ann[y]))[1:7]; S <- unlist(D$rows[yr]); w <- rep(1/(1:7),each=365); w <- w/mean(w); m <- D$mo[S]; p <- D$ap[S]; q <- weathergenr:::.weighted_quantile; n <- length(S)
@@ -46,7 +46,7 @@ job <- function(j) { site <- J$site[j]; v <- J$v[j]; o <- opt(v); CACHE <<- list
   z <- sapply(seq_len(NR),function(r) { a <- stat(sim(D,o,2000L+r)); c(a,CHAIN=USED) }); q <- setdiff(names(o1),c("WEEK","CORT")); z[q,] <- 100*(z[q,]/o1[q]-1); for (n in c("WEEK","CORT","CHAIN")) z[n,] <- 100*z[n,]
   data.frame(site=substr(sub("weathergenr-climates_","",sub(".nc","",site,fixed=TRUE)),1,8),v,rep=seq_len(NR),t(z)) }
 J <- expand.grid(v=V,site=list.files(DIR,pattern="nc$"),stringsAsFactors=FALSE); cl <- parallel::makeCluster(as.integer(A[5])); parallel::clusterExport(cl,setdiff(ls(),"cl")); invisible(parallel::clusterEvalQ(cl,library(weathergenr)))
-r <- do.call(rbind,parallel::parLapplyLB(cl,seq_len(nrow(J)),job,chunk.size=1)); parallel::stopCluster(cl); saveRDS(r,file.path(S,paste0("window-",basename(DIR),"-",NR,".rds"))); options(width=210)
+r <- do.call(rbind,parallel::parLapplyLB(cl,seq_len(nrow(J)),job,chunk.size=1)); parallel::stopCluster(cl); dir.create(file.path(S,".tmp"),FALSE); saveRDS(r,file.path(S,".tmp",paste0("window-",basename(DIR),"-",NR,".rds"))); options(width=210)
 M <- c("dry","wet","drymax","wetdays","pmean","p99","p5day","heat","cold","annsd","WEEK","CHAIN"); cat("mean over climates, % (standard error)\n")
 print(noquote(sapply(M,function(m) sapply(V,function(v){x<-r[r$v==v,]; s<-tapply(x[[m]],x$site,mean); se<-tapply(x[[m]],x$site,function(q) sd(q)/sqrt(length(q))); sprintf("%5.1f (%.1f)",mean(s),sqrt(sum(se^2))/length(s))}))))
 for (m in c("dry","wet")) { cat("\n",m,"by climate\n"); print(round(tapply(r[[m]],list(r$v,r$site),mean)[V,,drop=FALSE],1)) }

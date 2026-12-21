@@ -1,9 +1,13 @@
+# Usage, from the repository root:
+#   Rscript dev/tasks/t018/prototype-components.R dev/tasks/t018 <data folder> <runs> <variant,variant,...> <workers>
+# Variants: old = daily step of 2.2.2, base = current daily step; add +pc1, +pc3 or +pc5 for the number of
+# components of annual rain. Every variant uses simulated annual targets from the wavelet model.
 # Prototype: improvements that keep the Markov chain. Options, joined by "+":
 #  s4 = separate state for days with a trace of rain (up to 1 mm); o2 = chain looks back two days
 #  srch = day chosen by spatial patterns among all analogue years; c75 = continue on 75 percent of days
 #  every = the chain draws every day, and the next observed day is used only when it has the drawn state
 A <- commandArgs(TRUE); S <- A[1]; DIR <- A[2]; NR <- as.integer(A[3]); V <- strsplit(A[4],",")[[1]]
-L <- readLines(file.path(S,"variants.R")); one1 <- function(p){g<-grep(p,L,fixed=TRUE);stopifnot(length(g)==1);g}
+L <- readLines(file.path(S,"prototype-variants.R")); one1 <- function(p){g<-grep(p,L,fixed=TRUE);stopifnot(length(g)==1);g}
 STAT <- L[one1("  stat <- function(ix){"):(one1("  o <- stat(seq_along(d));")-1)]
 prep <- function(y,D,o) {
   yr <- order(colSums((t(D$score)-D$target[y,])^2))[1:7]; S <- unlist(D$rows[yr]); w <- rep(1/(1:7),each=365); w <- w/mean(w); m <- D$mo[S]; p <- D$ap[S]; q <- weathergenr:::.weighted_quantile; n <- length(S)
@@ -49,7 +53,7 @@ job <- function(j) { site <- J$site[j]; v <- J$v[j]; o <- opt(v); CACHE <<- list
     weathergenr::filter_warm_pool(obs_series=x-m,sim_series=p,n_select=NR,seed=seed+1L,make_plots=FALSE,verbose=FALSE,wavelet_args=list(signif_level=.9,noise_type="red",period_lower_limit=2,detrend=TRUE))$selected+m }
   Z <- scale(AN); pc <- prcomp(Z,center=FALSE); obsPC <- pc$x; oc <- cor(AN); up <- upper.tri(oc)
   if (o$nc==0L) { D$score <- matrix(ann); TG <- list(warm(ann,11L)) } else { D$score <- obsPC[,seq_len(o$nc),drop=FALSE]; TG <- lapply(seq_len(o$nc),function(q) warm(D$score[,q],11L+100L*q)) }
-  if (o$old) { OLD <- new.env(parent=asNamespace("weathergenr")); L2 <- readLines(file.path(S,"resample-222.R")); g <- grep("candidates = obs_annual_precip,",L2,fixed=TRUE); L2[g] <- "candidates = SCORE,"; g <- grep("target = sim_annual_precip[y],",L2,fixed=TRUE); stopifnot(length(g)==1); L2[g] <- "target = TARGET[y,],"; eval(parse(text=L2),OLD) }
+  if (o$old) { OLD <- new.env(parent=asNamespace("weathergenr")); L2 <- system2("git",c("show","v2.2.2:R/resample.R"),stdout=TRUE); g <- grep("candidates = obs_annual_precip,",L2,fixed=TRUE); L2[g] <- "candidates = SCORE,"; g <- grep("target = sim_annual_precip[y],",L2,fixed=TRUE); stopifnot(length(g)==1); L2[g] <- "target = TARGET[y,],"; eval(parse(text=L2),OLD) }
   z <- sapply(seq_len(NR),function(r) { D$target <- sapply(TG,function(g) g[,r]); D$target <- matrix(D$target,ny); ix <- if (o$old) { OLD$SCORE <- D$score; OLD$TARGET <- D$target; d2 <- as.Date("1981-01-01"); dd <- data.frame(date=d,month=mo,day=as.integer(format(d,"%d")),wyear=yr)
       match(OLD$resample_weather_dates(ann,ann,D$ap,D$at,yr[1],ny,dd,dd,1,annual_knn_n=120,wet_q=.3,extreme_q=.8,seed=2000L+r),d) } else sim(D,o,2000L+r); a <- stat(ix)
     sy <- rep(seq_len(ny),each=365); A2 <- rowsum(PAL[ix,],sy)/365; P2 <- sweep(sweep(A2,2,attr(Z,"scaled:center")),2,attr(Z,"scaled:scale"),"/")%*%pc$rotation; sm <- interaction(sy,rep(mo[1:365],ny)); c2 <- cor(A2)
@@ -57,6 +61,6 @@ job <- function(j) { site <- J$site[j]; v <- J$v[j]; o <- opt(v); CACHE <<- list
   q <- setdiff(names(o1),c("WEEK","CORT","annsd")); z[q,] <- 100*(z[q,]/o1[q]-1); z["WEEK",] <- 100*z["WEEK",]; e <- c("cellsd","area_sd","sdPC1","sdPC2","sdPC3","dry3"); z[e,] <- 100*(z[e,]-1); z["corr",] <- 100*z["corr",]
   data.frame(site=substr(sub("weathergenr-climates_","",sub(".nc","",site,fixed=TRUE)),1,8),v,rep=seq_len(NR),t(z)) }
 J <- expand.grid(v=V,site=list.files(DIR,pattern="nc$"),stringsAsFactors=FALSE); cl <- parallel::makeCluster(as.integer(A[5])); parallel::clusterExport(cl,setdiff(ls(),"cl")); invisible(parallel::clusterEvalQ(cl,library(weathergenr)))
-r <- do.call(rbind,parallel::parLapplyLB(cl,seq_len(nrow(J)),job,chunk.size=1)); parallel::stopCluster(cl); saveRDS(r,file.path(S,paste0("annual-",basename(DIR),"-",NR,".rds"))); options(width=210)
+r <- do.call(rbind,parallel::parLapplyLB(cl,seq_len(nrow(J)),job,chunk.size=1)); parallel::stopCluster(cl); dir.create(file.path(S,".tmp"),FALSE); saveRDS(r,file.path(S,".tmp",paste0("annual-",basename(DIR),"-",NR,".rds"))); options(width=210)
 M <- c("dry","wet","drymax","p5day","pmean","msd","WEEK","cellsd","area_sd","corr","sdPC1","sdPC2","sdPC3","dry3"); cat("mean over climates, change against observed in % (standard error); corr in points x100\n")
 print(noquote(t(sapply(M,function(m) sapply(V,function(v){x<-r[r$v==v,]; s<-tapply(x[[m]],x$site,mean); se<-tapply(x[[m]],x$site,function(q) sd(q)/sqrt(length(q))); sprintf("%5.1f (%.1f)",mean(s),sqrt(sum(se^2))/length(s))})))))
