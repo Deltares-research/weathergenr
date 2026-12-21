@@ -136,7 +136,8 @@ baseline_run_scenario <- function(cfg, ncdata, out_dir = tempfile("wgr-baseline-
     seed             = cfg$eval_seed
   )
 
-  list(gen = gen, fit_summary = attr(assessment, "fit_summary"))
+  list(gen = gen, fit_summary = attr(assessment, "fit_summary"),
+       ensemble_check = attr(assessment, "ensemble_check"))
 }
 
 # ------------------------------------------------------------------------------
@@ -160,14 +161,14 @@ BASELINE_SIGNIF <- 8L
 #'
 #' Two tiers:
 #'   * `hash_*` keys are exact -- the tripwire. Any change to the resampled
-#'     dates or the fit metrics moves them.
+#'     dates or the evaluation tables moves them.
 #'   * every other key is a rounded summary statistic whose only job is to say
 #'     *how* the output moved once the tripwire fires.
 #'
-#' `evaluate_weather_generator()` returns ggplot objects with `fit_summary` as an
-#' attribute, and its metadata embeds `Sys.Date()`. Only `fit_summary` is
-#' fingerprinted: the plots are ggplot2-version-sensitive and the date is not
-#' reproducible.
+#' `evaluate_weather_generator()` returns ggplot objects with `fit_summary` and
+#' `ensemble_check` as attributes, and its metadata embeds `Sys.Date()`. Only the
+#' two tables are fingerprinted: the plots are ggplot2-version-sensitive and the
+#' date is not reproducible.
 #' @noRd
 baseline_fingerprint <- function(scenario, res, cfg = NULL) {
 
@@ -230,10 +231,22 @@ baseline_fingerprint <- function(scenario, res, cfg = NULL) {
   add("eval.fit_n_rows", nrow(fit))
   add("eval.fit_columns", paste(names(fit), collapse = "|"))
 
+  check <- res$ensemble_check
+  if (!is.null(check)) {
+    check <- as.data.frame(check, stringsAsFactors = FALSE)
+    for (nm in names(check)[vapply(check, is.numeric, logical(1))]) {
+      check[[nm]] <- signif(check[[nm]], BASELINE_SIGNIF)
+    }
+    add("eval.hash_ensemble_check", rlang::hash(check))
+    add("eval.check_n_rows", nrow(check))
+  }
+
   for (i in seq_len(nrow(fit))) {
     rlz <- fit$rlz[i]
     for (nm in num_cols) {
       if (identical(nm, "rlz")) next
+      # A statistic that is not compared has no value; the hash above covers it.
+      if (is.na(fit[[nm]][i])) next
       add(paste0("eval.rlz", rlz, ".", nm), .baseline_num(fit[[nm]][i]))
     }
   }

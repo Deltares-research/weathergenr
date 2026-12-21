@@ -185,9 +185,13 @@ test_that("baseline fingerprinting is itself deterministic", {
     ),
     fit_summary = data.frame(
       rlz = c(1L, 2L),
-      rank = c(1L, 2L),
-      overall_score = c(0.5, 0.5),
-      mae_mean_precip = c(2.766108123456, 2.840301987654)
+      precip_annual_mean = c(2.766108123456, 2.840301987654),
+      outside_range = c("", "precip_annual_mean")
+    ),
+    ensemble_check = data.frame(
+      statistic = "precip_annual_mean",
+      observed = 1234.5678912345,
+      n_above = 1L
     )
   )
 
@@ -195,7 +199,8 @@ test_that("baseline fingerprinting is itself deterministic", {
   b <- baseline_fingerprint("stub", fake)
 
   expect_identical(a, b)
-  expect_true(all(c("gen.hash_resampled", "eval.hash_fit_summary") %in% a$key))
+  expect_true(all(c("gen.hash_resampled", "eval.hash_fit_summary",
+                    "eval.hash_ensemble_check") %in% a$key))
 
   # The NA in rlz_1 must be visible in the fingerprint, not silently dropped:
   # unfilled simulated days are exactly the kind of regression this guards.
@@ -204,8 +209,9 @@ test_that("baseline fingerprinting is itself deterministic", {
   # Rounding must actually bite, otherwise the "platform-tolerant" claim in
   # helper-baseline.R is false.
   fake_jittered <- fake
-  fake_jittered$fit_summary$mae_mean_precip <-
-    fake$fit_summary$mae_mean_precip * (1 + 1e-14)
+  fake_jittered$fit_summary$precip_annual_mean <-
+    fake$fit_summary$precip_annual_mean * (1 + 1e-14)
+  fake_jittered$ensemble_check$observed <- fake$ensemble_check$observed * (1 + 1e-14)
   expect_identical(
     baseline_fingerprint("stub", fake_jittered)$value,
     a$value

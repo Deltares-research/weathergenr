@@ -66,7 +66,7 @@ make_test_grid_df <- function(dates, id_shift = 0) {
   .mock_summarize_observed_data <- function(daily_obs, variables, grid_count,
                                             wet_quantile, extreme_quantile,
                                             year_start_month = 1L,
-                                            wet_threshold = NULL) {
+                                            wet_threshold = NULL, ...) {
 
     # thresholds table used by .summarize_simulated_data()
     mc_thresholds <- dplyr::tibble(
@@ -76,7 +76,7 @@ make_test_grid_df <- function(dates, id_shift = 0) {
       extreme.th = 0
     )
 
-    # minimal long tables used by .summarize_realization_fit() (but we mock that too)
+    # minimal long tables; .ensemble_tables() is mocked too
     empty_tbl <- dplyr::tibble()
 
     list(
@@ -95,7 +95,7 @@ make_test_grid_df <- function(dates, id_shift = 0) {
   # Minimal simulated results structure
   .mock_summarize_simulated_data <- function(daily_sim, n_realizations, variables, mc_thresholds,
                                              year_start_month = 1L,
-                                             parallel = FALSE, n_cores = NULL, seed = NULL) {
+                                             parallel = FALSE, n_cores = NULL, seed = NULL, ...) {
 
     empty_tbl <- dplyr::tibble()
 
@@ -114,12 +114,16 @@ make_test_grid_df <- function(dates, id_shift = 0) {
     list()
   }
 
-  # Deterministic, minimal fit summary required by tests
-  .mock_summarize_realization_fit <- function(obs_results, sim_results, variables) {
-    dplyr::tibble(
-      rlz = 1L,
-      rank = 1L,
-      overall_score = 0
+  # Deterministic, minimal tables required by tests
+  .mock_ensemble_tables <- function(...) {
+    list(
+      ensemble_check = data.frame(
+        statistic = "precip_annual_mean", label = "Annual precipitation, mean",
+        observed = 1, median = 1, min = 1, max = 1, n_above = 0L, n_realizations = 1L,
+        record_low = NA_real_, record_high = NA_real_, n_outside = NA_integer_,
+        difference = "percent", comparable = TRUE
+      ),
+      fit_summary = data.frame(rlz = 1L, precip_annual_mean = 0, outside_range = "")
     )
   }
 
@@ -128,7 +132,7 @@ make_test_grid_df <- function(dates, id_shift = 0) {
     .summarize_observed_data = .mock_summarize_observed_data,
     .summarize_simulated_data = .mock_summarize_simulated_data,
     .build_plot_data = .mock_build_plot_data,
-    .summarize_realization_fit = .mock_summarize_realization_fit
+    .ensemble_tables = .mock_ensemble_tables
   )
 
   force(code)
@@ -192,10 +196,11 @@ testthat::test_that("evaluate_weather_generator returns weather_assessment with 
     testthat::expect_true(inherits(out$daily_sd, "ggplot"))
     testthat::expect_true(inherits(out$annual_precip, "ggplot"))
 
-    # Check fit_summary attribute
+    # Check the two tables
     fit_summary <- attr(out, "fit_summary")
     testthat::expect_true(is.data.frame(fit_summary))
-    testthat::expect_true(all(c("rlz", "rank", "overall_score") %in% names(fit_summary)))
+    testthat::expect_true("rlz" %in% names(fit_summary))
+    testthat::expect_true(is.data.frame(attr(out, "ensemble_check")))
 
     # Check metadata attribute
     metadata <- attr(out, "metadata")
@@ -946,116 +951,31 @@ testthat::test_that("prepare_evaluation_data applies water years when year_start
 })
 
 # ==============================================================================
-# .print_fit_summary_table(): the verbose-only fit summary
-#
-# This is the largest single uncovered block in the package. It is not mocked
-# by .with_fast_eval_mocks() -- it was dark only because every existing call to
-# evaluate_weather_generator() passes verbose = FALSE, and line
-# `if (isTRUE(verbose)) .print_fit_summary_table(fit_summary)` never fired.
-#
-# It is a pure printer, so it is driven directly here with synthetic summaries
-# that select each metric branch, plus one integration test that exercises the
-# verbose gate itself.
+# The ensemble check is printed on the verbose path only
 # ==============================================================================
 
-# A fit_summary carrying every metric the printer knows how to label.
-.make_fit_summary_full <- function(n = 3L) {
-  data.frame(
-    rlz                   = seq_len(n),
-    rank                  = seq_len(n),
-    mae_mean_precip       = seq(0.10, by = 0.01, length.out = n),
-    mae_mean_temp         = seq(0.20, by = 0.01, length.out = n),
-    mae_sd_precip         = seq(0.30, by = 0.01, length.out = n),
-    mae_days_Wet          = seq(0.40, by = 0.01, length.out = n),
-    mae_spell_Wet         = seq(0.50, by = 0.01, length.out = n),
-    mae_cor_crossgrid     = seq(0.60, by = 0.01, length.out = n),
-    mae_cor_intervariable = seq(0.70, by = 0.01, length.out = n),
-    overall_score         = seq(0.80, by = 0.01, length.out = n)
+testthat::test_that(".print_ensemble_check prints every statistic and marks missing values", {
+  check <- data.frame(
+    statistic = c("precip_annual_mean", "dry_spell_longest"),
+    label = c("Annual precipitation, mean", "Dry spell, longest (days)"),
+    observed = c(1234.5, 40), median = c(1200, 38), min = c(1100, 30), max = c(1300, 45),
+    n_above = c(2L, NA), n_realizations = 5L,
+    record_low = c(1150, NA), record_high = c(1320, NA), n_outside = c(1L, NA),
+    difference = "percent", comparable = c(TRUE, FALSE)
   )
-}
-
-testthat::test_that(".print_fit_summary_table reports when there is nothing to summarize", {
-  testthat::expect_output(
-    testthat::expect_null(weathergenr:::.print_fit_summary_table(NULL)),
-    "no fit metrics computed"
-  )
-
-  empty <- .make_fit_summary_full()[0, ]
-  testthat::expect_output(
-    testthat::expect_null(weathergenr:::.print_fit_summary_table(empty)),
-    "no fit metrics computed"
-  )
-})
-
-testthat::test_that(".print_fit_summary_table renders every metric it recognises", {
-  fs <- .make_fit_summary_full()
-
-  out <- capture.output(res <- weathergenr:::.print_fit_summary_table(fs))
+  out <- capture.output(res <- weathergenr:::.print_ensemble_check(check))
   txt <- paste(out, collapse = "\n")
 
-  # banner and column headers
-  testthat::expect_match(txt, "FIT ASSESSMENT SUMMARY - ALL REALIZATIONS", fixed = TRUE)
-  testthat::expect_match(txt, "Rlz")
-  testthat::expect_match(txt, "Rank")
-  testthat::expect_match(txt, "Score")
-
-  # the abbreviated display names for each metric family
-  testthat::expect_match(txt, "Mean.precip", fixed = TRUE)
-  testthat::expect_match(txt, "SD.precip", fixed = TRUE)
-  testthat::expect_match(txt, "Days.Wet", fixed = TRUE)
-  testthat::expect_match(txt, "Spell.Wet", fixed = TRUE)
-  testthat::expect_match(txt, "Cor.Cross", fixed = TRUE)
-  testthat::expect_match(txt, "Cor.Inter", fixed = TRUE)
-
-  # every legend branch in the description loop
-  testthat::expect_match(txt, "MAE of monthly means", fixed = TRUE)
-  testthat::expect_match(txt, "MAE of monthly standard deviations", fixed = TRUE)
-  testthat::expect_match(txt, "MAE of wet-day counts", fixed = TRUE)
-  testthat::expect_match(txt, "MAE of wet/dry spell lengths", fixed = TRUE)
-  testthat::expect_match(txt, "MAE of cross-grid correlations", fixed = TRUE)
-  testthat::expect_match(txt, "MAE of inter-variable correlations", fixed = TRUE)
-  testthat::expect_match(txt, "Normalized overall score", fixed = TRUE)
-
-  # closing block: best is the first row, worst the last, plus a median
-  testthat::expect_match(txt, "Best realization", fixed = TRUE)
-  testthat::expect_match(txt, "Worst realization", fixed = TRUE)
-  testthat::expect_match(txt, "Median score", fixed = TRUE)
-  testthat::expect_match(txt, "0.8000")   # first row's overall_score
-  testthat::expect_match(txt, "0.8200")   # last row's overall_score
-
-  # one row printed per realization, and the input returned invisibly
-  testthat::expect_identical(res, fs)
-  testthat::expect_true(sum(grepl("^\\s*[0-9]", out)) >= nrow(fs))
+  testthat::expect_identical(res, check)
+  testthat::expect_match(txt, "against 5 realizations", fixed = TRUE)
+  testthat::expect_match(txt, "Annual precipitation, mean", fixed = TRUE)
+  testthat::expect_match(txt, "1,100 to 1,300", fixed = TRUE)
+  testthat::expect_match(txt, "2 of 5", fixed = TRUE)
+  # No count where the series differ in length, and no range for that row.
+  testthat::expect_match(txt, "30 to 45 +- +-")
 })
 
-testthat::test_that(".print_fit_summary_table falls back to the first mean metric when precip is absent", {
-  fs <- .make_fit_summary_full()
-  fs$mae_mean_precip <- NULL
-
-  txt <- paste(capture.output(weathergenr:::.print_fit_summary_table(fs)), collapse = "\n")
-
-  # with no precip column it takes the first remaining mae_mean_* instead
-  testthat::expect_match(txt, "Mean.temp", fixed = TRUE)
-  testthat::expect_false(grepl("Mean.precip", txt, fixed = TRUE))
-})
-
-testthat::test_that(".print_fit_summary_table prints a score-only table when no MAE metrics exist", {
-  minimal <- data.frame(rlz = 1:2, rank = 1:2, overall_score = c(0.25, 0.75))
-
-  txt <- paste(capture.output(weathergenr:::.print_fit_summary_table(minimal)), collapse = "\n")
-
-  testthat::expect_match(txt, "Score")
-  testthat::expect_match(txt, "Normalized overall score", fixed = TRUE)
-
-  # none of the MAE families should be advertised
-  testthat::expect_false(grepl("Mean\\.|SD\\.|Days\\.|Spell\\.|Cor\\.", txt))
-
-  # the summary block still resolves best/worst from the row order
-  testthat::expect_match(txt, "0.2500")
-  testthat::expect_match(txt, "0.7500")
-})
-
-testthat::test_that("evaluate_weather_generator prints the fit summary when verbose = TRUE", {
+testthat::test_that("evaluate_weather_generator prints the ensemble check when verbose = TRUE", {
 
   # The verbose path draws to the active graphics device. With none open, base
   # R opens one itself and leaves an Rplots.pdf behind in tests/testthat/, so
@@ -1109,8 +1029,8 @@ testthat::test_that("evaluate_weather_generator prints the fit summary when verb
     quiet <- paste(run(FALSE), collapse = "\n")
 
     # the table is emitted only on the verbose path
-    testthat::expect_match(loud, "FIT ASSESSMENT SUMMARY", fixed = TRUE)
-    testthat::expect_false(grepl("FIT ASSESSMENT SUMMARY", quiet, fixed = TRUE))
+    testthat::expect_match(loud, "Ensemble check", fixed = TRUE)
+    testthat::expect_false(grepl("Ensemble check", quiet, fixed = TRUE))
   })
 })
 
@@ -1125,7 +1045,7 @@ testthat::test_that("evaluate_weather_generator prints the fit summary when verb
 # The assessments below exercise the summarizing and correlation internals
 # that .with_fast_eval_mocks() stands in for:
 # .summarize_observed_data(), .summarize_simulated_data(),
-# .summarize_realization_fit(), .compute_timeseries_stats(),
+# .ensemble_tables(), .compute_timeseries_stats(),
 # .summarize_grouped_stats(), .compute_anomaly_correlations(),
 # .compute_conditional_precip_correlations(), .filter_correlation_pairs() and
 # .build_plot_data(). Small fixtures keep these checks fast.
@@ -1193,39 +1113,36 @@ testthat::test_that("evaluate_weather_generator produces a full assessment witho
   }
 
   # ---------------------------------------------------------------------------
-  # fit_summary: computed by the real .summarize_realization_fit()
+  # ensemble check and realization summary, from the real .ensemble_tables()
   # ---------------------------------------------------------------------------
+  check <- attr(out, "ensemble_check")
   fs <- attr(out, "fit_summary")
+  testthat::expect_true(is.data.frame(check))
   testthat::expect_true(is.data.frame(fs))
   testthat::expect_equal(nrow(fs), n_realizations)
+  testthat::expect_setequal(fs$rlz, seq_len(n_realizations))
 
-  # Metric columns the mocked summary never produces. Their presence is what
-  # distinguishes a real run from the stub.
-  real_metrics <- c(
-    "mae_mean_precip", "mae_mean_temp",
-    "mae_sd_precip", "mae_sd_temp",
-    "mae_days_Wet",
-    "mae_spell_Dry", "mae_spell_Wet",
-    "mae_cor_crossgrid", "mae_cor_intervariable"
+  # No realization is scored or ranked.
+  testthat::expect_false(any(c("rank", "overall_score") %in% names(fs)))
+  testthat::expect_false(any(startsWith(names(fs), "mae_")))
+  testthat::expect_named(fs, c("rlz", check$statistic, "outside_range"))
+
+  testthat::expect_contains(
+    check$statistic,
+    c("precip_annual_mean", "precip_annual_sd", "wet_days", "dry_spell_mean",
+      "wettest_day_mean", "wettest_5day_mean", "temp_annual_mean", "heat_waves", "cold_spells")
   )
-  testthat::expect_true(all(real_metrics %in% names(fs)))
-  # Dry days are the month length minus wet days, so a dry-day column would
-  # repeat mae_days_Wet and weight wet-day frequency twice in overall_score.
-  testthat::expect_false("mae_days_Dry" %in% names(fs))
+  # Two years are too few for a multi-year mean and for a sampling range.
+  testthat::expect_false(any(grepl("yr$", check$statistic)))
+  testthat::expect_true(all(is.na(check$record_low)))
+  testthat::expect_true(all(fs$outside_range == ""))
+  testthat::expect_true(all(check$n_realizations == n_realizations))
+  testthat::expect_true(all(check$min <= check$median & check$median <= check$max, na.rm = TRUE))
+  testthat::expect_true(all(check$n_above >= 0 & check$n_above <= n_realizations, na.rm = TRUE))
+
   days <- attr(out, "statistics")$wetdry_days_count
   testthat::expect_setequal(unique(as.character(days$stat[days$type == "days"])),
                             c("Dry", "Wet", "Very wet"))
-  for (m in real_metrics) {
-    testthat::expect_true(all(is.finite(fs[[m]])), info = m)
-    testthat::expect_true(all(fs[[m]] >= 0), info = m)   # MAEs are non-negative
-  }
-
-  # ranks are a permutation of 1..n, ordered best-first alongside the score
-  testthat::expect_setequal(fs$rank, seq_len(n_realizations))
-  testthat::expect_setequal(fs$rlz, seq_len(n_realizations))
-  testthat::expect_identical(fs$rank, sort(fs$rank))
-  testthat::expect_true(all(is.finite(fs$overall_score)))
-  testthat::expect_false(is.unsorted(fs$overall_score))
 
   # ---------------------------------------------------------------------------
   # metadata
@@ -1340,7 +1257,15 @@ testthat::test_that("evaluation retains the full observed period for a shorter s
 
   # The observed monthly means include all three water years, averaging to a
   # 4-degree offset. Either two-year window would have a different mean.
-  testthat::expect_equal(attr(out, "fit_summary")$mae_mean_temp, 0)
+  testthat::expect_equal(attr(out, "fit_summary")$temp_annual_mean, 0)
+  # Three observed years against two simulated: what depends on the length of a
+  # series is reported but not compared.
+  check <- attr(out, "ensemble_check")
+  by_length <- grepl("yr$|longest$|record$", check$statistic)
+  testthat::expect_contains(check$statistic[by_length], c("driest_1yr", "dry_spell_longest"))
+  testthat::expect_false(any(check$comparable[by_length]))
+  testthat::expect_true(all(is.na(check$n_above[by_length])))
+  testthat::expect_true(all(check$comparable[!by_length]))
   # Each series counts its own years from 1.
   args <- attr(out$annual_precip, "weathergenr_build")$args
   testthat::expect_equal(range(args$sim$year), c(1, 2))

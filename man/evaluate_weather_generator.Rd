@@ -26,7 +26,11 @@ evaluate_weather_generator(
   output_dir = NULL,
   plot_style = NULL,
   wet_threshold = 1,
-  plot_caption = FALSE
+  plot_caption = FALSE,
+  heat_var = NULL,
+  cold_var = NULL,
+  hot_q = 0.95,
+  cold_q = 0.05
 )
 }
 \arguments{
@@ -67,7 +71,7 @@ See the Saved diagnostics section of \code{\link[=export_weather_plot]{export_we
 \item{show_title}{Logical. Whether to add a title above each figure
 (default = \code{FALSE}).}
 
-\item{verbose}{Logical. Whether to emit console messages and the fit summary table.}
+\item{verbose}{Logical. Whether to emit console messages and the ensemble check.}
 
 \item{parallel}{Logical. Whether to parallelize per-realization summaries
 (default = \code{FALSE}).}
@@ -78,8 +82,9 @@ Defaults to available physical cores and is capped at \code{n_realizations}.}
 \item{eval_max_grids}{Integer. Maximum number of grid cells to evaluate (default = 25).
 If more grids are provided, a random subsample is used to control memory.}
 
-\item{seed}{Optional integer. Random seed for reproducible grid subsampling.
-If NULL and grids are subsampled, the selected grids can vary between runs.}
+\item{seed}{Optional integer. Random seed for reproducible grid subsampling
+and sampling ranges of the record. If NULL, the selected grids and the
+sampling ranges can vary between runs.}
 
 \item{plot_dpi}{Numeric. Raster resolution for saved diagnostic plots
 (default = 300). Rendering and writing the PNGs is roughly a quarter of an
@@ -109,12 +114,28 @@ units. \code{NULL} uses the \code{wet_q} quantile of each grid cell and month in
 \item{plot_caption}{Logical. Whether to also draw each caption below its saved
 figure (default = \code{FALSE}). The captions are always written to
 \code{figure_captions.md} in \code{out_dir}; see \code{\link[=figure_captions]{figure_captions()}}.}
+
+\item{heat_var, cold_var}{Character or \code{NULL}. The variables in \code{vars} whose
+daily values define hot and cold days, for the heat waves and cold spells
+of the ensemble check. \code{NULL} (default) uses \code{"temp_max"} for hot days and
+\code{"temp_min"} for cold days, or \code{"temp"} for either when those are not in
+\code{vars}. Without such a variable the statistics are left out.}
+
+\item{hot_q, cold_q}{Numbers between 0 and 1. A day is hot when its value
+exceeds the \code{hot_q} quantile (default 0.95) of the observed daily values of
+its grid cell, and cold when it is below their \code{cold_q} quantile (default
+0.05). Both quantiles are taken over the whole year.}
 }
 \value{
 A named list of \code{ggplot2} plot objects with class "weather_assessment".
 The returned object also contains attributes:
 \itemize{
-\item \code{fit_summary}: data frame of per-realization fit metrics and ranks.
+\item \code{ensemble_check}: data frame with one row per statistic,
+which places the observed value among the realizations. See the
+Ensemble check section.
+\item \code{fit_summary}: data frame with one row per realization, its
+difference from the observed record in each statistic. See the Ensemble
+check section.
 \item \code{metadata}: list with \code{n_grids}, \code{n_realizations},
 \code{variables}, and \code{assessment_date}.
 \item \code{statistics}: the statistics behind each plot, for drawing
@@ -126,8 +147,9 @@ order, as the plots. See the Statistics section.
 Run a comprehensive diagnostic evaluation comparing synthetic weather
 simulations against historical observations across multiple grid cells.
 Computes summary statistics, wet-day counts, wet and dry spell lengths, and
-inter-site correlations, and generates diagnostic plots to assess
-stochastic weather generator performance.
+inter-site correlations, generates diagnostic plots, and places each observed
+statistic among the realizations to assess stochastic weather generator
+performance.
 }
 \details{
 After leap-day removal, the function uses the longest contiguous block of
@@ -135,14 +157,22 @@ complete years in each series. This retains the full conditioning period for
 observations and allows the observed and simulated periods to differ in length.
 The annual precipitation plot shows both periods from their respective first
 years on a serial-year axis. The function optionally subsamples grid cells to
-manage memory and returns diagnostic plots alongside a fit table. Missing values
+manage memory and returns diagnostic plots alongside two tables. Missing values
 are ignored in summary statistics (\code{na.rm = TRUE}), and correlations use
 pairwise complete observations. If \code{parallel = TRUE}, per-realization summaries
 run on a cluster via \code{parallel::makeCluster()}; \code{n_cores} defaults to available
 physical cores and is capped at \code{n_realizations}. For small/medium workloads,
 cluster startup overhead can outweigh gains; parallelization is most beneficial
 with many realizations and/or large grid counts. Use \code{seed} for reproducible
-grid subsampling; the original RNG state is restored on exit.
+grid subsampling and sampling ranges; the original RNG state is restored on
+exit.
+
+The ensemble check places each observed statistic among the realizations, and
+the realization summary gives the difference of each realization from the
+observed record; see the Ensemble check section. Neither ranks the
+realizations. A realization that differs from the record is not a worse one:
+any series from the same climate differs from the record by chance, and a
+set of realizations is meant to show that variability.
 
 A day is wet when its precipitation exceeds \code{wet_threshold}, and dry
 otherwise. With \code{wet_threshold = NULL}, each grid cell and calendar month has
@@ -154,15 +184,73 @@ month it starts, so a spell can run past the end of that month. February 28
 and March 1 are consecutive. Spells cut off by the start or end of the
 series, by a missing value or by a gap in the dates have an unknown length
 and are left out. These rules apply equally to observed and simulated series.
-A month in which no complete spell starts has no mean spell length and is
-left out of the spell errors.
+A month in which no complete spell starts has no mean spell length.
 
 The longest spell of a year is the longest complete spell that starts in it.
 Observed and simulated years do not correspond, so these yearly values are
 compared by rank: each grid cell's values are sorted and read at as many
-evenly spaced probabilities as there are observed years. Very wet days and
-longest spells are diagnostics only and do not enter the fit score.
+evenly spaced probabilities as there are observed years.
 }
+\section{Ensemble check}{
+
+\code{attr(out, "ensemble_check")} has one row per statistic of a series as
+a whole. Years follow \code{year_start_month}. Annual precipitation is the
+sum of the daily values of a year, and the annual value of another variable
+is their mean; both are averaged over the grid cells. Days, spells and
+events are counted in each grid cell.
+\itemize{
+\item Annual precipitation: its mean, standard deviation and lag-1
+correlation, the driest and the wettest year, and the lowest and highest
+mean over 3, 5 and 10 consecutive years. A k-year mean is reported when
+the observed record has at least 3k years.
+\item Wet and very wet days per year, the mean and the longest length of
+dry and wet spells, the wettest day and the wettest 5 consecutive days of
+a year, averaged over the years, and the wettest day of the whole series.
+A generator that resamples observed days cannot exceed the wettest
+observed day.
+\item For every other variable, the mean of its annual values and their
+standard deviation after a linear trend is removed. A generator without
+a trend does not reproduce the trend of the record, so the variability
+around it is compared.
+\item Heat waves and cold spells, which are runs of at least 3 hot or
+cold days: their number per year and grid cell, and their mean and
+longest length. A trend in the record gathers its hot and cold days at
+the two ends and so lengthens the observed runs.
+}
+The columns are \code{statistic}, its \code{label}, the \code{observed}
+value, the \code{median}, \code{min} and \code{max} across realizations,
+\code{n_above}, the number of realizations above the observed value out of
+\code{n_realizations}, \code{record_low} and \code{record_high}, the
+sampling range of the record, \code{n_outside}, the number of realizations
+outside that range, \code{difference} and \code{comparable}.
+
+The sampling range of the record is the central 95 percent of a statistic
+over 1000 series, each as long as a realization and made of observed years
+drawn with replacement. It shows how far a statistic of a series of that
+length can differ from the record by chance, ignoring any persistence
+between years. It is given for statistics that do not depend on the order
+of the years, and for records of at least 10 years.
+
+The longest spells and events, the wettest day of the series and the
+multi-year means depend on the length of a series. When the observed and
+simulated series differ in length, their rows have \code{comparable = FALSE}
+and no \code{n_above}.
+
+\code{attr(out, "fit_summary")} has one row per realization: \code{rlz}, a
+column for each statistic with the difference of the realization from the
+observed value, and \code{outside_range}, the statistics in which the
+realization lies outside the sampling range of the record. A difference is
+in percent of the observed value, or in the units of the statistic where
+\code{difference} is \code{"absolute"}. A statistic named in
+\code{outside_range} is not a failure: among many statistics and
+realizations some values fall outside the range by chance.
+
+Realizations from \code{\link[=generate_weather]{generate_weather()}} follow annual series that were
+selected to match the record, see \code{\link[=filter_warm_pool]{filter_warm_pool()}}. The mean and the
+standard deviation of the annual values of that variable therefore agree
+with the record by construction.
+}
+
 \section{Statistics}{
 
 Each entry of \code{attr(out, "statistics")} is the table its plot is drawn
@@ -251,5 +339,9 @@ statistics <- attr(out, "statistics")
 identical(names(statistics), names(out))
 annual <- statistics$annual_precip$sim
 annual[annual$stat == "mean" & annual$variable == "precip", ]
+
+# Where the observed record sits among the realizations
+check <- attr(out, "ensemble_check")
+check[, c("label", "observed", "median", "n_above", "n_realizations")]
 
 }

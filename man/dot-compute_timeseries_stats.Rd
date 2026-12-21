@@ -4,7 +4,13 @@
 \alias{.compute_timeseries_stats}
 \title{Compute time series statistics}
 \usage{
-.compute_timeseries_stats(data, variables, mc_thresholds)
+.compute_timeseries_stats(
+  data,
+  variables,
+  mc_thresholds,
+  heat_var = NULL,
+  cold_var = NULL
+)
 }
 \arguments{
 \item{data}{Data frame with daily values and a \code{date} column.}

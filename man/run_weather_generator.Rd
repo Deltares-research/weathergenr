@@ -26,8 +26,9 @@ run_weather_generator(
 \item{config}{List. Full simulation/evaluation configuration. Entries are
 forwarded to \code{\link[=generate_weather]{generate_weather()}} and \code{\link[=evaluate_weather_generator]{evaluate_weather_generator()}} under
 the same names, including \code{warm_filter_bounds}, \code{relax_order},
-\code{variable_labels}, \code{plot_dpi}, \code{plot_device}, \code{plot_style}, \code{plot_caption} and
-\code{return_plots}.
+\code{variable_labels}, \code{plot_dpi}, \code{plot_device}, \code{plot_style}, \code{plot_caption},
+\code{return_plots}, and \code{heat_var}, \code{cold_var}, \code{hot_q} and \code{cold_q} for the
+heat waves and cold spells of the ensemble check.
 \code{wet_threshold} applies to the evaluation only; generation always uses \code{wet_q}.
 \code{list(wet_threshold = NULL)} evaluates with the \code{wet_q} quantile; without the
 entry the evaluation uses its default of 1 mm/day.
