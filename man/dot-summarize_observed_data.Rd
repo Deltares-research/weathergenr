@@ -11,7 +11,11 @@
   wet_quantile,
   extreme_quantile,
   year_start_month = 1L,
-  wet_threshold = NULL
+  wet_threshold = NULL,
+  heat_var = NULL,
+  cold_var = NULL,
+  hot_q = 0.95,
+  cold_q = 0.05
 )
 }
 \description{

@@ -4,8 +4,9 @@
 #' Run a comprehensive diagnostic evaluation comparing synthetic weather
 #' simulations against historical observations across multiple grid cells.
 #' Computes summary statistics, wet-day counts, wet and dry spell lengths, and
-#' inter-site correlations, and generates diagnostic plots to assess
-#' stochastic weather generator performance.
+#' inter-site correlations, generates diagnostic plots, and places each observed
+#' statistic among the realizations to assess stochastic weather generator
+#' performance.
 #'
 #' @details
 #' After leap-day removal, the function uses the longest contiguous block of
@@ -13,14 +14,22 @@
 #' observations and allows the observed and simulated periods to differ in length.
 #' The annual precipitation plot shows both periods from their respective first
 #' years on a serial-year axis. The function optionally subsamples grid cells to
-#' manage memory and returns diagnostic plots alongside a fit table. Missing values
+#' manage memory and returns diagnostic plots alongside two tables. Missing values
 #' are ignored in summary statistics (`na.rm = TRUE`), and correlations use
 #' pairwise complete observations. If `parallel = TRUE`, per-realization summaries
 #' run on a cluster via `parallel::makeCluster()`; `n_cores` defaults to available
 #' physical cores and is capped at `n_realizations`. For small/medium workloads,
 #' cluster startup overhead can outweigh gains; parallelization is most beneficial
 #' with many realizations and/or large grid counts. Use `seed` for reproducible
-#' grid subsampling; the original RNG state is restored on exit.
+#' grid subsampling and sampling ranges; the original RNG state is restored on
+#' exit.
+#'
+#' The ensemble check places each observed statistic among the realizations, and
+#' the realization summary gives the difference of each realization from the
+#' observed record; see the Ensemble check section. Neither ranks the
+#' realizations. A realization that differs from the record is not a worse one:
+#' any series from the same climate differs from the record by chance, and a
+#' set of realizations is meant to show that variability.
 #'
 #' A day is wet when its precipitation exceeds `wet_threshold`, and dry
 #' otherwise. With `wet_threshold = NULL`, each grid cell and calendar month has
@@ -32,14 +41,12 @@
 #' and March 1 are consecutive. Spells cut off by the start or end of the
 #' series, by a missing value or by a gap in the dates have an unknown length
 #' and are left out. These rules apply equally to observed and simulated series.
-#' A month in which no complete spell starts has no mean spell length and is
-#' left out of the spell errors.
+#' A month in which no complete spell starts has no mean spell length.
 #'
 #' The longest spell of a year is the longest complete spell that starts in it.
 #' Observed and simulated years do not correspond, so these yearly values are
 #' compared by rank: each grid cell's values are sorted and read at as many
-#' evenly spaced probabilities as there are observed years. Very wet days and
-#' longest spells are diagnostics only and do not enter the fit score.
+#' evenly spaced probabilities as there are observed years.
 #'
 #' @param daily_sim List of simulated weather realizations. Each element should be
 #'   a list of data frames (one per grid cell), containing daily values and a `date` column.
@@ -67,15 +74,16 @@
 #'   See the Saved diagnostics section of [export_weather_plot()].
 #' @param show_title Logical. Whether to add a title above each figure
 #'   (default = `FALSE`).
-#' @param verbose Logical. Whether to emit console messages and the fit summary table.
+#' @param verbose Logical. Whether to emit console messages and the ensemble check.
 #' @param parallel Logical. Whether to parallelize per-realization summaries
 #'   (default = `FALSE`).
 #' @param n_cores Optional integer. Number of cores to use when `parallel = TRUE`.
 #'   Defaults to available physical cores and is capped at `n_realizations`.
 #' @param eval_max_grids Integer. Maximum number of grid cells to evaluate (default = 25).
 #'   If more grids are provided, a random subsample is used to control memory.
-#' @param seed Optional integer. Random seed for reproducible grid subsampling.
-#'   If NULL and grids are subsampled, the selected grids can vary between runs.
+#' @param seed Optional integer. Random seed for reproducible grid subsampling
+#'   and sampling ranges of the record. If NULL, the selected grids and the
+#'   sampling ranges can vary between runs.
 #' @param plot_dpi Numeric. Raster resolution for saved diagnostic plots
 #'   (default = 300). Rendering and writing the PNGs is roughly a quarter of an
 #'   evaluation run, and that cost scales with `dpi`, so lowering this is the
@@ -90,6 +98,15 @@
 #' @param plot_caption Logical. Whether to also draw each caption below its saved
 #'   figure (default = `FALSE`). The captions are always written to
 #'   `figure_captions.md` in `out_dir`; see [figure_captions()].
+#' @param heat_var,cold_var Character or `NULL`. The variables in `vars` whose
+#'   daily values define hot and cold days, for the heat waves and cold spells
+#'   of the ensemble check. `NULL` (default) uses `"temp_max"` for hot days and
+#'   `"temp_min"` for cold days, or `"temp"` for either when those are not in
+#'   `vars`. Without such a variable the statistics are left out.
+#' @param hot_q,cold_q Numbers between 0 and 1. A day is hot when its value
+#'   exceeds the `hot_q` quantile (default 0.95) of the observed daily values of
+#'   its grid cell, and cold when it is below their `cold_q` quantile (default
+#'   0.05). Both quantiles are taken over the whole year.
 #' @param plot_device Optional graphics device passed to [ggplot2::ggsave()]
 #'   (default `NULL`, letting `ggsave()` infer it from the file extension).
 #'   Supplying a faster device, for example `ragg::agg_png`, typically halves
@@ -103,13 +120,78 @@
 #' @return A named list of `ggplot2` plot objects with class "weather_assessment".
 #'   The returned object also contains attributes:
 #'   \itemize{
-#'     \item \code{fit_summary}: data frame of per-realization fit metrics and ranks.
+#'     \item \code{ensemble_check}: data frame with one row per statistic,
+#'       which places the observed value among the realizations. See the
+#'       Ensemble check section.
+#'     \item \code{fit_summary}: data frame with one row per realization, its
+#'       difference from the observed record in each statistic. See the Ensemble
+#'       check section.
 #'     \item \code{metadata}: list with \code{n_grids}, \code{n_realizations},
 #'       \code{variables}, and \code{assessment_date}.
 #'     \item \code{statistics}: the statistics behind each plot, for drawing
 #'       figures of your own. A named list with the same names, in the same
 #'       order, as the plots. See the Statistics section.
 #'   }
+#'
+#' @section Ensemble check:
+#' \code{attr(out, "ensemble_check")} has one row per statistic of a series as
+#' a whole. Years follow \code{year_start_month}. Annual precipitation is the
+#' sum of the daily values of a year, and the annual value of another variable
+#' is their mean; both are averaged over the grid cells. Days, spells and
+#' events are counted in each grid cell.
+#' \itemize{
+#'   \item Annual precipitation: its mean, standard deviation and lag-1
+#'     correlation, the driest and the wettest year, and the lowest and highest
+#'     mean over 3, 5 and 10 consecutive years. A k-year mean is reported when
+#'     the observed record has at least 3k years.
+#'   \item Wet and very wet days per year, the mean and the longest length of
+#'     dry and wet spells, the wettest day and the wettest 5 consecutive days of
+#'     a year, averaged over the years, and the wettest day of the whole series.
+#'     A generator that resamples observed days cannot exceed the wettest
+#'     observed day.
+#'   \item For every other variable, the mean of its annual values and their
+#'     standard deviation after a linear trend is removed. A generator without
+#'     a trend does not reproduce the trend of the record, so the variability
+#'     around it is compared.
+#'   \item Heat waves and cold spells, which are runs of at least 3 hot or
+#'     cold days: their number per year and grid cell, and their mean and
+#'     longest length. A trend in the record gathers its hot and cold days at
+#'     the two ends and so lengthens the observed runs.
+#' }
+#' The columns are \code{statistic}, its \code{label}, the \code{observed}
+#' value, the \code{median}, \code{min} and \code{max} across realizations,
+#' \code{n_above}, the number of realizations above the observed value out of
+#' \code{n_realizations}, \code{record_low} and \code{record_high}, the
+#' sampling range of the record, \code{n_outside}, the number of realizations
+#' outside that range, \code{difference} and \code{comparable}.
+#'
+#' The sampling range of the record is the central 95 percent of a statistic
+#' over 1000 series, each as long as a realization and made of observed years
+#' drawn with replacement. It shows how far a statistic of a series of that
+#' length can differ from the record by chance, ignoring any persistence
+#' between years. It is given for statistics that do not depend on the order
+#' of the years, and for records of at least 10 years.
+#'
+#' The longest spells and events, the wettest day of the series and the
+#' multi-year means depend on the length of a series. When the observed and
+#' simulated series differ in length, their rows have \code{comparable = FALSE}
+#' and no \code{n_above}.
+#'
+#' \code{attr(out, "fit_summary")} has one row per realization: \code{rlz}, a
+#' column for each statistic with the difference of the realization from the
+#' observed value, and \code{outside_range}, the statistics in which the
+#' realization lies outside the sampling range of the record. A difference is
+#' in percent of the observed value, or in the units of the statistic where
+#' \code{difference} is \code{"absolute"}: lengths in days, annual means of
+#' the other variables and the lag-1 correlation. A statistic named in
+#' \code{outside_range} is not a failure: among many statistics and
+#' realizations some values fall outside the range by chance.
+#'
+#' Realizations from [generate_weather()] follow annual series that were
+#' selected to match the record in mean and standard deviation, see
+#' [filter_warm_pool()]. Closeness of these two statistics of that variable is
+#' therefore expected, and the daily series still differ from the annual series
+#' they follow.
 #'
 #' @section Statistics:
 #' Each entry of \code{attr(out, "statistics")} is the table its plot is drawn
@@ -198,6 +280,10 @@
 #' annual <- statistics$annual_precip$sim
 #' annual[annual$stat == "mean" & annual$variable == "precip", ]
 #'
+#' # Where the observed record sits among the realizations
+#' check <- attr(out, "ensemble_check")
+#' check[, c("label", "observed", "median", "n_above", "n_realizations")]
+#'
 #' @import dplyr
 #' @import tidyr
 #' @import ggplot2
@@ -227,7 +313,11 @@ evaluate_weather_generator <- function(
     output_dir = NULL,
     plot_style = NULL,
     wet_threshold = 1,
-    plot_caption = FALSE
+    plot_caption = FALSE,
+    heat_var = NULL,
+    cold_var = NULL,
+    hot_q = 0.95,
+    cold_q = 0.05
 ) {
 
   # ============================================================================
@@ -272,6 +362,8 @@ evaluate_weather_generator <- function(
     stop("'year_start_month' must be an integer between 1 and 12", call. = FALSE)
   }
   year_start_month <- as.integer(year_start_month)
+
+  event_vars <- .resolve_event_variables(vars, heat_var, cold_var, hot_q, cold_q)
 
   # ============================================================================
   # RNG STATE MANAGEMENT
@@ -398,7 +490,11 @@ evaluate_weather_generator <- function(
     wet_quantile = wet_q,
     extreme_quantile = extreme_q,
     year_start_month = year_start_month,
-    wet_threshold = wet_threshold)
+    wet_threshold = wet_threshold,
+    heat_var = event_vars$heat,
+    cold_var = event_vars$cold,
+    hot_q = hot_q,
+    cold_q = cold_q)
 
   # ============================================================================
   # PROCESS SIMULATED DATA
@@ -412,6 +508,8 @@ evaluate_weather_generator <- function(
     variables = vars,
     mc_thresholds = obs_results$mc_thresholds,
     year_start_month = year_start_month,
+    heat_var = event_vars$heat,
+    cold_var = event_vars$cold,
     parallel = parallel,
     n_cores = n_cores,
     seed = seed)
@@ -468,25 +566,23 @@ evaluate_weather_generator <- function(
   )
 
   # ============================================================================
-  # COMPUTE FIT METRICS SUMMARY TABLE
+  # ENSEMBLE CHECK AND REALIZATION SUMMARY
   # ============================================================================
 
-  .log("Computing fit metrics for all realizations", verbose = verbose, tag = "EVAL")
+  .log("Comparing the observed record with the realizations", verbose = verbose, tag = "EVAL")
 
-  fit_summary <- .summarize_realization_fit(
-    obs_results = obs_results,
-    sim_results = sim_results,
-    variables = vars
+  tables <- .ensemble_tables(
+    obs = obs_results$summary,
+    sims = sim_results$summary,
+    variables = vars,
+    variable_labels = variable_labels,
+    heat_var = event_vars$heat,
+    cold_var = event_vars$cold,
+    seed = seed
   )
 
-  # ============================================================================
-  # DISPLAY FIT SUMMARY TABLE
-  # ============================================================================
-
-  .log("Displaying fit assessment summary", verbose = verbose, tag = "EVAL")
-
   if (isTRUE(verbose)) {
-    .print_fit_summary_table(fit_summary)
+    .print_ensemble_check(tables$ensemble_check)
   }
 
   .log("Completed in {format_elapsed(eval_start)}{out_note}",
@@ -495,7 +591,8 @@ evaluate_weather_generator <- function(
   structure(
     plots,
     class = c("weather_assessment", "list"),
-    fit_summary = fit_summary,
+    ensemble_check = tables$ensemble_check,
+    fit_summary = tables$fit_summary,
     metadata = list(
       n_grids = grid_count,
       n_realizations = n_realizations,
@@ -504,190 +601,6 @@ evaluate_weather_generator <- function(
     ),
     statistics = statistics
   )
-}
-
-# ==============================================================================
-# FIT SUMMARY DISPLAY
-# ==============================================================================
-
-#' Display fit summary table for all realizations
-#'
-#' Formats and prints a compact summary of fit metrics across realizations.
-#' This is primarily intended for interactive review of model performance.
-#'
-#' @param fit_summary Data frame returned by `.summarize_realization_fit()`.
-#' @return Invisibly returns `fit_summary`.
-#' @keywords internal
-.print_fit_summary_table <- function(fit_summary) {
-
-  if (is.null(fit_summary) || nrow(fit_summary) == 0) {
-    cat("\n")
-    cat("Warning: no fit metrics computed.\n")
-    cat("\n")
-    return(invisible(NULL))
-  }
-
-  # Select key metrics for display (good coverage of different features)
-  key_metrics <- character(0)
-
-  # 1. Mean accuracy - select first variable if precip exists, otherwise first variable
-  if ("mae_mean_precip" %in% names(fit_summary)) {
-    key_metrics <- c(key_metrics, "mae_mean_precip")
-  } else {
-    mean_cols <- grep("^mae_mean_", names(fit_summary), value = TRUE)
-    if (length(mean_cols) > 0) key_metrics <- c(key_metrics, mean_cols[1])
-  }
-
-  # 2. Variability accuracy - select first variable
-  sd_cols <- grep("^mae_sd_", names(fit_summary), value = TRUE)
-  if (length(sd_cols) > 0) key_metrics <- c(key_metrics, sd_cols[1])
-
-  # 3. Wet-day counts
-  if ("mae_days_Wet" %in% names(fit_summary)) {
-    key_metrics <- c(key_metrics, "mae_days_Wet")
-  }
-
-  # 4. Spell lengths
-  if ("mae_spell_Wet" %in% names(fit_summary)) {
-    key_metrics <- c(key_metrics, "mae_spell_Wet")
-  }
-
-  # 5. Cross-grid correlation
-  if ("mae_cor_crossgrid" %in% names(fit_summary)) {
-    key_metrics <- c(key_metrics, "mae_cor_crossgrid")
-  }
-
-  # 6. Inter-variable correlation
-  if ("mae_cor_intervariable" %in% names(fit_summary)) {
-    key_metrics <- c(key_metrics, "mae_cor_intervariable")
-  }
-
-  # 7. Overall score (always include)
-  key_metrics <- c(key_metrics, "overall_score")
-
-  # Filter to available metrics
-  key_metrics <- key_metrics[key_metrics %in% names(fit_summary)]
-
-  # Prepare display data
-  display_data <- fit_summary[, c("rlz", "rank", key_metrics), drop = FALSE]
-
-  # Create nice column names for display
-  col_names <- names(display_data)
-  display_names <- col_names
-  display_names <- gsub("^mae_mean_", "Mean.", display_names)
-  display_names <- gsub("^mae_sd_", "SD.", display_names)
-  display_names <- gsub("^mae_days_", "Days.", display_names)
-  display_names <- gsub("^mae_spell_", "Spell.", display_names)
-  display_names <- gsub("mae_cor_crossgrid", "Cor.Cross", display_names)
-  display_names <- gsub("mae_cor_intervariable", "Cor.Inter", display_names)
-  display_names <- gsub("overall_score", "Score", display_names)
-  display_names <- gsub("rlz", "Rlz", display_names)
-  display_names <- gsub("rank", "Rank", display_names)
-
-  # Calculate column widths
-  col_widths <- pmax(
-    nchar(display_names),
-    vapply(
-      col_names,
-      function(nm) {
-        if (nm %in% c("rlz", "rank")) {
-          max(nchar(format(display_data[[nm]], big.mark = ",")))
-        } else {
-          max(nchar(format(display_data[[nm]], digits = 4, nsmall = 4)))
-        }
-      },
-      integer(1)
-    )
-  ) + 2
-
-  # Ensure minimum widths
-  col_widths <- pmax(col_widths, 6)
-
-  # Print header
-  cat("\n")
-  cat(strrep("=", sum(col_widths) + length(col_widths) - 1), "\n")
-  cat(" FIT ASSESSMENT SUMMARY - ALL REALIZATIONS\n")
-  cat(strrep("=", sum(col_widths) + length(col_widths) - 1), "\n")
-  cat("\n")
-
-  # Print metric descriptions
-  cat(" Metrics shown (Mean Absolute Error, lower is better):\n")
-  cat("  MAE measures average magnitude of errors between simulated and observed\n")
-  cat("\n")
-  for (i in seq_along(key_metrics)) {
-    if (key_metrics[i] == "overall_score") {
-      cat("  - Score       : Normalized overall score across all metrics\n")
-    } else if (grepl("^mae_mean_", key_metrics[i])) {
-      var <- sub("^mae_mean_", "", key_metrics[i])
-      cat("  - Mean.", var, "   : MAE of monthly means\n", sep = "")
-    } else if (grepl("^mae_sd_", key_metrics[i])) {
-      var <- sub("^mae_sd_", "", key_metrics[i])
-      cat("  - SD.", var, "     : MAE of monthly standard deviations\n", sep = "")
-    } else if (grepl("^mae_days_", key_metrics[i])) {
-      cat("  - Days.", sub("^mae_days_", "", key_metrics[i]), "   : MAE of wet-day counts\n", sep = "")
-    } else if (grepl("^mae_spell_", key_metrics[i])) {
-      cat("  - Spell.", sub("^mae_spell_", "", key_metrics[i]), "  : MAE of wet/dry spell lengths (days)\n", sep = "")
-    } else if (key_metrics[i] == "mae_cor_crossgrid") {
-      cat("  - Cor.Cross   : MAE of cross-grid correlations\n")
-    } else if (key_metrics[i] == "mae_cor_intervariable") {
-      cat("  - Cor.Inter   : MAE of inter-variable correlations\n")
-    }
-  }
-  cat("\n")
-
-  # Print column headers
-  header_line <- paste(
-    mapply(function(name, width) {
-      format(name, width = width, justify = "right")
-    }, display_names, col_widths),
-    collapse = " "
-  )
-  cat(header_line, "\n")
-  cat(strrep("-", sum(col_widths) + length(col_widths) - 1), "\n")
-
-  # Print data rows
-  for (i in seq_len(nrow(display_data))) {
-    row_values <- as.character(display_data[i, ])
-
-    # Format numeric values
-    for (j in seq_along(row_values)) {
-      if (col_names[j] %in% c("rlz", "rank")) {
-        row_values[j] <- format(
-          as.integer(display_data[i, j]),
-          width = col_widths[j],
-          justify = "right",
-          big.mark = ","
-        )
-      } else {
-        row_values[j] <- format(
-          round(as.numeric(display_data[i, j]), 4),
-          width = col_widths[j],
-          justify = "right",
-          nsmall = 4
-        )
-      }
-    }
-
-    cat(paste(row_values, collapse = " "), "\n")
-  }
-
-  cat(strrep("=", sum(col_widths) + length(col_widths) - 1), "\n")
-
-  # Print summary statistics
-  best_rlz <- fit_summary$rlz[1]
-  worst_rlz <- fit_summary$rlz[nrow(fit_summary)]
-  median_score <- median(fit_summary$overall_score, na.rm = TRUE)
-
-  cat("\n")
-  cat(" Summary:\n")
-  cat("  - Best realization  : ", format(best_rlz, big.mark = ","), " (score = ",
-      format(round(fit_summary$overall_score[1], 4), nsmall = 4), ")\n", sep = "")
-  cat("  - Worst realization : ", format(worst_rlz, big.mark = ","), " (score = ",
-      format(round(fit_summary$overall_score[nrow(fit_summary)], 4), nsmall = 4), ")\n", sep = "")
-  cat("  - Median score      : ", format(round(median_score, 4), nsmall = 4), "\n", sep = "")
-  cat("\n")
-
-  invisible(fit_summary)
 }
 
 # ==============================================================================
@@ -929,7 +842,9 @@ evaluate_weather_generator <- function(
 .summarize_observed_data <- function(daily_obs, variables, grid_count,
                                      wet_quantile, extreme_quantile,
                                      year_start_month = 1L,
-                                     wet_threshold = NULL) {
+                                     wet_threshold = NULL,
+                                     heat_var = NULL, cold_var = NULL,
+                                     hot_q = 0.95, cold_q = 0.05) {
 
   his.date <- daily_obs[[1]]$date
 
@@ -981,11 +896,15 @@ evaluate_weather_generator <- function(
       very_wet.th = stats::quantile(.data$precip, .VERY_WET_QUANTILE, names = FALSE),
       .groups = "drop")
   mc_thresholds <- dplyr::left_join(mc_thresholds, very_wet, by = "id")
+  mc_thresholds <- dplyr::left_join(
+    mc_thresholds, .event_limits(his, heat_var, cold_var, hot_q, cold_q), by = "id")
 
   his.stats <- .compute_timeseries_stats(
     data = his,
     variables = variables,
-    mc_thresholds = mc_thresholds
+    mc_thresholds = mc_thresholds,
+    heat_var = heat_var,
+    cold_var = cold_var
   )
 
   list(
@@ -997,6 +916,7 @@ evaluate_weather_generator <- function(
     stats.annual.aavg = his.stats$stats.annual.aavg %>% dplyr::rename(Observed = "value"),
     wetdry = his.stats$wetdry %>% dplyr::rename(Observed = "value"),
     longest = his.stats$longest,
+    summary = his.stats$summary,
     cor = his.stats$cor %>% dplyr::rename(Observed = "value"),
     cor.cond = his.stats$cor.cond %>% dplyr::rename(Observed = "value")
   )
@@ -1006,6 +926,7 @@ evaluate_weather_generator <- function(
 #' @keywords internal
 .summarize_simulated_data <- function(daily_sim, n_realizations, variables, mc_thresholds,
                                       year_start_month = 1L,
+                                      heat_var = NULL, cold_var = NULL,
                                       parallel = FALSE, n_cores = NULL, seed = NULL) {
 
   sim.date <- daily_sim[[1]][[1]]$date
@@ -1025,7 +946,8 @@ evaluate_weather_generator <- function(
     day = sim.parts$day
   )
 
-  .summarize_one_realization <- function(i, daily_sim, variables, mc_thresholds, sim.datemat) {
+  .summarize_one_realization <- function(i, daily_sim, variables, mc_thresholds, sim.datemat,
+                                         heat_var, cold_var) {
     sim_i <- dplyr::bind_rows(daily_sim[[i]], .id = "id")
     sim_i <- dplyr::mutate(sim_i, id = as.integer(.data$id))
     sim_i <- dplyr::left_join(sim_i, sim.datemat, by = "date")
@@ -1033,7 +955,9 @@ evaluate_weather_generator <- function(
     .compute_timeseries_stats(
       data = sim_i,
       variables = variables,
-      mc_thresholds = mc_thresholds
+      mc_thresholds = mc_thresholds,
+      heat_var = heat_var,
+      cold_var = cold_var
     )
   }
 
@@ -1061,7 +985,9 @@ evaluate_weather_generator <- function(
       daily_sim = daily_sim,
       variables = variables,
       mc_thresholds = mc_thresholds,
-      sim.datemat = sim.datemat
+      sim.datemat = sim.datemat,
+      heat_var = heat_var,
+      cold_var = cold_var
     )
   } else {
     sim.stats.list <- vector("list", n_realizations)
@@ -1071,7 +997,9 @@ evaluate_weather_generator <- function(
         daily_sim = daily_sim,
         variables = variables,
         mc_thresholds = mc_thresholds,
-        sim.datemat = sim.datemat
+        sim.datemat = sim.datemat,
+        heat_var = heat_var,
+        cold_var = cold_var
       )
     }
   }
@@ -1097,165 +1025,12 @@ evaluate_weather_generator <- function(
 
     longest = dplyr::bind_rows(lapply(sim.stats.list, `[[`, "longest"), .id = "rlz"),
 
+    summary = lapply(sim.stats.list, `[[`, "summary"),
+
     cor.cond = dplyr::bind_rows(lapply(sim.stats.list, `[[`, "cor.cond"), .id = "rlz") %>%
       dplyr::rename(Simulated = "value")
   )
 }
-
-#' Compute fit metrics for each realization
-#'
-#' Computes Mean Absolute Error (MAE) for all key metrics.
-#' MAE measures the average magnitude of errors between simulated and observed values.
-#' Lower MAE indicates better fit.
-#'
-#' @param obs_results Observed data results from .summarize_observed_data
-#' @param sim_results Simulated data results from .summarize_simulated_data
-#' @param variables Character vector of variable names
-#'
-#' @keywords internal
-.summarize_realization_fit <- function(obs_results, sim_results, variables) {
-
-  # --- 1. MAE for means (by variable, across all grid-months) ---
-  # `stat` belongs in the join key: obs stats.season holds mean, sd AND skewness
-  # rows per (id, mon, variable), so joining without it matched every simulated
-  # mean against all three observed statistics and averaged the differences
-  # together.
-  mae_mean <- sim_results$stats.season %>%
-    dplyr::filter(.data$stat == "mean") %>%
-    dplyr::left_join(
-      obs_results$stats.season %>%
-        dplyr::select("id", "mon", "variable", "stat", Observed),
-      by = c("id", "mon", "variable", "stat")
-    ) %>%
-    dplyr::group_by(.data$rlz, .data$variable) %>%
-    dplyr::summarize(
-      mae_mean = mean(abs(.data$Simulated - .data$Observed), na.rm = TRUE),
-      .groups = "drop"
-    ) %>%
-    tidyr::pivot_wider(names_from = "variable", values_from = "mae_mean", names_prefix = "mae_mean_")
-
-  # --- 2. MAE for SDs ---
-  mae_sd <- sim_results$stats.season %>%
-    dplyr::filter(.data$stat == "sd") %>%
-    dplyr::left_join(
-      obs_results$stats.season %>%
-        dplyr::select("id", "mon", "variable", "stat", Observed),
-      by = c("id", "mon", "variable", "stat")
-    ) %>%
-    dplyr::group_by(.data$rlz, .data$variable) %>%
-    dplyr::summarize(
-      mae_sd = mean(abs(.data$Simulated - .data$Observed), na.rm = TRUE),
-      .groups = "drop"
-    ) %>%
-    tidyr::pivot_wider(names_from = "variable", values_from = "mae_sd", names_prefix = "mae_sd_")
-
-  # --- 3. MAE for wet-day counts ---
-  # Wet days only: dry days are the month length minus wet days, so their MAE
-  # is the same number and a second column would weight wet-day frequency twice
-  # in the overall score.
-  # `type` belongs in the join key for the same reason: obs wetdry holds a
-  # "days" and a "spells" row per (id, mon, stat).
-  mae_wetdry_days <- sim_results$wetdry %>%
-    dplyr::filter(.data$type == "days", .data$stat == "Wet") %>%
-    dplyr::left_join(
-      obs_results$wetdry %>% dplyr::select("id", "mon", "stat", "type", Observed),
-      by = c("id", "mon", "stat", "type")
-    ) %>%
-    dplyr::group_by(.data$rlz, .data$stat) %>%
-    dplyr::summarize(
-      mae = mean(abs(.data$Simulated - .data$Observed), na.rm = TRUE),
-      .groups = "drop"
-    ) %>%
-    tidyr::pivot_wider(names_from = "stat", values_from = "mae", names_prefix = "mae_days_")
-
-  # --- 4. MAE for spell lengths ---
-  mae_spells <- sim_results$wetdry %>%
-    dplyr::filter(.data$type == "spells") %>%
-    dplyr::left_join(
-      obs_results$wetdry %>% dplyr::select("id", "mon", "stat", "type", Observed),
-      by = c("id", "mon", "stat", "type")
-    ) %>%
-    dplyr::group_by(.data$rlz, .data$stat) %>%
-    dplyr::summarize(
-      mae = mean(abs(.data$Simulated - .data$Observed), na.rm = TRUE),
-      .groups = "drop"
-    ) %>%
-    tidyr::pivot_wider(names_from = "stat", values_from = "mae", names_prefix = "mae_spell_")
-
-  # --- 5. MAE for cross-grid correlations ---
-  mae_cor_crossgrid <- sim_results$cor %>%
-    dplyr::filter(.data$variable1 == .data$variable2, .data$id1 != .data$id2) %>%
-    dplyr::left_join(
-      obs_results$cor %>%
-        dplyr::filter(.data$variable1 == .data$variable2, .data$id1 != .data$id2) %>%
-        dplyr::select("id1", "variable1", "id2", "variable2", Observed),
-      by = c("id1", "variable1", "id2", "variable2")
-    ) %>%
-    dplyr::group_by(.data$rlz) %>%
-    dplyr::summarize(
-      mae_cor_crossgrid = mean(abs(.data$Simulated - .data$Observed), na.rm = TRUE),
-      .groups = "drop"
-    )
-
-  # --- 6. MAE for inter-variable correlations ---
-  mae_cor_intervariable <- sim_results$cor %>%
-    dplyr::filter(.data$id1 == .data$id2, .data$variable1 != .data$variable2) %>%
-    dplyr::left_join(
-      obs_results$cor %>%
-        dplyr::filter(.data$id1 == .data$id2, .data$variable1 != .data$variable2) %>%
-        dplyr::select("id1", "variable1", "id2", "variable2", Observed),
-      by = c("id1", "variable1", "id2", "variable2")
-    ) %>%
-    dplyr::group_by(.data$rlz) %>%
-    dplyr::summarize(
-      mae_cor_intervariable = mean(abs(.data$Simulated - .data$Observed), na.rm = TRUE),
-      .groups = "drop"
-    )
-
-  # --- 7. Merge all metrics ---
-  summary_df <- mae_mean %>%
-    dplyr::left_join(mae_sd, by = "rlz") %>%
-    dplyr::left_join(mae_wetdry_days, by = "rlz") %>%
-    dplyr::left_join(mae_spells, by = "rlz") %>%
-    dplyr::left_join(mae_cor_crossgrid, by = "rlz") %>%
-    dplyr::left_join(mae_cor_intervariable, by = "rlz")
-
-  # --- 8. Compute overall score (normalized, lower = better) ---
-  # Normalize all MAE metrics to 0-1 scale for fair weighting when combining
-  metric_cols <- setdiff(names(summary_df), "rlz")
-
-  summary_df <- summary_df %>%
-    dplyr::mutate(
-      dplyr::across(
-        dplyr::all_of(metric_cols),
-        ~ {
-          if (!any(is.finite(.x))) return(rep(0, length(.x)))
-          rng <- range(.x, na.rm = TRUE)
-          den <- rng[2] - rng[1]
-          if (!is.finite(den) || den == 0) {
-            # constant / all-NA column -> neutral 0 (won't affect means with na.rm=TRUE)
-            return(rep(0, length(.x)))
-          }
-          (.x - rng[1]) / den
-        },
-        .names = "norm_{.col}"
-      )
-    )
-
-  norm_cols <- grep("^norm_", names(summary_df), value = TRUE)
-
-  summary_df <- summary_df %>%
-    dplyr::mutate(
-      overall_score = rowMeans(dplyr::across(dplyr::all_of(norm_cols)), na.rm = TRUE)
-    ) %>%
-    dplyr::select(-dplyr::all_of(norm_cols)) %>%
-    dplyr::arrange(.data$overall_score) %>%
-    dplyr::mutate(rank = dplyr::row_number()) %>%
-    dplyr::select("rlz", "rank", "overall_score", dplyr::everything())
-
-  summary_df
-}
-
 
 #' Compute time series statistics
 #'
@@ -1264,7 +1039,8 @@ evaluate_weather_generator <- function(
 #' @param mc_thresholds Data frame of wet-day thresholds by grid and month.
 #' @return List of seasonal, monthly, and annual stats plus wet/dry and correlation data.
 #' @keywords internal
-.compute_timeseries_stats <- function(data, variables, mc_thresholds) {
+.compute_timeseries_stats <- function(data, variables, mc_thresholds,
+                                      heat_var = NULL, cold_var = NULL) {
 
   stat_fns <- list(mean = mean, sd = stats::sd, skewness = e1071::skewness)
   year.num <- length(unique(data$year))
@@ -1346,6 +1122,7 @@ evaluate_weather_generator <- function(
     stats.annual.aavg = stats.annual.aavg,
     wetdry = wetdry,
     longest = longest,
+    summary = .summarize_years(data_th, spells, variables, heat_var, cold_var),
     cor = cor.data,
     cor.cond = cor.cond
   )
@@ -1365,34 +1142,16 @@ evaluate_weather_generator <- function(
 #' @keywords internal
 .find_spells <- function(data) {
 
-  data <- data[order(data$id, data$date), , drop = FALSE]
-  n <- nrow(data)
-
   # Same fallback as the day counts: without a usable threshold, wet is > 0.
   threshold <- ifelse(is.finite(data$wet.th) & data$wet.th > 0, data$wet.th, 0)
-  wet <- data$precip > threshold
-  observed <- !is.na(wet)
-
-  # A two-day step from the 28th to the 1st can only skip February 29.
-  step <- as.numeric(diff(data$date))
-  day <- .date_parts(data$date)$day
-  leap_step <- step == 2 & day[-n] == 28L & day[-1] == 1L
-  linked <- diff(data$id) == 0 & (step == 1 | leap_step) &
-    observed[-n] & observed[-1]
-
-  same_spell <- linked & wet[-n] == wet[-1]
-  first <- which(c(TRUE, !same_spell))
-  last <- which(c(!same_spell, TRUE))
-  complete <- c(FALSE, linked)[first] & c(linked, FALSE)[last]
-  first <- first[complete]
-  last <- last[complete]
+  runs <- .find_runs(data, data$precip > threshold)
 
   dplyr::tibble(
-    id = data$id[first],
-    year = data$year[first],
-    mon = data$mon[first],
-    wet = wet[first],
-    n_days = last - first + 1L
+    id = runs$id,
+    year = runs$year,
+    mon = runs$mon,
+    wet = runs$state,
+    n_days = runs$n_days
   )
 }
 

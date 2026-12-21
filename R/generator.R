@@ -738,8 +738,9 @@ generate_weather <- function(
 #' @param config List. Full simulation/evaluation configuration. Entries are
 #'   forwarded to [generate_weather()] and [evaluate_weather_generator()] under
 #'   the same names, including `warm_filter_bounds`, `relax_order`,
-#'   `variable_labels`, `plot_dpi`, `plot_device`, `plot_style`, `plot_caption` and
-#'   `return_plots`.
+#'   `variable_labels`, `plot_dpi`, `plot_device`, `plot_style`, `plot_caption`,
+#'   `return_plots`, and `heat_var`, `cold_var`, `hot_q` and `cold_q` for the
+#'   heat waves and cold spells of the ensemble check.
 #'   `wet_threshold` applies to the evaluation only; generation always uses `wet_q`.
 #'   `list(wet_threshold = NULL)` evaluates with the `wet_q` quantile; without the
 #'   entry the evaluation uses its default of 1 mm/day.
@@ -1001,7 +1002,11 @@ run_weather_generator <- function(
       plot_device     = config$plot_device,
       plot_style      = config$plot_style,
       plot_caption    = config$plot_caption,
-      wet_threshold   = config$wet_threshold
+      wet_threshold   = config$wet_threshold,
+      heat_var        = config$heat_var,
+      cold_var        = config$cold_var,
+      hot_q           = config$hot_q,
+      cold_q          = config$cold_q
     )
     evaluation_args <- evaluation_args[!vapply(evaluation_args, is.null, logical(1))]
     # An entry set to NULL asks for the 'wet_q' quantile, which is not the default.

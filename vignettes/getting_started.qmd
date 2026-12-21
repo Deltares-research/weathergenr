@@ -414,55 +414,51 @@ Judge the diagnostics against the weather that could make your system fail.
 For a run-of-river supply that fails in short dry periods, dry-spell length and wet-day frequency in the dry season matter most.
 For a carryover reservoir, the sequence of dry years and the cumulative deficit over the storage horizon matter more than any daily statistic.
 
-@tbl-fit-summary puts numbers on the figures above, so that you can hold them against a tolerance you set for your system.
-`attr(result$evaluation, "fit_summary")` holds one row per realization.
-Each entry is the mean absolute difference between a simulated and an observed statistic, taken over all grid cells and months, or over all pairs for the correlations.
-The table summarises those differences across the nine realizations, in the unit of each statistic.
+@tbl-ensemble-check puts numbers on the figures above.
+`attr(result$evaluation, "ensemble_check")` holds one row per statistic of a series as a whole and places the observed value among the nine realizations.
+When the generator represents the climate of the record, the realizations scatter around the observed value: it lies inside their range, with some realizations above it and some below.
+A statistic for which every realization lies on the same side of the observed value points to a bias.
 
 ```{r}
-#| label: tbl-fit-summary
-#| tbl-cap: "How far do the simulated statistics lie from the observed ones? Mean absolute difference between simulated and observed statistics over all grid cells and calendar months (correlations: over all pairs), computed for each realization. Columns give the median, lowest and highest of the nine realizations."
-fit <- attr(result$evaluation, "fit_summary")
-fit_rows <- data.frame(
-  metric = c(
-    "mae_mean_precip", "mae_sd_precip", "mae_mean_temp", "mae_sd_temp",
-    "mae_days_Wet", "mae_spell_Dry", "mae_spell_Wet",
-    "mae_cor_crossgrid", "mae_cor_intervariable"
-  ),
-  statistic = c(
-    "Mean of daily precipitation", "Standard deviation of daily precipitation",
-    "Mean of daily mean temperature",
-    "Standard deviation of daily mean temperature",
-    "Wet days per month", "Mean dry-spell length", "Mean wet-spell length",
-    "Correlation between grid cells", "Correlation between variables"
-  ),
-  unit = c(
-    "mm/day", "mm/day", "\u00b0C", "\u00b0C", "days", "days", "days", "-", "-"
-  )
+#| label: tbl-ensemble-check
+#| tbl-cap: "Where does the observed record sit among the realizations? Observed value of each statistic, the median and range of the nine realizations, and the number of realizations above the observed value. Precipitation statistics are in mm, temperature statistics in \u00b0C."
+check <- attr(result$evaluation, "ensemble_check")
+shown <- c(
+  "precip_annual_mean", "precip_annual_sd", "wet_days", "very_wet_days",
+  "dry_spell_mean", "wet_spell_mean", "wettest_day_mean", "wettest_5day_mean",
+  "temp_annual_mean", "temp_annual_sd", "heat_waves", "cold_spells"
 )
-# One number of decimals per row: two significant digits of its lowest value.
-summarise_row <- function(x) {
-  decimals <- as.integer(1 - floor(log10(min(x))))
-  sprintf("%.*f", decimals, c(stats::median(x), min(x), max(x)))
-}
-differences <- t(vapply(fit[fit_rows$metric], summarise_row, character(3)))
+check <- check[check$statistic %in% shown, ]
+number <- function(x) vapply(x, function(v) format(signif(v, 3), big.mark = ","), character(1))
 knitr::kable(
-  data.frame(fit_rows$statistic, fit_rows$unit, differences),
-  col.names = c("Statistic", "Unit", "Median", "Lowest", "Highest"),
-  align = "llrrr", row.names = FALSE
+  data.frame(
+    check$label, number(check$observed), number(check$median),
+    paste(number(check$min), "to", number(check$max)),
+    paste(check$n_above, "of", check$n_realizations)
+  ),
+  col.names = c("Statistic", "Observed", "Median", "Range", "Above observed"),
+  align = "lrrrr", row.names = FALSE
 )
 ```
 
-Set each value against the scale of its statistic in the matching figure: the monthly means of daily precipitation in @fig-daily-mean, for example, run from 1 to 15 mm/day.
-`fit_summary` also ranks the realizations by an overall score.
-The score rescales each difference between the best and the worst realization of this ensemble, so it orders the realizations against each other and says nothing about whether any of them is adequate.
-Do not use it to discard realizations: removing the lowest-ranked ones narrows the spread between realizations, which is part of what the ensemble represents.
+The table leaves out the longest spells, the wettest day of the series and the driest and wettest multi-year means.
+These depend on the length of a series, and this run simulates 20 years against a longer record, so the check reports them without comparing them (`comparable` is `FALSE`).
+To compare them, leave `n_years` out so that each realization is as long as the record.
+
+The columns `record_low` and `record_high` give the sampling range of the record: how far a statistic of a series of this length can differ from the record by chance, found by drawing the observed years with replacement.
+A realization outside that range differs from the record by more than chance alone explains.
+
+`attr(result$evaluation, "fit_summary")` describes each realization: its difference from the record in every statistic, in percent or in the unit of the statistic, and the statistics in which it lies outside the sampling range of the record.
+Use it to choose realizations for a purpose, for example a dry, a middle and a wet sequence for a stress test.
+A hand-picked subset no longer shows the spread of the ensemble, so present its results as scenarios and not as frequencies.
+The realizations are not ranked.
+A realization that differs from the record is not a worse one: any series from the same climate differs from the record by chance, and the spread between realizations is part of what the ensemble represents.
 
 Agreement in these diagnostics supports use of the ensemble for the properties they test, on the data and period tested.
 It does not show that every extreme or multi-year event is represented well.
 Two limits are worth stating explicitly in an assessment:
 
-- The diagnostics compare means, variability, spells, correlations and seasonal cycles. Multi-year drought is tested only through the driest 3- and 5-year means of the annual model, not in the finished daily series.
+- The diagnostics compare means, variability, spells, correlations and seasonal cycles. Multi-year drought is tested through the driest multi-year means of the ensemble check, and a record of a few decades holds only one worst drought, so agreement there is weak evidence.
 - Statistics such as the longest spell or the worst multi-year deficit grow with record length. Compare them only between records of equal length, for example by generating realizations as long as the observed record.
 
 If a property that matters fails, revise the generator settings or narrow the conclusions the ensemble is used for, and record which diagnostic failed.
