@@ -11,7 +11,7 @@ Improve weathergenr as a general generator, on small and large grids: simulated 
 1. The Markov chain stays the step that decides wet and dry days, also when the spell factors are 1. A better-scoring version without it was declined.
 2. The baseline is the daily step of 2.2.2, from before 18 December 2026, where the chain draws every day. The version on `main` continues with the next observed day on 60 percent of days.
 3. The annual model builds on the owner's San Francisco study of 2018: start from principal components of annual rain instead of the area average, then wavelet model, annual nearest neighbours, Markov chain and daily nearest neighbours. That study was a simplified pilot with one component and no Markov chain; its idea is to be extended, not copied.
-4. The number of components must depend on the data.
+4. The number of components must depend on the data. How to choose it is still open: the owner wants a literature screening in addition to the data-driven choice.
 
 ## Design so far
 
@@ -39,18 +39,23 @@ Improve weathergenr as a general generator, on small and large grids: simulated 
 
 ## Open: number of components
 
-Proposed rule, not yet tested in simulations: the fewest components that together explain at least 70 percent of annual variance, none below 5 percent, with a user setting such as `n_components` and the choice reported in the log. It gives 1 on every 2x2 grid; on 15x15 grids 2 in Bergen and Seville, 4 in Manaus and 3 elsewhere. The thresholds are common-sense values.
+The method is undecided. Screen the literature first, then settle the candidates with the owner.
+
+One candidate, suggested by the assistant and not agreed: the fewest components that together explain at least 70 percent of annual variance, none below 5 percent, with a user setting such as `n_components` and the choice reported in the log. It gives 1 on every 2x2 grid; on 15x15 grids 2 in Bergen and Seville, 4 in Manaus and 3 elsewhere. The thresholds are common-sense values.
 
 ## Next steps
 
-1. Build the rule into `prototype-components.R` and compare 60, 70 and 80 percent on both grid sizes.
+1. Decide how to choose the number of components:
+   1. Screen the literature on two questions: which rules are used to retain principal components of climate fields (for example explained variance, North's rule of thumb, parallel analysis, cross-validation), and how multisite or component-based weather and streamflow generators chose theirs. Record what was read in full, in abstract or not at all.
+   2. Set those rules beside the data-driven results of `prototype-ncomp.R` for the eight climates, including short records.
+   3. Agree with the owner on the candidates, then compare them in `prototype-components.R` on both grid sizes.
 2. Add the trace state to the 2.2.2 chain, on top of the components, and measure daily spells on both grid sizes.
 3. Add to the comparison: lag-1 persistence of temperature and rain, heat waves and cold spells. The 18 December change was made for persistence, so going back may lose some.
 4. Test the spell factors: requested against achieved change for 0.7 to 1.5.
 5. Test complete `generate_weather()` runs, records of 15 to 20 years, and grids between 2x2 and 15x15.
 6. Bring the owner the comparison and options before changing the package. Then implement on a session branch with tests, NEWS, help text, method wording and the baseline gate.
 
-Step 1 was offered to the owner and not yet answered. Confirm it before starting.
+Start with the literature screening. Do not test or build a rule before the owner has agreed on the candidates.
 
 ## Running the prototypes
 

@@ -5,7 +5,7 @@ sequence: 18
 status: backlog
 area: 
 waiting_on: owner
-waiting_for: confirm testing the rule for the number of components
+waiting_for: agree on candidate rules after the literature screening
 queue:
 created: 2026-12-21
 updated: 2026-12-21
@@ -22,7 +22,7 @@ updated: 2026-12-21
 
 ## Progress
 
-Next: Read `handoff.md`, confirm its step 1 with the owner, then compare the thresholds for the number of components.
+Next: Read `handoff.md`, then screen the literature on choosing the number of components and agree on the candidates with the owner.
 
 - [x] S1 Measure and prototype across the eight climates
 - [x] S2 Decide with the owner whether jumps follow the most similar day
