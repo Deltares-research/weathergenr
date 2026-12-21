@@ -368,10 +368,12 @@
     ifelse(observed[percent] == 0, NA, observed[percent])
   differences[!comparable, ] <- NA
 
+  realizations <- paste0("rlz_", seq_len(ncol(simulated)))
+  colnames(differences) <- realizations
   fit_summary <- data.frame(
-    rlz = seq_len(ncol(simulated)),
-    t(differences),
-    outside_range = apply(outside, 2L, function(x) paste(keys[x], collapse = ", ")),
+    check[c("statistic", "label", "observed", "difference")],
+    differences,
+    outside_range = apply(outside, 1L, function(x) paste(realizations[x], collapse = ", ")),
     row.names = NULL
   )
 
@@ -379,7 +381,7 @@
   empty <- is.na(check$observed) & is.na(check$median)
   list(
     ensemble_check = check[!empty, , drop = FALSE],
-    fit_summary = fit_summary[, !names(fit_summary) %in% keys[empty], drop = FALSE]
+    fit_summary = fit_summary[!empty, , drop = FALSE]
   )
 }
 

@@ -24,8 +24,9 @@
   ink = "#203344", muted = "#526778", frame = "#90A4AE", grid = "#E4EAEC"
 )
 
-# Page sizes in mm by figure type. Figures of one type with the same number of
-# columns have the same width, and their panels the same proportions.
+# Page sizes in mm by figure type. The type is 7 pt in every figure, so the page
+# follows from the number of panels: a panel keeps its size, and the text its
+# size relative to the panel. No page is wider than 180 mm, a journal page.
 # - scatter: square observed-against-simulated panels
 # - months:  panels with the calendar months on the x-axis
 # - wide:    one panel with years or periods on the x-axis
@@ -38,13 +39,13 @@
   pick <- function(widths) widths[[min(columns, length(widths))]]
   size <- switch(type,
     scatter = {
-      width <- pick(c(55, 95, 140, 180))
-      c(width, rows * width / columns + 7)
+      panel <- min(60, 180 / columns)
+      c(columns * panel, rows * panel + 7)
     },
-    months = c(pick(c(95, 140, 180)), 55 * rows + 3),
-    wide = c(140, 66),
-    tall = c(140, 84),
-    small = c(if (columns > 4L) 180 else 140, 27 * rows + 14)
+    months = c(pick(c(130, 180, 180)), pick(c(65, 60, 55)) * rows + 3),
+    wide = c(180, 85),
+    tall = c(180, 100),
+    small = c(180, (if (columns > 4L) 27 else 34) * rows + 14)
   )
   c(width = size[[1L]], height = size[[2L]])
 }
@@ -425,10 +426,9 @@ figure_captions <- function(plots) {
   list(limits = limits, breaks = breaks, transform = "identity")
 }
 
-# Columns for n square panels: one row up to four panels, then three columns.
-.scatter_columns <- function(n) {
-  if (n <= 4L) n else 3L
-}
+# Columns for n square panels: at most three, and two by two for four panels, so
+# the panels are never small next to their text.
+.scatter_columns <- function(n) if (n == 4L) 2L else min(n, 3L)
 
 # First letters of the months on the x-axis of a monthly panel.
 .scale_x_months <- function(...) {

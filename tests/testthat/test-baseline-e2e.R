@@ -184,9 +184,10 @@ test_that("baseline fingerprinting is itself deterministic", {
       dates = as.Date(c("2020-10-01", "2020-10-02", "2020-10-03"))
     ),
     fit_summary = data.frame(
-      rlz = c(1L, 2L),
-      precip_annual_mean = c(2.766108123456, 2.840301987654),
-      outside_range = c("", "precip_annual_mean")
+      statistic = "precip_annual_mean",
+      rlz_1 = 2.766108123456,
+      rlz_2 = 2.840301987654,
+      outside_range = "rlz_2"
     ),
     ensemble_check = data.frame(
       statistic = "precip_annual_mean",
@@ -209,8 +210,7 @@ test_that("baseline fingerprinting is itself deterministic", {
   # Rounding must actually bite, otherwise the "platform-tolerant" claim in
   # helper-baseline.R is false.
   fake_jittered <- fake
-  fake_jittered$fit_summary$precip_annual_mean <-
-    fake$fit_summary$precip_annual_mean * (1 + 1e-14)
+  fake_jittered$fit_summary$rlz_1 <- fake$fit_summary$rlz_1 * (1 + 1e-14)
   fake_jittered$ensemble_check$observed <- fake$ensemble_check$observed * (1 + 1e-14)
   expect_identical(
     baseline_fingerprint("stub", fake_jittered)$value,

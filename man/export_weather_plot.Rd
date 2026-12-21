@@ -70,8 +70,8 @@ translation belong to the caller. Unknown fields and color roles are errors.
 
 \code{\link[=generate_weather]{generate_weather()}}, \code{\link[=evaluate_weather_generator]{evaluate_weather_generator()}} and
 \code{\link[=run_weather_generator]{run_weather_generator()}} save their diagnostics at fixed page sizes with 7 pt
-labels: 180 mm wide for four square or three monthly panels on a row, and
-140 mm or less for other grids and single panels. Figures of one type share
+labels: 180 mm wide or less. A page grows with its number of panels, so that
+panels and text keep the same proportion. Figures of one type share
 their panel proportions, and all figures share their line widths and point sizes.
 The figures are the returned plots. Their captions are written to
 \code{figure_captions.md} in the same folder, and also below each figure with

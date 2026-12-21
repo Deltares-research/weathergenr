@@ -462,7 +462,7 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
     series(obs, "Observed", observed, .FIGURE_MARKS$observed) +
     facet_wrap(~panel, ncol = columns, drop = FALSE) +
     scale_x_continuous(breaks = .serial_year_breaks, expand = expansion(add = 1)) +
-    labs(x = "Year of series", y = "mm/day") +
+    labs(x = "Serial year", y = "mm/day") +
     .theme_figure() +
     theme(panel.grid.major.x = element_blank(), panel.spacing = grid::unit(2.5, "mm"))
   list(

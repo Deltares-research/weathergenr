@@ -764,6 +764,9 @@ generate_weather <- function(
 #'   \item \code{evaluation}: output of \code{evaluate_weather_generator()}
 #'   \item \code{log_path}: path to the log file (or NULL if \code{log_messages=FALSE})
 #' }
+#' The function also saves `ensemble_check.csv` and `fit_summary.csv`, the tables
+#' described in [evaluate_weather_generator()], in `out_dir`, next to the files
+#' of [generate_weather()].
 #'
 #' @export
 run_weather_generator <- function(
@@ -1015,6 +1018,18 @@ run_weather_generator <- function(
       evaluation_args["wet_threshold"] <- list(NULL)
     }
     evaluation <- do.call(evaluate_weather_generator, evaluation_args)
+
+    for (name in c("ensemble_check", "fit_summary")) {
+      table <- attr(evaluation, name)
+      if (is.null(table)) next
+      # The tables are also in the result, so a locked file must not end the run.
+      tryCatch(
+        utils::write.csv(table, file.path(out_dir, paste0(name, ".csv")), row.names = FALSE),
+        error = function(e) {
+          warning("Could not save ", name, ".csv: ", conditionMessage(e), call. = FALSE)
+        }
+      )
+    }
 
     list(
       gen_output = gen_output,

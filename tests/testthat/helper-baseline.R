@@ -219,8 +219,6 @@ baseline_fingerprint <- function(scenario, res, cfg = NULL) {
   }
 
   fit <- as.data.frame(fit, stringsAsFactors = FALSE)
-  fit <- fit[order(fit$rlz), , drop = FALSE]
-
   # Hash the rounded frame, not the raw one, so the exact tier carries the same
   # precision contract as the summary tier.
   fit_rounded <- fit
@@ -241,13 +239,11 @@ baseline_fingerprint <- function(scenario, res, cfg = NULL) {
     add("eval.check_n_rows", nrow(check))
   }
 
-  for (i in seq_len(nrow(fit))) {
-    rlz <- fit$rlz[i]
-    for (nm in num_cols) {
-      if (identical(nm, "rlz")) next
+  for (nm in grep("^rlz_", names(fit), value = TRUE)) {
+    for (i in seq_len(nrow(fit))) {
       # A statistic that is not compared has no value; the hash above covers it.
       if (is.na(fit[[nm]][i])) next
-      add(paste0("eval.rlz", rlz, ".", nm), .baseline_num(fit[[nm]][i]))
+      add(paste0("eval.", sub("_", "", nm), ".", fit$statistic[i]), .baseline_num(fit[[nm]][i]))
     }
   }
 

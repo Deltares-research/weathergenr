@@ -36,9 +36,10 @@ test_that("a nearly rain-free climate is generated and evaluated without warning
   })
   grid <- data.frame(id = 1:2, xind = 1:2, yind = 1L, x = c(0, 1), y = 0)
 
+  out_dir <- tempfile("dry")
   expect_no_warning(utils::capture.output(
     out <- run_weather_generator(
-      obs_data = obs, obs_grid = grid, obs_dates = dates, out_dir = tempfile("dry"),
+      obs_data = obs, obs_grid = grid, obs_dates = dates, out_dir = out_dir,
       config = list(
         vars = names(obs[[1]]), n_realizations = 2L, n_years = 20L, warm_pool_size = 500L,
         seed = 1L, parallel = FALSE, verbose = FALSE, save_plots = FALSE
@@ -50,4 +51,11 @@ test_that("a nearly rain-free climate is generated and evaluated without warning
   mean_rain <- check[check$statistic == "precip_annual_mean", ]
   expect_equal(mean_rain$observed, 0.9 * sum(rain) / 20, tolerance = 1e-6)
   expect_gt(mean_rain$min, 0)
+
+  # Both tables are saved without being asked for.
+  for (name in c("ensemble_check", "fit_summary")) {
+    saved <- utils::read.csv(file.path(out_dir, paste0(name, ".csv")))
+    expect_named(saved, names(attr(out$evaluation, name)))
+    expect_equal(saved$observed, attr(out$evaluation, name)$observed)
+  }
 })

@@ -126,9 +126,9 @@
 #'     \item \code{ensemble_check}: data frame with one row per statistic,
 #'       which places the observed value among the realizations. See the
 #'       Ensemble check section.
-#'     \item \code{fit_summary}: data frame with one row per realization, its
-#'       difference from the observed record in each statistic. See the Ensemble
-#'       check section.
+#'     \item \code{fit_summary}: data frame with the same rows as
+#'       \code{ensemble_check} and one column per realization, its difference
+#'       from the observed record. See the Ensemble check section.
 #'     \item \code{metadata}: list with \code{n_grids}, \code{n_realizations},
 #'       \code{variables}, and \code{assessment_date}.
 #'     \item \code{statistics}: the statistics behind each plot, for drawing
@@ -180,13 +180,15 @@
 #' simulated series differ in length, their rows have \code{comparable = FALSE}
 #' and no \code{n_above}.
 #'
-#' \code{attr(out, "fit_summary")} has one row per realization: \code{rlz}, a
-#' column for each statistic with the difference of the realization from the
-#' observed value, and \code{outside_range}, the statistics in which the
-#' realization lies outside the sampling range of the record. A difference is
-#' in percent of the observed value, or in the units of the statistic where
-#' \code{difference} is \code{"absolute"}: lengths in days, annual means of
-#' the other variables and the lag-1 correlation. A statistic named in
+#' \code{attr(out, "fit_summary")} has the same rows: \code{statistic},
+#' \code{label}, the \code{observed} value, one column per realization
+#' (\code{rlz_1}, \code{rlz_2}, ...) with its difference from the observed
+#' value, and \code{outside_range}, the realizations that lie outside the
+#' sampling range of the record. A difference is in percent of the observed
+#' value, or in the units of the statistic where \code{difference} is
+#' \code{"absolute"}: lengths in days, annual means of the other variables and
+#' the lag-1 correlation. It is missing where the check does not compare the
+#' two, see \code{comparable}. A realization named in
 #' \code{outside_range} is not a failure: among many statistics and
 #' realizations some values fall outside the range by chance.
 #'
