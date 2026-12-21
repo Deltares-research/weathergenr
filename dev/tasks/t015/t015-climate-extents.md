@@ -5,9 +5,9 @@ sequence: 15
 status: active
 area: data
 waiting_on: owner
-waiting_for: approve the merge and the data upload
+waiting_for: approve the climate-data-1 upload
 queue:
-branch: feat/t015
+branch: main
 created: 2026-12-21
 updated: 2026-12-21
 ---
@@ -23,17 +23,17 @@ updated: 2026-12-21
 
 ## Progress
 
-Next: Merge feat/t015, apply the pipeline script change on main, then publish climate-data-1.
+Next: Owner approves the climate-data-1 upload; then test the download and close.
 
 - [x] S1 Extend tools/build_climate_data.R and download the eight 15 x 15 blocks
 - [x] S2 Drop aswan, brisbane, harare and ruhr from the package and add a nearly rain-free unit test
-- [ ] S3 Add the block size to inst/extcode/wegen_pipeline.R
+- [x] S3 Add the block size to inst/extcode/wegen_pipeline.R
 - [x] S4 Run small and large blocks and check run time, memory and sea cells
 - [x] S5 Update the tests, README and NEWS, then run the checks
 
 ## Work location
 
-Current: session-1, feat/t015, not merged. The change to `inst/extcode/wegen_pipeline.R` is a tested patch, kept off the branch because that file holds uncommitted owner edits; it is applied on main after the merge.
+Current: main. Landed on 2026-12-21 from feat/t015 in session-1, which is parked. The pipeline script change is f4950aa; its area setting is `grid_points`, the number of cells.
 
 ## Evidence
 
