@@ -2,14 +2,14 @@
 # weathergenr: generate and evaluate synthetic weather, end to end
 # =============================================================================
 #
-# For each chosen dataset this script
+# For the selected dataset this script
 #   1. reads the daily observations from NetCDF,
 #   2. generates synthetic weather realizations,
 #   3. evaluates them against the observations.
 #
 # How to use: edit sections 1 and 2, then source the file.
-#   results      one entry per dataset, as returned by run_weather_generator()
-#   run_summary  status, run time and output folder of each dataset
+#   result       generated weather and evaluation, from run_weather_generator()
+#   output_dir   folder that holds the saved files
 #
 # =============================================================================
 
@@ -19,7 +19,7 @@ library(weathergenr)
 # 1. DATA AND OUTPUT
 # =============================================================================
 
-# Datasets to run: one name, several names, or "all" for every sample climate.
+# Dataset to run: one of the names below, or the path of your own file.
 #
 #   Sample climate   Description                        Precipitation (mm/yr)
 #   "aswan"          Hyper-arid desert                                      2
@@ -40,7 +40,7 @@ library(weathergenr)
 #   a file path      your own NetCDF file
 
 
-datasets <- "ntoum"
+dataset <- "ntoum"
 
 # Extra read_netcdf() arguments for your own file, for example to select and
 # rename variables:
@@ -112,107 +112,64 @@ save_log       <- TRUE           # Save the console output to a log file
 # 3. RUN
 # =============================================================================
 
+# NetCDF file behind the selected dataset
 sample_dir <- system.file("extdata", "climates", package = "weathergenr")
-sample_climates <- tools::file_path_sans_ext(list.files(sample_dir, pattern = "\\.nc$"))
-
-if (identical(datasets, "all")) datasets <- sample_climates
-
-# Returns the NetCDF file behind a dataset name or path.
-dataset_file <- function(dataset) {
-  if (dataset %in% sample_climates) {
-    return(file.path(sample_dir, paste0(dataset, ".nc")))
-  }
-  if (dataset == "ntoum") {
-    return(system.file("extdata", "ntoum_era5_data.nc", package = "weathergenr"))
-  }
-  if (file.exists(dataset)) {
-    return(dataset)
-  }
-  stop(
-    "Unknown dataset '", dataset, "'. Use a file path, \"ntoum\", or one of: ",
-    paste(sample_climates, collapse = ", "), ".",
-    call. = FALSE
-  )
+nc_file <- if (file.exists(dataset)) {
+  dataset
+} else if (dataset == "ntoum") {
+  system.file("extdata", "ntoum_era5_data.nc", package = "weathergenr")
+} else {
+  file.path(sample_dir, paste0(dataset, ".nc"))
+}
+if (!file.exists(nc_file)) {
+  stop("Unknown dataset '", dataset, "'. Use a name from section 1 or a file path.")
 }
 
-# Labels a run with the observed years it uses, for example "obs1991-2020".
-period_label <- function(dates) {
-  years <- config$obs_period
-  if (is.null(years)) {
-    month <- if (is.null(config$year_start_month)) 1 else config$year_start_month
-    dates <- dates[format(dates, "%m-%d") != "02-29"]
-    years <- range(build_historical_dates(dates, month)$complete_wyears)
-  }
-  paste0("obs", years[1], "-", years[2])
+observed <- do.call(read_netcdf, c(list(nc_path = nc_file), netcdf_args))
+
+# Observed years used, for the name of the run folder
+obs_years <- config$obs_period
+if (is.null(obs_years)) {
+  month <- if (is.null(config$year_start_month)) 1 else config$year_start_month
+  dates <- observed$date[format(observed$date, "%m-%d") != "02-29"]
+  obs_years <- range(build_historical_dates(dates, month)$complete_wyears)
 }
 
-# Reads one dataset, then generates and evaluates synthetic weather for it.
-run_dataset <- function(dataset) {
+output_dir <- file.path(
+  output_root,
+  tools::file_path_sans_ext(basename(dataset)),
+  paste0("obs", obs_years[1], "-", obs_years[2], "_", format(Sys.time(), "%Y%m%d-%H%M%S"))
+)
+dir.create(output_dir, recursive = TRUE)
 
-  nc_file <- dataset_file(dataset)
-  dataset_name <- tools::file_path_sans_ext(basename(dataset))
-
-  observed <- do.call(read_netcdf, c(list(nc_path = nc_file), netcdf_args))
-
-  run_name <- paste0(period_label(observed$date), "_", format(Sys.time(), "%Y%m%d-%H%M%S"))
-  output_dir <- file.path(output_root, dataset_name, run_name)
-  dir.create(output_dir, recursive = TRUE)
-
-  # Saved before the run, so a failed run also leaves a record of its settings.
-  saveRDS(
-    list(
-      nc_file        = normalizePath(nc_file, winslash = "/"),
-      netcdf_args    = netcdf_args,
-      config         = config,
-      eval_max_grids = eval_max_grids,
-      weathergenr    = as.character(utils::packageVersion("weathergenr"))
-    ),
-    file.path(output_dir, "settings.rds")
-  )
-
-  result <- run_weather_generator(
-    obs_data       = observed$data,
-    obs_grid       = observed$grid,
-    obs_dates      = observed$date,
-    out_dir        = output_dir,
+# Saved before the run, so a failed run also leaves a record of its settings.
+saveRDS(
+  list(
+    nc_file        = normalizePath(nc_file, winslash = "/"),
+    netcdf_args    = netcdf_args,
     config         = config,
     eval_max_grids = eval_max_grids,
-    log_messages   = save_log
-  )
-  for (table in c("ensemble_check", "fit_summary")) {
-    utils::write.csv(
-      attr(result$evaluation, table),
-      file.path(output_dir, paste0(table, ".csv")),
-      row.names = FALSE
-    )
-  }
-  result$output_dir <- output_dir
-  result
-}
+    weathergenr    = as.character(utils::packageVersion("weathergenr"))
+  ),
+  file.path(output_dir, "settings.rds")
+)
 
-# A dataset that fails is reported and the remaining ones still run.
-results <- list()
-run_summary <- NULL
+result <- run_weather_generator(
+  obs_data       = observed$data,
+  obs_grid       = observed$grid,
+  obs_dates      = observed$date,
+  out_dir        = output_dir,
+  config         = config,
+  eval_max_grids = eval_max_grids,
+  log_messages   = save_log
+)
 
-for (dataset in datasets) {
-
-  message("\n===== ", dataset, " =====")
-  start_time <- Sys.time()
-
-  result <- tryCatch(run_dataset(dataset), error = function(e) e)
-  failed <- inherits(result, "error")
-  if (failed) message("FAILED: ", conditionMessage(result))
-
-  results[[dataset]] <- result
-  run_summary <- rbind(
-    run_summary,
-    data.frame(
-      dataset    = dataset,
-      status     = if (failed) "failed" else "ok",
-      minutes    = round(as.numeric(difftime(Sys.time(), start_time, units = "mins")), 1),
-      output_dir = if (failed) NA_character_ else result$output_dir
-    )
+for (table in c("ensemble_check", "fit_summary")) {
+  utils::write.csv(
+    attr(result$evaluation, table),
+    file.path(output_dir, paste0(table, ".csv")),
+    row.names = FALSE
   )
 }
 
-print(run_summary, row.names = FALSE, right = FALSE)
+message("Results saved to: ", output_dir)
