@@ -5,7 +5,7 @@ sequence: 15
 status: active
 area: data
 waiting_on: owner
-waiting_for: approve the climate-data-1 upload
+waiting_for: approve the weathergenr-climates-v1 upload
 queue:
 branch: main
 created: 2026-12-21
@@ -23,7 +23,7 @@ updated: 2026-12-21
 
 ## Progress
 
-Next: Owner approves the climate-data-1 upload; then test the download and close.
+Next: Owner approves the weathergenr-climates-v1 upload; then test the download and close.
 
 - [x] S1 Extend tools/build_climate_data.R and download the eight 15 x 15 blocks
 - [x] S2 Drop aswan, brisbane, harare and ruhr from the package and add a nearly rain-free unit test
@@ -44,4 +44,4 @@ Current: main. Landed on 2026-12-21 from feat/t015 in session-1, which is parked
 
 ## References
 
-- [Text for the climate-data-1 release](climate-data-1-release-notes.md)
+- [Text for the weathergenr-climates-v1 release](weathergenr-climates-v1-release-notes.md)

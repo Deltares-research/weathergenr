@@ -8,7 +8,7 @@ cssclasses: [todo-board]
 | #   | ID                 | Item                                                              | Area | Status         | Waiting on                                            |
 | --- | ------------------ | ----------------------------------------------------------------- | ---- | -------------- | ----------------------------------------------------- |
 |     | [t016][]           | Release weathergenr 3.0.0                                         | code | backlog (0/8)  | You: name the other features and say when to release  |
-|     | [t015][]           | Test climates at larger spatial extents                           | data | active (5/5)   | You: approve the climate-data-1 upload                |
+|     | [t015][]           | Test climates at larger spatial extents                           | data | active (5/5)   | You: approve the weathergenr-climates-v1 upload       |
 |     | [t009][]           | variable_labels and verbose settings do not take effect           | code | backlog (0/3)  | You: connect variable_labels to the plots, or drop it |
 |     | [t006][]           | Simulated daily precipitation cannot exceed the observed record   | code | backlog (0/5)  | Agent: compare methods and propose a design           |
 |     | [t001][]           | warm_filtering.R and evaluate_generator.R are god modules         | code | backlog (0/1)  | Time: the next large change to either file            |

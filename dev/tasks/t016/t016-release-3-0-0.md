@@ -28,7 +28,7 @@ updated: 2026-12-21
 - [ ] S4 Install the build and run blueearth_cst against it, without changing its pin
 - [ ] S5 Follow dev/workflows/release-and-publish.md up to the tag: bump, gates, articles and site
 - [ ] S6 Owner approves the push, the tag and the GitHub release
-- [ ] S7 Publish the climate-data-1 release with the 15 x 15 files
+- [ ] S7 Publish the weathergenr-climates-v1 release with the 15 x 15 files
 - [ ] S8 Hand the new pin and the upgrade guide to blueearth_cst
 
 ## Decision
