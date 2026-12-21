@@ -3,7 +3,7 @@ title: Test climates at larger spatial extents
 type: todo-item
 sequence: 15
 status: active
-area: 
+area: data
 waiting_on: agent
 waiting_for: build the larger climate files
 queue:

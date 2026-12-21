@@ -1,0 +1,48 @@
+---
+title: Release weathergenr 3.0.0
+type: todo-item
+sequence: 16
+status: backlog
+area: code
+waiting_on: agent
+waiting_for: finish t015, then settle the release scope
+queue:
+created: 2026-12-21
+updated: 2026-12-21
+---
+
+> [!note] Overview
+> **Problem** — All work since v2.2.2 is unreleased and unpushed, and it changes results, defaults and returned columns.
+>
+> **Outcome** — weathergenr 3.0.0 is tagged and published on GitHub, and blueearth_cst has what it needs to move its pin from 2.2.2.
+>
+> **Effort** — Medium. Land t015, settle t009, group NEWS, refresh the articles, run the gates, publish
+>
+> **Risk** — Medium. Results change for the same seed, so blueearth_cst must review its outputs before it moves its pin
+
+## Progress
+
+- [ ] S1 Land t015, the eight test climates and the larger extents
+- [ ] S2 Fix t009, so that verbose and variable_labels reach the evaluation
+- [ ] S3 Group NEWS into breaking changes, new features and fixes, and add a short upgrade guide
+- [ ] S4 Install the build and run blueearth_cst against it, without changing its pin
+- [ ] S5 Follow dev/workflows/release-and-publish.md up to the tag: bump, gates, articles and site
+- [ ] S6 Owner approves the push, the tag and the GitHub release
+- [ ] S7 Publish the climate-data-1 release with the 15 x 15 files
+- [ ] S8 Hand the new pin and the upgrade guide to blueearth_cst
+
+## Why 3.0.0
+
+The policy in `.git-workflow.yml` counts an incompatible change as major. These changes since v2.2.2 are incompatible:
+
+- `fit_summary` loses `rank`, `overall_score` and the `mae_*` columns.
+- Generated weather differs for the same seed and settings, because the daily resampling step changed.
+- `generate_weather()` defaults to `wet_q = 0.2` instead of 0.3.
+- The evaluation counts a day as wet above 1 mm instead of above a monthly quantile.
+- Returned figures have a new structure, so code that edits their layers can fail.
+
+`annual_knn_n` is only deprecated: it still works, with a warning. `blueearth_cst` sets it in `config/defaults/weathergenr_config.yml`, so its runs will show that warning.
+
+## Not in this release
+
+t001 (splitting large files) and t006 (rainfall above the observed record) stay open. t006 is opt-in, so it can follow in 3.1.0. t013 (the unmerged temperature-extrema branch) needs an owner decision, not a place in this release.
