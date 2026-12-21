@@ -5,7 +5,7 @@ sequence: 14
 status: active
 area: science
 waiting_on: owner
-waiting_for: read the prototype tables and settle the choices in S2
+waiting_for: settle the basics flag and the per-metric error columns
 queue:
 created: 2026-12-20
 updated: 2026-12-21
@@ -22,7 +22,7 @@ updated: 2026-12-21
 
 ## Progress
 
-Next: Owner reads the prototype tables and settles the choices in S2.
+Next: Owner settles the basics flag and the per-metric error columns, the two choices left in S2.
 
 - [x] S1 Prototype both tables as a script on the existing Ntoum run, with no package change — [prototype-tables.md](prototype-tables.md), written by [prototype.R](prototype.R)
 - [ ] S2 Owner settles the statistics list, including which statistics of Najibi et al. (2024) to add, the basics tolerance, and whether the per-metric error columns stay
@@ -39,14 +39,17 @@ In scope, as proposed and open to change in S2:
 - **Realization profile.** One row per realization: its driest and wettest 1-, 3- and 5-year means and its annual standard deviation as a percentage difference from the record, its longest dry and wet spells as a difference in days, and a basics flag that names any basic statistic outside tolerance. Rows are not ranked.
 - **Record length.** Length-dependent statistics are compared only when a realization is as long as the observed record.
 - **Selection.** The ensemble check says which statistics the annual-trace filter selects on.
+- **Additions from Najibi et al. (2024).** The wettest day of each year (its mean over years) and of the whole record; the wettest 5 days of each year; the driest and wettest 10-year means; and heat waves per year with their mean and longest length.
+- **General, not fitted to one site.** Ntoum is the test case only. Limits are percentiles of each grid cell's observed record or a user setting, never fixed values: a hot day is above the 95th percentile of the observed daily values by default. Years follow `year_start_month`. A statistic is left out, with a message, when its variable is absent; precipitation is found by the name `precip`, and the variable for heat waves is an argument. A k-year mean is reported only when the record has at least 3k years. The standard deviation of annual temperature is compared after the linear trend is removed from the record. All of it works for one grid cell, one realization and a precipitation-only run.
 
 Out of scope: automatic selection of a set of realizations that spans dry to wet, any change to generation or to the WARM trace filter, and `blueearth_cst`, which does not read the score or rank.
 
-Done when: `fit_summary` holds no score or rank, both tables are returned and documented, the Ntoum run produces them without warnings, and `devtools::test()` and the re-recorded baseline gate pass.
+Done when: `fit_summary` holds no score or rank, both tables are returned and documented, the Ntoum run and a run with one grid cell, one realization, precipitation only and a year that starts in October produce them without warnings, and `devtools::test()` and the re-recorded baseline gate pass.
 
 Decisions:
 
 - 2026-12-20 — The owner chose to replace the score and rank, over keeping the score with extra columns or adding automatic trace selection now.
+- 2026-12-21 — The owner adopted the four additions from Najibi et al. (2024) listed in scope, and stated that they serve the general generator: Ntoum is a test case, so no choice may rest on its climate.
 
 Constraint: `inst/extcode/wegen_pipeline.R` carries uncommitted owner edits; agree with the owner before changing it in S6.
 
