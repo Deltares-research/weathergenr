@@ -180,7 +180,7 @@ plot_filter_diagnostics <- function(obs_series, sim_series, pool,
   limit <- if (most <= 25) 25 else ceiling(most / 10) * 10
   step <- if (limit == 25) 5 else if (limit <= 60) 10 else 10 * ceiling(limit / 60)
   marks <- .FIGURE_MARKS
-  simulated <- .plot_color(plot_style, "simulated", marks$point$fill)
+  simulated <- .plot_color(plot_style, "simulated", marks$point$colour)
   plot <- ggplot(d) +
     geom_hline(yintercept = which(diff(groups) != 0) + 0.5, colour = .FIGURE_COLORS$frame,
                linewidth = 0.25) +
@@ -188,10 +188,9 @@ plot_filter_diagnostics <- function(obs_series, sim_series, pool,
                colour = .plot_color(plot_style, "observed", .FIGURE_COLORS$observed)) +
     geom_rect(data = box, aes(xmin = .data$lowest, xmax = .data$highest,
                               ymin = .data$row - 0.32, ymax = .data$row + 0.32),
-              fill = simulated, alpha = 0.22) +
-    geom_point(aes(.data$value, .data$y), shape = 21, size = marks$point$size,
-               stroke = marks$point$stroke, colour = marks$point$colour, fill = simulated,
-               alpha = if (n <= 20L) 1 else 0.5) +
+              fill = simulated, alpha = 0.12) +
+    geom_point(aes(.data$value, .data$y), shape = 16, size = marks$point$size,
+               colour = simulated, alpha = marks$point$alpha) +
     scale_x_continuous(limits = c(-limit, limit), expand = expansion(mult = 0.02),
                        breaks = seq(-floor(limit / step), floor(limit / step)) * step,
                        labels = function(v) ifelse(v > 0, paste0("+", v), v)) +

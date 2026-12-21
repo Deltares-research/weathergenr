@@ -1266,7 +1266,7 @@ testthat::test_that("evaluate_weather_generator produces a full assessment witho
     testthat::expect_no_error(ggplot2::ggplot_build(styled[[nm]]))
   }
   point <- styled$daily_mean[[1]]$layers[[3]]$aes_params
-  testthat::expect_identical(point$fill, "purple")
+  testthat::expect_identical(point$colour, "purple")
   testthat::expect_identical(styled$daily_mean[[1]]$layers[[1]]$aes_params$colour, "orange")
 })
 

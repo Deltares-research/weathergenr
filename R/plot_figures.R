@@ -9,18 +9,19 @@
 
 # Widths in mm, point sizes in ggplot2 units.
 .FIGURE_MARKS <- list(
-  point     = list(size = 1.5, stroke = 0.3, colour = "#262626", fill = "#8F8F8F"),
+  point     = list(size = 1.2, colour = "#333333", alpha = 0.55),
   observed  = 0.6,   # an observed series
   simulated = 0.45,  # a simulated series or ensemble mean
   trace     = 0.25,  # one of many overlapping realizations
-  reference = 0.4,   # agreement line, zero line, significance level
+  agreement = 0.25,  # diagonal of simulated equal to observed
+  reference = 0.4,   # zero line, significance level
   guide     = 0.3,   # boundaries and observed means
-  range     = 0.45   # lowest to highest realization of one point
+  range     = list(linewidth = 0.45, alpha = 0.5)  # lowest to highest realization of one point
 )
 
 .FIGURE_COLORS <- list(
   observed = "#0B3BE0", simulated = "#6E6E6E", simulated_mean = "black",
-  reference = "#C62828", trace_observed = "#4B5966", range = "#8C8C8C",
+  reference = "#C62828", trace_observed = "#4B5966", range = "#5A5A5A",
   ink = "#203344", muted = "#526778", frame = "#90A4AE", grid = "#E4EAEC"
 )
 
@@ -385,13 +386,12 @@ figure_captions <- function(plots) {
     axis <- .scatter_axis(range(b$Observed, b$lowest, b$highest), log,
                           if (same_span) span, upper)
     ggplot(b, aes(x = .data$Observed, y = .data$Simulated)) +
-      geom_abline(slope = 1, intercept = 0, linewidth = marks$reference,
+      geom_abline(slope = 1, intercept = 0, linewidth = marks$agreement,
                   colour = .plot_color(plot_style, "observed", .FIGURE_COLORS$observed)) +
       geom_linerange(aes(ymin = .data$lowest, ymax = .data$highest), colour = range_color,
-                     linewidth = marks$range) +
-      geom_point(shape = 21, size = marks$point$size, stroke = marks$point$stroke,
-                 colour = marks$point$colour,
-                 fill = .plot_color(plot_style, "simulated", marks$point$fill)) +
+                     linewidth = marks$range$linewidth, alpha = marks$range$alpha) +
+      geom_point(shape = 16, size = marks$point$size, alpha = marks$point$alpha,
+                 colour = .plot_color(plot_style, "simulated", marks$point$colour)) +
       scale_x_continuous(breaks = axis$breaks, transform = axis$transform) +
       scale_y_continuous(breaks = axis$breaks, transform = axis$transform) +
       coord_equal(xlim = axis$limits, ylim = axis$limits, expand = FALSE) +
