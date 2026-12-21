@@ -32,6 +32,8 @@ updated: 2026-12-21
 
 2026-12-21, owner: the Markov chain stays the step that decides wet and dry days, because it is fundamental to the method. The prototype without the chain is not adopted. The remaining steps apply to an improved chain.
 
+2026-12-21, owner: build on the principal-component approach of the 2018 San Francisco study (SFPUC technical report 1), extended with several components and the Markov chain, and use the daily step of 2.2.2, from before 18 December, as the baseline.
+
 ## Evidence
 
 Prototype of 2026-12-21: the daily step alone, with the observed annual series as target, 45 years, 1 mm per cell. Median change against observed over eight climates, in percent.
@@ -98,9 +100,29 @@ Suggested by the owner: principal components instead of one area average. Eight 
 
 The spell error levels off near 6 percent, and long dry spells and 5-day totals get worse in every version. Options in `prototype-chain.R`: `p12`, `p20`, `occ`, `w15`.
 
+## Several components of annual rain
+
+The wavelet model runs on each leading component of standardized annual rain per cell, and analogue years are chosen by distance over all components. 15x15 grids, eight climates, 6 runs each, simulated annual targets, change against observed in percent (standard error).
+
+| | 2.2.2 | 2.2.2, 3 components | 2.2.2, 5 components | Current, 3 components |
+|---|---|---|---|---|
+| Annual variability of the area average | 11.8 (1.5) | 2.5 (1.4) | 1.5 (1.4) | 5.2 (1.4) |
+| Annual variability of component 2 | -20.4 (1.5) | -6.9 (1.5) | -10.0 (1.5) | -3.5 (1.6) |
+| Annual variability of component 3 | -18.1 (1.5) | -12.4 (1.3) | -17.0 (1.3) | -16.2 (1.5) |
+| Correlation of annual rain between cells, points x 100 | 10.4 (0.6) | 5.4 (0.6) | 5.2 (0.6) | 6.7 (0.6) |
+| Driest 3-year mean | -4.8 (0.9) | -2.3 (0.9) | -1.9 (0.9) | -1.1 (0.7) |
+| Mean rain | 1.6 (0.4) | 0.7 (0.4) | 0.7 (0.3) | 1.1 (0.3) |
+| Dry / wet spell | -8.5 / -7.6 | -8.1 / -6.8 | -7.8 / -6.4 | -8.5 / -7.4 |
+| Weeks copied | 1.3 | 1.3 | 1.3 | 20.8 |
+
+- The first component explains 48 to 58 percent on these grids and correlates 0.97 to 1.00 with the area average; three explain 68 to 82 percent. On 2x2 grids the first explains 93 to 99 percent, so little can change there.
+- Searching all analogue years while the chain draws every day gives spells 17 percent too short, so 2.2.2's preference for staying in one observed year matters.
+- Not tested: small grids, complete generator runs, spell factors, the trace state on the 2.2.2 daily step.
+
 ## References
 
 - `method-review.md`: the review, with the tests required before a merge
 - `prototype-bias.R`: the test of the rain bias
 - `prototype-chain.R`: the versions that keep the chain; reads `prototype-variants.R` as `variants.R` for the statistics
+- `prototype-components.R`: several components of annual rain; reads `variants.R` and the 2.2.2 `R/resample.R` as `resample-222.R`
 - `prototype-measure.R`, `prototype-variants.R`: measurement and prototype scripts
