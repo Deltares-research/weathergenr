@@ -1,51 +1,86 @@
-# Builds inst/extdata/climates/: daily weather for twelve contrasting climates.
+# Builds daily weather for eight contrasting climates at two extents.
 #
-#   Rscript tools/build_climate_data.R [output directory]
+#   Rscript tools/build_climate_data.R [large directory] [small directory]
+#
+# large (default: the package's R cache folder, where
+#   inst/extcode/wegen_pipeline.R looks): 15 x 15 cells per climate, not shipped.
+# small (default inst/extdata/climates): the central 2 x 2 cells, shipped.
 #
 # Source: NASA POWER daily API (MERRA-2; precipitation is the gauge-corrected
-# PRECTOTCORR). Each file holds a 2 x 2 block of native 0.5 x 0.625 degree
-# cells, so every series is a distinct model cell, not an interpolation.
-# Files match the layout read_netcdf() expects. No API key is needed.
+# PRECTOTCORR). Cells are native 0.5 x 0.625 degree cells, so every series is
+# a distinct model cell, not an interpolation. Files match the layout
+# read_netcdf() expects. No API key is needed.
+#
+# Each downloaded cell is kept in output/climates/cells, so an interrupted
+# run continues where it stopped. Delete that folder to download again.
 
+# lat and lon are the south-west cell centre of the 2 x 2 block.
 sites <- read.csv(text = "
 name,climate,lat,lon
-aswan,hyper-arid desert,24,32.5
 phoenix,hot desert with two rainy seasons,33,-111.875
 niamey,Sahel with one short rainy season,13.5,1.875
 seville,Mediterranean with dry summers,37.5,-5.625
-harare,subtropical savanna with dry winters,-18,30.625
 pune,strong summer monsoon,18.5,73.75
 nairobi,equatorial highland with two rainy seasons,-1.5,36.875
-brisbane,humid subtropical,-27.5,152.5
-ruhr,temperate oceanic,51,7.5
 winnipeg,cold continental,50,-97.5
 bergen,wet maritime,60.5,6.25
 manaus,tropical rainforest,-3,-60
 ", strip.white = TRUE)
 
+n_large <- 15L
+n_small <- 2L
+n_downloads <- 4L # Cells downloaded at the same time
+
 start <- as.Date("1981-01-01")
-end <- as.Date("2023-12-31")
+end <- as.Date("2025-12-31")
 pars <- c(
   precip = "PRECTOTCORR", temp = "T2M", temp_min = "T2M_MIN", temp_max = "T2M_MAX"
 )
 
-fetch_cell <- function(lat, lon) {
+# Downloads one cell, unless it is already in the cell folder.
+fetch_cell <- function(cell, start, end, pars) {
+  if (file.exists(cell$file)) return(invisible())
   url <- paste0(
     "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=",
-    paste(pars, collapse = ","), "&community=AG&longitude=", lon, "&latitude=", lat,
-    "&start=", format(start, "%Y%m%d"), "&end=", format(end, "%Y%m%d"),
-    "&format=CSV&header=false"
+    paste(pars, collapse = ","), "&community=AG&longitude=", cell$lon,
+    "&latitude=", cell$lat, "&start=", format(start, "%Y%m%d"),
+    "&end=", format(end, "%Y%m%d"), "&format=CSV&header=true"
   )
-  x <- utils::read.csv(url)
+  for (attempt in 1:6) {
+    lines <- tryCatch(readLines(url), error = function(e) e, warning = function(w) w)
+    if (is.character(lines)) break
+    if (attempt == 6) stop(cell$file, ": ", conditionMessage(lines))
+    Sys.sleep(10 * attempt)
+  }
+  header_end <- grep("-END HEADER-", lines, fixed = TRUE)
+  x <- utils::read.csv(text = lines[-seq_len(header_end)])
   date <- as.Date(paste(x$YEAR, x$DOY), "%Y %j")
   expected <- seq(start, end, by = "day")
   if (length(date) != length(expected) || any(date != expected)) {
-    stop("Incomplete dates at ", lat, ", ", lon)
+    stop("Incomplete dates at ", cell$lat, ", ", cell$lon)
   }
-  x <- x[pars]
-  if (any(x <= -999) || anyNA(x)) stop("Missing values at ", lat, ", ", lon)
-  as.matrix(x)
+  x <- as.matrix(x[pars])
+  if (any(x <= -999) || anyNA(x)) stop("Missing values at ", cell$lat, ", ", cell$lon)
+  elevation <- grep("^elevation", lines[seq_len(header_end)], value = TRUE)
+  attr(x, "elevation") <- as.numeric(sub(".*= *(-?[0-9.]+) meters.*", "\\1", elevation))
+  partial <- paste0(cell$file, ".part")
+  saveRDS(x, partial)
+  file.rename(partial, cell$file)
+  invisible()
 }
+
+# Cell centres of a site's block, north to south and west to east.
+site_cells <- function(site, cell_dir) {
+  centre <- block_index(n_small)[1]
+  cells <- expand.grid(i = seq_len(n_large), j = seq_len(n_large))
+  cells$lon <- site$lon + 0.625 * (cells$i - centre)
+  cells$lat <- site$lat + 0.5 * (centre + 1L - cells$j)
+  cells$file <- file.path(cell_dir, sprintf("%s_%02d_%02d.rds", site$name, cells$i, cells$j))
+  cells
+}
+
+# Rows and columns of the central n x n block.
+block_index <- function(n) seq_len(n) + n_large %/% 2L - n %/% 2L
 
 # Stored as scaled integers: 0.01 mm and 0.1 degrees C keep the files small.
 var_def <- function(name, units, long_name, dims) {
@@ -56,11 +91,15 @@ var_def <- function(name, units, long_name, dims) {
   )
 }
 
-write_site <- function(site, out_dir) {
-  lon <- site$lon + c(0, 0.625)
-  lat <- site$lat + c(0.5, 0)
-  values <- array(NA_real_, c(2, 2, as.integer(end - start) + 1L, length(pars)))
-  for (i in 1:2) for (j in 1:2) values[i, j, , ] <- fetch_cell(lat[j], lon[i])
+write_site <- function(site, cells, n, out_dir) {
+  index <- block_index(n)
+  cells <- cells[cells$i %in% index & cells$j %in% index, ]
+  lon <- sort(unique(cells$lon))
+  lat <- sort(unique(cells$lat), decreasing = TRUE)
+  values <- array(NA_real_, c(n, n, as.integer(end - start) + 1L, length(pars)))
+  for (k in seq_len(nrow(cells))) {
+    values[cells$i[k] - index[1] + 1L, cells$j[k] - index[1] + 1L, , ] <- readRDS(cells$file[k])
+  }
 
   dims <- list(
     ncdf4::ncdim_def("longitude", "degrees_east", lon),
@@ -103,9 +142,23 @@ write_site <- function(site, out_dir) {
 }
 
 args <- commandArgs(trailingOnly = TRUE)
-out_dir <- if (length(args)) args[1] else file.path("inst", "extdata", "climates")
-dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
-for (i in seq_len(nrow(sites))) {
-  write_site(sites[i, ], out_dir)
-  message(sites$name[i])
+large_dir <- if (length(args) >= 1) args[1] else {
+  file.path(tools::R_user_dir("weathergenr", "cache"), "climates")
 }
+small_dir <- if (length(args) >= 2) args[2] else file.path("inst", "extdata", "climates")
+cell_dir <- file.path("output", "climates", "cells")
+for (d in c(large_dir, cell_dir, small_dir)) dir.create(d, recursive = TRUE, showWarnings = FALSE)
+
+cluster <- parallel::makeCluster(n_downloads)
+for (s in seq_len(nrow(sites))) {
+  site <- sites[s, ]
+  cells <- site_cells(site, cell_dir)
+  parallel::parLapplyLB(
+    cluster, split(cells, seq_len(nrow(cells))), fetch_cell,
+    start = start, end = end, pars = pars, chunk.size = 1
+  )
+  write_site(site, cells, n_large, large_dir)
+  write_site(site, cells, n_small, small_dir)
+  message(format(Sys.time(), "%H:%M:%S"), "  ", site$name, " done (", s, " of ", nrow(sites), ")")
+}
+parallel::stopCluster(cluster)
