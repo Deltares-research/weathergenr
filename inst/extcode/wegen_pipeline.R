@@ -47,10 +47,10 @@ grid_points <- 4
 
 # --- Files and folders ---
 
-# Areas above 4 cells use a 15 x 15 file (about 14 MB) that is not part of the
-# package. It is downloaded to this folder the first time a climate is used.
+# Areas above 4 cells use a 15 x 15 file (about 14 MB) of the weathergenr-climates
+# bundle, which is not part of the package. The file is downloaded to this folder the first time a climate is used.
 large_dir <- file.path(tools::R_user_dir("weathergenr", "cache"), "climates")
-large_url <- "https://github.com/Deltares-research/weathergenr/releases/download/climate-data-1"
+large_url <- "https://github.com/Deltares-research/weathergenr/releases/download/weathergenr-climates-v1"
 
 # Extra read_netcdf() arguments for your own file, for example to select and
 # rename variables:
@@ -149,7 +149,7 @@ prepare_climate_data <- function(dataset, grid_points, large_dir, large_url, net
     stop("`grid_points` must be one of ", paste((2:15)^2, collapse = ", "), ".")
   }
   if (grid_points > 4) {
-    nc_file <- file.path(large_dir, basename(nc_file))
+    nc_file <- file.path(large_dir, paste0("weathergenr-climates_", dataset, "_15x15.nc"))
     if (!file.exists(nc_file)) {
       dir.create(large_dir, recursive = TRUE, showWarnings = FALSE)
       old <- options(timeout = max(600, getOption("timeout")))

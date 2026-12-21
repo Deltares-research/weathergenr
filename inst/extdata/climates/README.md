@@ -1,4 +1,4 @@
-# Daily weather for eight contrasting climates
+# weathergenr-climates: daily weather for eight contrasting climates
 
 Daily precipitation (mm/day) and 2 m mean, minimum and maximum temperature (°C), 1981–2025, for testing the generator beyond a single basin. Read a file with `read_netcdf()`:
 
@@ -24,7 +24,7 @@ The files are named after a nearby place but describe reanalysis grid cells, not
 
 ## Larger areas
 
-The same climates are available for 15 x 15 cells, about 830 km north to south, as separate files of 12 to 15 MB in the [`climate-data-1` release](https://github.com/Deltares-research/weathergenr/releases/tag/climate-data-1). The files here are the centre of those areas. `inst/extcode/wegen_pipeline.R` downloads the file it needs and can run any area from 2 x 2 to 15 x 15 cells.
+The same climates are available for 15 x 15 cells, about 830 km north to south, as separate files of 12 to 15 MB, such as `weathergenr-climates_seville_15x15.nc`, in the [`weathergenr-climates-v1` release](https://github.com/Deltares-research/weathergenr/releases/tag/weathergenr-climates-v1). The files here are the centre of those areas. `inst/extcode/wegen_pipeline.R` downloads the file it needs and can run any area from 2 x 2 to 15 x 15 cells.
 
 Some of the larger areas include sea, and those cells are kept. The number of cells with a mean elevation of 1 m or less, which are mostly sea, is 79 for Bergen, 57 for Pune, 38 for Seville, 19 for Nairobi, 1 for Phoenix, out of 225. The other areas have none.
 

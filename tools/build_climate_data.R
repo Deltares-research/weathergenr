@@ -1,4 +1,5 @@
-# Builds daily weather for eight contrasting climates at two extents.
+# Builds the weathergenr-climates bundle: daily weather for eight contrasting
+# climates at two extents.
 #
 #   Rscript tools/build_climate_data.R [large directory] [small directory]
 #
@@ -91,7 +92,7 @@ var_def <- function(name, units, long_name, dims) {
   )
 }
 
-write_site <- function(site, cells, n, out_dir) {
+write_site <- function(site, cells, n, out_file) {
   index <- block_index(n)
   cells <- cells[cells$i %in% index & cells$j %in% index, ]
   lon <- sort(unique(cells$lon))
@@ -118,7 +119,7 @@ write_site <- function(site, cells, n, out_dir) {
   )
   scale <- c(precip = 0.01, temp = 0.1, temp_min = 0.1, temp_max = 0.1)
 
-  nc <- ncdf4::nc_create(file.path(out_dir, paste0(site$name, ".nc")), defs, force_v4 = TRUE)
+  nc <- ncdf4::nc_create(out_file, defs, force_v4 = TRUE)
   on.exit(ncdf4::nc_close(nc))
   for (k in seq_along(pars)) {
     v <- names(pars)[k]
@@ -157,8 +158,9 @@ for (s in seq_len(nrow(sites))) {
     cluster, split(cells, seq_len(nrow(cells))), fetch_cell,
     start = start, end = end, pars = pars, chunk.size = 1
   )
-  write_site(site, cells, n_large, large_dir)
-  write_site(site, cells, n_small, small_dir)
+  large_file <- sprintf("weathergenr-climates_%s_%dx%d.nc", site$name, n_large, n_large)
+  write_site(site, cells, n_large, file.path(large_dir, large_file))
+  write_site(site, cells, n_small, file.path(small_dir, paste0(site$name, ".nc")))
   message(format(Sys.time(), "%H:%M:%S"), "  ", site$name, " done (", s, " of ", nrow(sites), ")")
 }
 parallel::stopCluster(cluster)
