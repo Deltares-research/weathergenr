@@ -9,7 +9,7 @@ Improve weathergenr as a general generator, on small and large grids: simulated 
 ## Decisions by the owner
 
 1. The Markov chain stays the step that decides wet and dry days, also when the spell factors are 1. A better-scoring version without it was declined.
-2. The baseline is the daily step of 2.2.2, from before 18 December 2026, where the chain draws every day. The version on `main` continues with the next observed day on 60 percent of days.
+2. The baseline is the daily step of commit `b502f68` (17 December 2026): the chain draws every day, and the nearest years carry exact weights (`annual_knn_n` is ignored). It replaces the tag `v2.2.2`, which draws 120 years at random and takes about 2.5 times as long. Numbers labelled 2.2.2 below are from the tag. The version on `main` continues with the next observed day on 60 percent of days.
 3. The annual model builds on the owner's San Francisco study of 2018: start from principal components of annual rain instead of the area average, then wavelet model, annual nearest neighbours, Markov chain and daily nearest neighbours. That study was a simplified pilot with one component and no Markov chain; its idea is to be extended, not copied.
 4. The number of components must depend on the data. How to choose it is still open: the owner wants a literature screening in addition to the data-driven choice.
 
@@ -18,7 +18,7 @@ Improve weathergenr as a general generator, on small and large grids: simulated 
 1. Standardize annual rain per cell and take its principal components.
 2. Run the wavelet model (`analyze_wavelet_additive()`, `simulate_warm()`, `filter_warm_pool()`) on each retained component.
 3. For each simulated year choose the nearest observed years by distance over all retained component scores, weighted by 1/rank.
-4. Generate the days with the 2.2.2 step.
+4. Generate the days with the step of `b502f68`.
 
 ## What is established
 
@@ -39,32 +39,33 @@ Improve weathergenr as a general generator, on small and large grids: simulated 
 
 ## Open: number of components
 
-The method is undecided. The literature screening and the count each rule gives are done (task note, "Number of components: literature and rules"); the candidates are still to be settled with the owner.
+The method is undecided. The literature screening and the count each rule gives are done (task note, "Number of components: literature and rules"); the owner chose three rules to compare. Result (task note, "fixed counts compared"): 2 or more components are needed, 3 is as good as 4 or 5, and no rule beats a constant of 3. Proposed, not agreed: a fixed default of 3, limited by the number of cells, with `n_components` as the user setting.
 
-One candidate, suggested by the assistant and not agreed: the fewest components that together explain at least 70 percent of annual variance, none below 5 percent, with a user setting such as `n_components` and the choice reported in the log. It gives 1 on every 2x2 grid; on 15x15 grids 2 in Bergen and Seville, 4 in Manaus and 3 elsewhere. The thresholds are common-sense values.
+Earlier candidate, which did not beat the constant: the fewest components that together explain at least 70 percent of annual variance, none below 5 percent, with a user setting such as `n_components` and the choice reported in the log. It gives 1 on every 2x2 grid; on 15x15 grids 2 in Bergen and Seville, 4 in Manaus and 3 elsewhere. The thresholds are common-sense values.
 
 ## Next steps
 
 1. Decide how to choose the number of components:
    1. Done 2026-12-21: literature screened on the rules for climate fields and on how generators chose; reading depth is recorded per source in the task note. Wilks 2016, North et al. 1982, Westra et al. 2007 and Najibi et al. 2021 were read in abstract only, because the publishers refuse automated access.
    2. Done 2026-12-21: `prototype-ncomp-rules.R` counts the components per rule for the eight climates, records of 15 to 45 years and grids from 2x2 to 15x15.
-   3. Agree with the owner on the candidates, then compare them in `prototype-components.R` on both grid sizes.
-2. Add the trace state to the 2.2.2 chain, on top of the components, and measure daily spells on both grid sizes.
+   3. Done 2026-12-22: compared on 5x5, 9x9 and 15x15 grids with 45 and 20 years. 2x2 grids were not run.
+   4. The owner decides on the number of components.
+2. Add the trace state to the chain of `b502f68`, on top of the components, and measure daily spells on both grid sizes.
 3. Add to the comparison: lag-1 persistence of temperature and rain, heat waves and cold spells. The 18 December change was made for persistence, so going back may lose some.
 4. Test the spell factors: requested against achieved change for 0.7 to 1.5.
 5. Test complete `generate_weather()` runs, records of 15 to 20 years, and grids between 2x2 and 15x15.
 6. Bring the owner the comparison and options before changing the package. Then implement on a session branch with tests, NEWS, help text, method wording and the baseline gate.
 
-Do not test or build a rule before the owner has agreed on the candidates.
+Do not build the choice into the package before the owner has decided.
 
 ## Running the prototypes
 
-From the repository root, in Bash. The scripts load the installed package and take the 2.2.2 code from the Git tag.
+From the repository root, in Bash. The scripts load the installed package and take the baseline daily step from Git: variant `d17` is commit `b502f68`, `old` is the tag `v2.2.2`.
 
 ```bash
 LARGE="$(Rscript -e "cat(gsub('\\\\', '/', tools::R_user_dir('weathergenr', 'cache'), fixed = TRUE))")/climates"
-Rscript dev/tasks/t018/prototype-components.R dev/tasks/t018 "$LARGE" 6 old,old+pc3 9     # 15x15 grids
-Rscript dev/tasks/t018/prototype-components.R dev/tasks/t018 inst/extdata/climates 6 old,old+pc3 9   # 2x2 grids
+Rscript dev/tasks/t018/prototype-components.R dev/tasks/t018 "$LARGE" 6 d17,d17+pc3 9     # 15x15 grids
+Rscript dev/tasks/t018/prototype-components.R dev/tasks/t018 inst/extdata/climates 6 d17,d17+pc3 9   # 2x2 grids
 Rscript dev/tasks/t018/prototype-ncomp.R "$LARGE" inst/extdata/climates                  # selection rules
 ```
 

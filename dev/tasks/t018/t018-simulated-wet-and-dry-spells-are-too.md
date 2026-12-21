@@ -22,7 +22,7 @@ updated: 2026-12-21
 
 ## Progress
 
-Next: Agree with the owner on the candidate rules. The literature screening and the rule counts are in "Number of components: literature and rules"; read `handoff.md` first.
+Next: The owner decides on the number of components; the comparison is in "Number of components: fixed counts compared". Read `handoff.md` first.
 
 - [x] S1 Measure and prototype across the eight climates
 - [x] S2 Decide with the owner whether jumps follow the most similar day
@@ -35,6 +35,8 @@ Next: Agree with the owner on the candidate rules. The literature screening and 
 2026-12-21, owner: the Markov chain stays the step that decides wet and dry days, because it is fundamental to the method. The prototype without the chain is not adopted. The remaining steps apply to an improved chain.
 
 2026-12-21, owner: build on the principal-component approach of the owner's San Francisco study of 2018, extended with several components and the Markov chain, and use the daily step of 2.2.2, from before 18 December, as the baseline.
+
+2026-12-21, owner: the baseline is commit `b502f68` of 17 December instead of the tag `v2.2.2`. The chain still draws every day, but the nearest years carry exact weights instead of being drawn at random.
 
 ## Evidence
 
@@ -123,7 +125,7 @@ The wavelet model runs on each leading component of standardized annual rain per
 
 ## Number of components: literature and rules
 
-Screening of 2026-12-21. No candidate is agreed yet; this section is the basis for that discussion.
+Screening of 2026-12-21. The owner agreed to compare the 70 percent share, the broken stick and the effective number; the result is in the next section.
 
 Reading depth: F full text, S the sections on the choice of components, A abstract only, N not read. The publisher sites (AMS, Wiley, Elsevier, Springer) refused automated access, so several key papers were read only in abstract or through other papers that summarize them.
 
@@ -196,6 +198,44 @@ Per climate on the full 15x15 record, with the split-half agreement of the space
 - The broken stick shrinks with the record, to 1 at 15 years on a 15x15 grid. The 70 percent share and the effective number change little with record length in the median, but their range widens.
 - The split-half agreement needs a correction for chance on small grids: with 4 or 9 cells any three components span most of the space.
 - Script: `prototype-ncomp-rules.R`, about 15 minutes on 8 cores.
+
+## Number of components: fixed counts compared
+
+Runs of 2026-12-21 and 22: 0 (area average) to 5 components, grids of 5x5, 9x9 and 15x15, 45 years and two 20-year records, eight climates, 16 runs each, simulated annual targets. Done twice: on the tag `v2.2.2` and on commit `b502f68`, now the baseline. Criterion, written before the results were read: mean of five absolute errors of annual rain (variability of the area average, of cells, and of cells around the area average; driest 3-year mean; error over all cell-to-cell correlations). The paired comparison below was added afterwards.
+
+`b502f68`, 15x15, 45 years, change against observed in percent (standard error):
+
+| | 0 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| Annual variability of the area average | 10.3 (0.8) | 10.5 (0.9) | 7.1 (0.8) | 5.1 (0.8) | 3.6 (0.9) | 3.1 (0.9) |
+| Spread of cells around the area average | -7.8 (0.4) | -7.6 (0.4) | -3.7 (0.4) | -3.4 (0.4) | -3.6 (0.5) | -4.1 (0.5) |
+| Error over cell correlations, points x 100 | 18.1 (0.2) | 18.2 (0.2) | 15.5 (0.2) | 15.2 (0.2) | 15.3 (0.2) | 15.2 (0.2) |
+| Annual variability of component 2 | -19.8 (0.8) | -20.8 (0.8) | -3.1 (0.9) | -5.6 (0.9) | -6.7 (1.0) | -7.5 (0.9) |
+| Annual variability of component 3 | -17.9 (0.9) | -18.3 (0.9) | -21.0 (0.8) | -13.1 (0.8) | -13.9 (0.9) | -15.0 (0.9) |
+| Driest 3-year mean | -4.2 (0.5) | -4.6 (0.5) | -4.3 (0.5) | -3.7 (0.5) | -3.7 (0.5) | -3.3 (0.4) |
+| Dry spell | -6.7 (0.2) | -6.8 (0.2) | -6.3 (0.2) | -6.5 (0.2) | -6.3 (0.2) | -6.3 (0.2) |
+| Wet spell | -6.2 (0.1) | -5.9 (0.2) | -5.8 (0.2) | -5.5 (0.2) | -5.6 (0.2) | -5.5 (0.2) |
+
+Error of each choice minus the error of always using 3, over all grids and records (standard error over the eight climates; positive is worse than 3). The error with 3 components is about 10.
+
+| | `v2.2.2` | `b502f68` |
+|---|---|---|
+| Area average | 0.91 (0.16) | 0.95 (0.22) |
+| Always 1 | 0.81 (0.17) | 0.80 (0.21) |
+| Always 2 | 0.15 (0.07) | 0.30 (0.13) |
+| Always 4 | 0.01 (0.10) | 0.05 (0.08) |
+| 70 percent share, none below 5 percent | 0.40 (0.13) | 0.45 (0.18) |
+| Broken stick | 0.42 (0.16) | 0.45 (0.16) |
+| Effective number, rounded | 0.31 (0.13) | 0.43 (0.16) |
+
+- Most of the gain comes with the second component, also on 5x5 grids. The third adds a little and a fourth nothing.
+- No rule beats a constant of 3. They lose mainly by choosing 1 on 5x5 grids. Without the area-average statistic the order stays the same but the differences shrink to 0.2 to 0.3, one to three standard errors.
+- The best count per climate is not a property of the climate: it scatters from 0 to 5 over the grids.
+- A lower ceiling for short records does not help consistently: with 20 years, 2 is better on 15x15 and 3 on 9x9 and 5x5.
+- One component is no better than the area average, on any grid.
+- Components do not shorten the spell error noticeably. The change of daily step does: at 3 components on 15x15, dry / wet spells go from -7.8 / -7.1 on the tag to -6.5 / -5.5 on `b502f68`, and the run takes about 40 percent of the time.
+- Limits: 2x2 grids and grids larger than 15x15 were not run, the eight climates also served to form the expectation of 3, and sub-grids and records of one climate are not independent.
+- Scripts: `prototype-components.R` with variants `d17`, `d17+pc1` and so on, `prototype-ncomp-score.R`, `prototype-ncomp-paired.R`.
 
 ## References
 
