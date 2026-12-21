@@ -22,8 +22,18 @@ updated: 2026-12-21
 
 ## Progress
 
-Next: Revise obs_power_spectra.
+- [x] S1 obs_power_spectra: separate the legend title from its bar, and make the text smaller relative to the page
+- [x] S2 Further points from the owner
+- [x] S3 Run the checks and land
 
-- [ ] S1 obs_power_spectra: separate the legend title from its bar, and make the text smaller relative to the page
-- [ ] S2 Further points from the owner
-- [ ] S3 Run the checks and land
+## Evidence
+
+- `obs_power_spectra`: legend title clear of the color bar, legend of the global spectrum below its panel.
+- The year axis of simulated series reads "Serial year" in every figure.
+- Type stays 7 pt; the page follows from the number of panels, so text and scatter panels keep one proportion. Four scatter panels stand two by two.
+- `fit_summary` has one row per statistic, and `run_weather_generator()` saves it and `ensemble_check` as CSV files.
+- 362 tests with the baseline gate passed; the release check had no errors or warnings. The baseline moved only in the shape of `fit_summary`.
+
+## Work location
+
+Current: main. Landed on 2026-12-21 as merge d6615dd from feat/t017 in session-1.

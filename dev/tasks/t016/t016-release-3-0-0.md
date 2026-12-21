@@ -47,6 +47,10 @@ The policy in `.git-workflow.yml` counts an incompatible change as major. These 
 
 `annual_knn_n` is only deprecated: it still works, with a warning. `blueearth_cst` sets it in `config/defaults/weathergenr_config.yml`, so its runs will show that warning.
 
+## For the upgrade guide
+
+`run_weather_generator()` now also saves `ensemble_check.csv` and `fit_summary.csv`. `blueearth_cst` lists expected output files in `tests/test_project_tree_inventory.py`, which may need both names.
+
 ## Not planned so far
 
 The owner may still add features. t001 (splitting large files) and t006 (rainfall above the observed record) are not planned for it. t006 is opt-in, so it fits here or in 3.1.0. t013 (the unmerged temperature-extrema branch) needs an owner decision, not a place in this release.
