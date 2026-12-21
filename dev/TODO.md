@@ -7,14 +7,12 @@ cssclasses: [todo-board]
 
 | #   | ID                 | Item                                                              | Area | Status         | Waiting on                                           |
 | --- | ------------------ | ----------------------------------------------------------------- | ---- | -------------- | ---------------------------------------------------- |
-|     | [t016][]           | Release weathergenr 3.0.0                                         | code | backlog (2/8)  | You: name the other features and say when to release |
-|     | [t009][]           | variable_labels and verbose settings do not take effect           | code | active (1/3)   | Agent: connect both settings and test them           |
+|     | [t016][]           | Release weathergenr 3.0.0                                         | code | backlog (3/8)  | You: name the other features and say when to release |
 |     | [t006][]           | Simulated daily precipitation cannot exceed the observed record   | code | backlog (0/5)  | Agent: compare methods and propose a design          |
 |     | [t001][]           | warm_filtering.R and evaluate_generator.R are god modules         | code | backlog (0/1)  | Time: the next large change to either file           |
 |     | [t013][]           | Decide the unmerged features on feat/optional-temperature-extrema |      | backlog (idea) |                                                      |
 
 [t016]: tasks/t016/t016-release-3-0-0.md
-[t009]: tasks/t009/t009-ignored-settings.md
 [t006]: tasks/t006/t006-simulated-daily-precipitation-cannot.md
 [t001]: tasks/t001/t001-warm-filtering-r-and-evaluate-generator-r-are-god-modules.md
 [t013]: tasks/t013/t013-decide-the-unmerged-features-on-feat.md

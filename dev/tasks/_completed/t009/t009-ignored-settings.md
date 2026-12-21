@@ -2,15 +2,19 @@
 title: variable_labels and verbose settings do not take effect
 type: todo-item
 sequence: 9
-status: active
+status: closed
 area: code
-waiting_on: agent
-waiting_for: connect both settings and test them
 origin: getting-started-review
 queue:
-branch: feat/t009
+branch: main
 created: 2026-12-14
-updated: 2026-12-20
+updated: 2026-12-21
+outcome: shipped
+closed_at: '2026-12-21T14:29:36.834852+00:00'
+result: variable_labels names the variables in the figures and the check table, and
+  run_weather_generator() passes verbose to the evaluation. Landed as ea7d3a9; 362
+  tests, the baseline gate and the release check passed.
+last_event: 1
 ---
 
 > [!note] Overview
@@ -24,11 +28,9 @@ updated: 2026-12-20
 
 ## Progress
 
-Next: Pass variable_labels to the plot labels.
-
 - [x] S1 Decide with the owner: thread variable_labels into the plot labels, or deprecate it — connect it (3.0.0 plan, 2026-12-21)
-- [ ] S2 Forward verbose from run_weather_generator() to evaluate_weather_generator()
-- [ ] S3 Add tests for both, a NEWS entry, and drop the vignette's results: hide workaround
+- [x] S2 Forward verbose from run_weather_generator() to evaluate_weather_generator()
+- [x] S3 Add tests for both, a NEWS entry, and drop the vignette's results: hide workaround
 
 ## Evidence
 
@@ -38,8 +40,23 @@ Next: Pass variable_labels to the plot labels.
 
 ## Work location
 
-Current: session-1, feat/t009.
+Current: main. Landed on 2026-12-21 as merge ea7d3a9 from feat/t009 in session-1.
 
 ## Refs
 
 - `R/evaluate_generator.R`, `R/generator.R`
+
+## Closure history
+<!-- todoboard:closure-history -->
+```json
+[
+  {
+    "event": 1,
+    "at": "2026-12-21T14:29:36.834852+00:00",
+    "action": "close",
+    "result": "variable_labels names the variables in the figures and the check table, and run_weather_generator() passes verbose to the evaluation. Landed as ea7d3a9; 362 tests, the baseline gate and the release check passed.",
+    "outcome": "shipped",
+    "prior_state": "active"
+  }
+]
+```
