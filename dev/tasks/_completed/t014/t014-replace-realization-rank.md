@@ -2,14 +2,18 @@
 title: Replace the realization rank with an ensemble check and trace profiles
 type: todo-item
 sequence: 14
-status: active
+status: closed
 branch: main
 area: science
-waiting_on: owner
-waiting_for: decide how the pipeline script writes the check
 queue:
 created: 2026-12-20
 updated: 2026-12-21
+outcome: shipped
+closed_at: '2026-12-21T12:34:14.343791+00:00'
+result: Score and rank replaced by an ensemble check and a per-realization difference
+  table, landed on main as 3022254 with the pipeline script change c6ca88d. Tests,
+  baseline gate and release check passed; evidence is in the note.
+last_event: 1
 ---
 
 > [!note] Overview
@@ -23,14 +27,13 @@ updated: 2026-12-21
 
 ## Progress
 
-Next: Owner decides how `inst/extcode/wegen_pipeline.R` writes the ensemble check; then close.
 
 - [x] S1 Prototype both tables as a script on the existing Ntoum run, with no package change — [prototype-tables.md](prototype-tables.md), written by [prototype.R](prototype.R)
 - [x] S2 Owner settles the statistics list, including which statistics of Najibi et al. (2024) to add, the basics tolerance, and whether the per-metric error columns stay — settled on 2026-12-21, see Decisions
 - [x] S3 Build the ensemble check in `R/evaluate_generator.R`, with the record-length rule from Scope — `attr(out, "ensemble_check")` (c30405f)
 - [x] S4 Build the realization profile with its marks for values outside the record's sampling range, and remove `overall_score`, `rank`, the per-metric error columns and the printed ranking — `attr(out, "fit_summary")` keeps its name (c30405f, 7352c98)
 - [x] S5 Update the tests, redefine the baseline fingerprint that hashes `fit_summary`, and re-record it after review — 1c50792, 100f6ef; only evaluation keys moved
-- [ ] S6 Update the help pages, the tutorial's fit section, the pipeline's `fit_summary.csv` output and `NEWS.md` — all but the pipeline script, which waits for the owner
+- [x] S6 Update the help pages, the tutorial's fit section, the pipeline's `fit_summary.csv` output and `NEWS.md` — the pipeline script also writes `ensemble_check.csv` (c6ca88d)
 
 ## Work location
 
@@ -102,7 +105,7 @@ Implementation on feat/t014, checked on 2026-12-21:
 
 - [Prototype tables](prototype-tables.md) — the ensemble check, the realization profile and the spread against the record's sampling range, for the Ntoum run
 - [Statistics in Najibi et al. (2024)](najibi-2024-statistics.md) — which of the paper's precipitation and temperature statistics the package has, Ntoum values for the missing ones, and a proposal for each
-- [Prototype script](prototype.R) — computes the tables from the saved run; its input sits in the untracked `.tmp/` folder
+- [Prototype script](prototype.R) — computes the tables from the saved run; its input, a saved Ntoum run, is scratch and not kept
 - `R/evaluate_generator.R` — `.summarize_realization_fit()` and `.print_fit_summary_table()`, the code to replace
 - `tests/testthat/helper-baseline.R` — the baseline fingerprint hashes `fit_summary`
 - `vignettes/getting_started.qmd` — the section that explains the score and rank
@@ -112,3 +115,18 @@ Implementation on feat/t014, checked on 2026-12-21:
 - [Katz and Parlange (1998), Journal of Climate](https://doi.org/10.1175/1520-0442(1998)011%3C0591:OPISMO%3E2.0.CO;2)
 - [Najibi et al. (2024), Climate Services, Part I](https://doi.org/10.1016/j.cliser.2024.100489)
 - [Whateley, Steinschneider and Brown (2016), Journal of Water Resources Planning and Management](https://doi.org/10.1061/(ASCE)WR.1943-5452.0000631)
+
+## Closure history
+<!-- todoboard:closure-history -->
+```json
+[
+  {
+    "event": 1,
+    "at": "2026-12-21T12:34:14.343791+00:00",
+    "action": "close",
+    "result": "Score and rank replaced by an ensemble check and a per-realization difference table, landed on main as 3022254 with the pipeline script change c6ca88d. Tests, baseline gate and release check passed; evidence is in the note.",
+    "outcome": "shipped",
+    "prior_state": "active"
+  }
+]
+```
