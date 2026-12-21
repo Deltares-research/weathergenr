@@ -3,10 +3,10 @@ title: Replace the realization rank with an ensemble check and trace profiles
 type: todo-item
 sequence: 14
 status: active
-branch: feat/t014
+branch: main
 area: science
 waiting_on: owner
-waiting_for: approve the merge and decide the pipeline script
+waiting_for: decide how the pipeline script writes the check
 queue:
 created: 2026-12-20
 updated: 2026-12-21
@@ -23,7 +23,7 @@ updated: 2026-12-21
 
 ## Progress
 
-Next: Owner approves the merge and decides the pipeline script.
+Next: Owner decides how `inst/extcode/wegen_pipeline.R` writes the ensemble check; then close.
 
 - [x] S1 Prototype both tables as a script on the existing Ntoum run, with no package change — [prototype-tables.md](prototype-tables.md), written by [prototype.R](prototype.R)
 - [x] S2 Owner settles the statistics list, including which statistics of Najibi et al. (2024) to add, the basics tolerance, and whether the per-metric error columns stay — settled on 2026-12-21, see Decisions
@@ -34,7 +34,7 @@ Next: Owner approves the merge and decides the pipeline script.
 
 ## Work location
 
-Current: session-1, feat/t014, 4 commits ahead of main and not merged. The prototype and the notes are on main.
+Current: main. Landed on 2026-12-21 as merge 3022254 from feat/t014 in session-1, which is parked.
 
 ## Scope and acceptance
 
