@@ -50,7 +50,8 @@ netcdf_args <- list()
 
 # Each run gets its own folder, <output_root>/<dataset>/obs<years>_<date>-<time>:
 #   resampled_dates.csv, sim_dates.csv   observed day behind each simulated day
-#   fit_summary.csv                      scores and ranking of the realizations
+#   ensemble_check.csv                   observed statistics among the realizations
+#   fit_summary.csv                      each realization's difference from the record
 #   settings.rds                         data file and settings used; see readRDS()
 #   *.png, log_*.txt                     diagnostic figures and console output
 output_root <- "C:/TESTS/WEATHERGENR"
@@ -178,11 +179,13 @@ run_dataset <- function(dataset) {
     eval_max_grids = eval_max_grids,
     log_messages   = save_log
   )
-  utils::write.csv(
-    attr(result$evaluation, "fit_summary"),
-    file.path(output_dir, "fit_summary.csv"),
-    row.names = FALSE
-  )
+  for (table in c("ensemble_check", "fit_summary")) {
+    utils::write.csv(
+      attr(result$evaluation, table),
+      file.path(output_dir, paste0(table, ".csv")),
+      row.names = FALSE
+    )
+  }
   result$output_dir <- output_dir
   result
 }
