@@ -13,7 +13,8 @@
 #'   \code{dpi}, \code{device}, \code{plot_style}, \code{plot_caption} (draw
 #'   the caption below each saved figure) and \code{wet_rule}, the wet-day
 #'   definition as worded in the captions, such as
-#'   \code{"precipitation above 1 mm/day"}. All are optional.
+#'   \code{"precipitation above 1 mm/day"}, and \code{variable_labels}, names for
+#'   the variables, named by variable. All are optional.
 #' @param variables Character vector of variable names to loop over for monthly pattern plots.
 #' @param show_title Logical; if \code{TRUE}, adds a title above each figure.
 #' @param save_plots Logical; if \code{TRUE}, writes the figures and their captions
@@ -59,6 +60,7 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
   if (is.null(plot_style)) plot_style <- plot_config$plot_style
   .validate_plot_style(plot_style)
   wet_rule <- plot_config$wet_rule
+  labels <- plot_config$variable_labels
   dpi <- if (is.null(plot_config$dpi)) 300 else plot_config$dpi
 
   draw <- function(filename, builder, ...) {
@@ -70,30 +72,31 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
 
   plots <- list(
     daily_mean = draw("daily_mean.png", ".daily_figure",
-                      stats = plot_data$daily_stats_season, stat = "mean"),
+                      stats = plot_data$daily_stats_season, stat = "mean", labels = labels),
     daily_sd = draw("daily_sd.png", ".daily_figure",
-                    stats = plot_data$daily_stats_season, stat = "sd"),
+                    stats = plot_data$daily_stats_season, stat = "sd", labels = labels),
     spell_length = draw("spell_length.png", ".spell_length_figure",
                         stats = plot_data$stats_wetdry, wet_rule = wet_rule),
     wetdry_days_count = draw("wetdry_days_count.png", ".wetdry_days_figure",
                              stats = plot_data$stats_wetdry, wet_rule = wet_rule),
     crossgrid = draw("crossgrid_correlations.png", ".crossgrid_figure",
-                     stats = plot_data$stats_crosscor),
+                     stats = plot_data$stats_crosscor, labels = labels),
     intergrid = draw("intergrid_correlations.png", ".intergrid_figure",
-                     stats = plot_data$stats_intercor),
+                     stats = plot_data$stats_intercor, labels = labels),
     precip_cond_cor = draw("precip_conditional_correlations.png", ".precip_cond_cor_figure",
-                           stats = plot_data$stats_precip_cor_cond, wet_rule = wet_rule)
+                           stats = plot_data$stats_precip_cor_cond, wet_rule = wet_rule,
+                           labels = labels)
   )
 
   for (v in variables) {
     name <- paste0("annual_pattern_", v)
     plots[[name]] <- draw(paste0(name, ".png"), ".annual_pattern_figure",
                           sim = plot_data$stats_mon_aavg_sim,
-                          obs = plot_data$stats_mon_aavg_obs, variable = v)
+                          obs = plot_data$stats_mon_aavg_obs, variable = v, labels = labels)
   }
 
   plots$monthly_cycle <- draw("monthly_cycle.png", ".monthly_cycle_figure",
-                              stats = plot_data$daily_stats_season)
+                              stats = plot_data$daily_stats_season, labels = labels)
   plots$annual_precip <- draw("annual_precip.png", ".annual_precip_figure",
                               sim = plot_data$stats_annual_aavg_sim,
                               obs = plot_data$stats_annual_aavg_obs)
@@ -105,14 +108,15 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
 # return. Each takes tables from .build_plot_data() and the plot style.
 
 # Means or standard deviations of the daily values of each grid cell and month.
-.daily_figure <- function(stats, stat, plot_style = NULL) {
+.daily_figure <- function(stats, stat, labels = NULL, plot_style = NULL) {
   s <- as.data.frame(stats)
   s <- s[s$stat == stat, ]
   # A table without grid cells or months has one point per row of a realization.
   key <- .point_key(s, c("id", "mon"))
   d <- data.frame(panel = as.character(s$variable), key = key, s[c("Observed", "Simulated")])
   variables <- .order_variables(d$panel)
-  titles <- vapply(variables, function(v) .with_unit(.variable_name(v, "short"), v), character(1))
+  titles <- vapply(variables, function(v) .with_unit(.variable_name(v, "short", labels), v),
+                   character(1))
   panels <- .scatter_panels(d, stats::setNames(titles, variables), plot_style)
   if (is.null(panels)) return(list(empty = "No daily statistics to compare"))
   what <- if (stat == "mean") "means" else "standard deviations"
@@ -189,12 +193,12 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
 }
 
 # Correlation of one variable between two grid cells.
-.crossgrid_figure <- function(stats, plot_style = NULL) {
+.crossgrid_figure <- function(stats, labels = NULL, plot_style = NULL) {
   s <- as.data.frame(stats)
   d <- data.frame(panel = as.character(s$variable1), key = paste(s$id1, s$id2),
                   s[c("Observed", "Simulated")])
   variables <- .order_variables(d$panel)
-  titles <- vapply(variables, .variable_name, character(1), form = "short")
+  titles <- vapply(variables, .variable_name, character(1), form = "short", labels = labels)
   panels <- .scatter_panels(d, stats::setNames(titles, variables), plot_style,
                             same_span = TRUE, upper = 1)
   if (is.null(panels)) return(list(empty = "No pairs of grid cells to compare"))
@@ -209,11 +213,11 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
 }
 
 # Correlation of two variables in one grid cell.
-.intergrid_figure <- function(stats, plot_style = NULL) {
+.intergrid_figure <- function(stats, labels = NULL, plot_style = NULL) {
   s <- as.data.frame(stats)
   d <- data.frame(panel = .pair_key(s$variable1, s$variable2), key = as.character(s$id1),
                   s[c("Observed", "Simulated")])
-  panels <- .scatter_panels(d, .pair_titles(c(s$variable1, s$variable2)), plot_style,
+  panels <- .scatter_panels(d, .pair_titles(c(s$variable1, s$variable2), labels), plot_style,
                             same_span = TRUE, upper = 1)
   if (is.null(panels)) return(list(empty = "No pairs of variables to compare"))
   list(
@@ -234,26 +238,26 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
   paste(order[pmin(a, b)], order[pmax(a, b)], sep = ":")
 }
 
-.pair_titles <- function(variables) {
+.pair_titles <- function(variables, labels = NULL) {
   variables <- .order_variables(variables)
   if (length(variables) < 2L) return(character(0))
   pairs <- utils::combn(variables, 2L)
   stats::setNames(
-    apply(pairs, 2L, function(p) .variable_pair_title(p[[1L]], p[[2L]])),
+    apply(pairs, 2L, function(p) .variable_pair_title(p[[1L]], p[[2L]], labels)),
     apply(pairs, 2L, paste, collapse = ":")
   )
 }
 
 # Correlation of precipitation with another variable on dry and on wet days. The
 # table also has rows for all days; the intergrid figure shows those.
-.precip_cond_cor_figure <- function(stats, wet_rule = NULL, plot_style = NULL) {
+.precip_cond_cor_figure <- function(stats, wet_rule = NULL, labels = NULL, plot_style = NULL) {
   s <- as.data.frame(stats)
   s <- s[s$id1 == s$id2 & s$regime %in% c("dry", "wet"), ]
   others <- .order_variables(s$variable2)
   grid <- expand.grid(variable = others, regime = c("dry", "wet"), stringsAsFactors = FALSE)
   titles <- stats::setNames(
-    paste(vapply(grid$variable, function(v) .variable_pair_title("precip", v), character(1)),
-          "|", grid$regime),
+    paste(vapply(grid$variable, function(v) .variable_pair_title("precip", v, labels),
+                 character(1)), "|", grid$regime),
     paste(grid$regime, grid$variable))
   d <- data.frame(panel = paste(s$regime, s$variable2), key = as.character(s$id1),
                   s[c("Observed", "Simulated")])
@@ -274,7 +278,7 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
 }
 
 # Box plots of the monthly statistics of all years.
-.annual_pattern_figure <- function(sim, obs, variable, plot_style = NULL) {
+.annual_pattern_figure <- function(sim, obs, variable, labels = NULL, plot_style = NULL) {
   sources <- c("Observed", "Simulated")
   pick <- function(d, column) {
     d <- as.data.frame(d)
@@ -295,7 +299,7 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
                      style, titles[[i]], legend = i == 1L)
   })
   years <- function(x) length(unique(as.data.frame(x)$year))
-  name <- tolower(.variable_name(variable))
+  name <- .lower_first(.variable_name(variable, labels = labels))
   list(
     panels = panels, type = "months", columns = length(panels),
     title = paste0("Monthly statistics of daily values: ", name),
@@ -369,7 +373,7 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
 }
 
 # Mean seasonal cycle over all grid cells.
-.monthly_cycle_figure <- function(stats, plot_style = NULL) {
+.monthly_cycle_figure <- function(stats, labels = NULL, plot_style = NULL) {
   s <- as.data.frame(stats)
   s <- s[s$stat == "mean" & is.finite(s$Simulated) & is.finite(s$Observed), ]
   if (nrow(s) == 0L) return(list(empty = "No monthly means to compare"))
@@ -394,7 +398,7 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
       (if (n > 1L) scale_fill_manual(NULL, values = c("Simulated range" = simulated))) +
       guides(colour = guide_legend(order = 1), fill = guide_legend(order = 2)) +
       .scale_x_months(expand = expansion(add = 0.4)) +
-      labs(x = NULL, y = NULL, title = .with_unit(.variable_name(v), v)) +
+      labs(x = NULL, y = NULL, title = .with_unit(.variable_name(v, labels = labels), v)) +
       .theme_figure() + theme(panel.grid.major.x = element_blank()) +
       (if (i == 1L) .theme_inside_legend() else theme(legend.position = "none"))
     # One realization has no range, so draw it as a line.

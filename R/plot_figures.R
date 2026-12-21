@@ -309,10 +309,28 @@ figure_captions <- function(plots) {
                unit = "\u00b0C")
 )
 
-# Any other variable is shown under its own name, without a unit.
-.variable_name <- function(variable, form = "long") {
+# `labels` are the caller's own names for the variables, named by variable. Any
+# variable without one that the package does not know is shown under its own
+# name, without a unit.
+.variable_name <- function(variable, form = "long", labels = NULL) {
+  if (variable %in% names(labels)) return(.shorten_label(labels[[variable]], form))
   known <- .VARIABLE_NAMES[[variable]]
   if (is.null(known)) variable else known[[form]]
+}
+
+# Shorten a label the way .VARIABLE_NAMES does, so it fits a narrow panel.
+.shorten_label <- function(label, form) {
+  if (form == "long") return(label)
+  label <- sub("^Minimum ", "Min. ", sub("^Maximum ", "Max. ", label))
+  if (form == "short") return(label)
+  label <- gsub("temperature", "temp.", label, ignore.case = TRUE)
+  .lower_first(gsub("precipitation", "precip.", label, ignore.case = TRUE))
+}
+
+# Lower the first letter of a name inside a sentence, but keep abbreviations.
+.lower_first <- function(x) {
+  if (grepl("^[A-Z][^a-z]", x)) return(x)
+  paste0(tolower(substr(x, 1L, 1L)), substring(x, 2L))
 }
 
 .with_unit <- function(label, variable) {
@@ -326,8 +344,8 @@ figure_captions <- function(plots) {
   c(intersect(names(.VARIABLE_NAMES), variables), setdiff(variables, names(.VARIABLE_NAMES)))
 }
 
-.variable_pair_title <- function(first, second) {
-  text <- paste(.variable_name(first, "pair"), "and", .variable_name(second, "pair"))
+.variable_pair_title <- function(first, second, labels = NULL) {
+  text <- paste(.variable_name(first, "pair", labels), "and", .variable_name(second, "pair", labels))
   # "Max. and min. temp." rather than "Max. temp. and min. temp."
   text <- sub("^max\\. temp\\. and min\\. temp\\.$", "max. and min. temp.", text)
   paste0(toupper(substr(text, 1L, 1L)), substring(text, 2L))

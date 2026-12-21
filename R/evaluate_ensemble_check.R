@@ -257,6 +257,9 @@
   }
   others <- setdiff(variables, "precip")
   labels <- stats::setNames(variable_labels, variables)
+  # Labels follow "Annual"; a variable's own name keeps its spelling.
+  given <- labels != variables
+  labels[given] <- vapply(labels[given], .lower_first, character(1))
 
   rows <- c(
     list(

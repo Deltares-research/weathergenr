@@ -54,7 +54,10 @@
 #'   should contain a `date` column and the variables specified in `vars`.
 #' @param vars Character vector of variable names to evaluate (e.g., `c("precip", "temp")`).
 #'   Must include "precip" for wet/dry spell analysis.
-#' @param variable_labels Optional character vector of variable labels for plots.
+#' @param variable_labels Optional character vector with a name for each variable
+#'   in \code{vars}, in the same order or named by variable. The figures and the
+#'   ensemble check use these names. Narrow panels shorten common words, such as
+#'   "temperature" to "temp.".
 #'   Defaults to `vars` if `NULL`.
 #' @param n_realizations Integer. Number of synthetic realizations in `daily_sim`.
 #' @param year_start_month Integer in 1:12. First month of the simulation year.
@@ -407,7 +410,8 @@ evaluate_weather_generator <- function(
   )
 
 
-  if (is.null(variable_labels)) variable_labels <- vars
+  figure_labels <- .resolve_variable_labels(variable_labels, vars)
+  variable_labels <- if (is.null(figure_labels)) vars else unname(figure_labels)
 
   if (!is.null(out_dir)) {
     if (!dir.exists(out_dir)) {
@@ -426,6 +430,7 @@ evaluate_weather_generator <- function(
   plot_config <- list(
     plot_style = plot_style,
     plot_caption = isTRUE(plot_caption),
+    variable_labels = figure_labels,
     dpi = plot_dpi,
     device = plot_device,
     wet_rule = if (is.null(wet_threshold)) {
@@ -1783,4 +1788,18 @@ prepare_evaluation_data <- function(gen_output,
     sim_data = sim_data,
     obs_data = obs_data_eval
   )
+}
+
+# The labels of `vars`, named by variable, or NULL when none are given.
+.resolve_variable_labels <- function(variable_labels, vars) {
+  if (is.null(variable_labels)) return(NULL)
+  if (!is.character(variable_labels) || length(variable_labels) != length(vars) ||
+        anyNA(variable_labels)) {
+    stop("'variable_labels' must have one label for each variable in 'vars'", call. = FALSE)
+  }
+  if (is.null(names(variable_labels))) return(stats::setNames(variable_labels, vars))
+  if (!setequal(names(variable_labels), vars)) {
+    stop("The names of 'variable_labels' must be the variables in 'vars'", call. = FALSE)
+  }
+  variable_labels[vars]
 }

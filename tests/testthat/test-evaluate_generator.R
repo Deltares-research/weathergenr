@@ -663,6 +663,52 @@ test_that("create_all_diagnostic_plots returns every figure with its size and ca
                c("a) Precip. and temp. | dry", "b) Precip. and temp. | wet"))
 })
 
+test_that("variable labels name the variables in every figure that shows them", {
+  labels <- c(precip = "Rainfall", temp = "Mean temperature")
+  plots <- create_all_diagnostic_plots(make_plot_data(), list(variable_labels = labels),
+                                       names(labels), show_title = FALSE, save_plots = FALSE)
+  titles <- function(p) {
+    if (!inherits(p, "patchwork")) return(p$labels$title)
+    vapply(seq_along(p), function(i) p[[i]]$labels$title, character(1))
+  }
+  expect_equal(titles(plots$daily_mean),
+               c("a) Rainfall (mm/day)", "b) Mean temperature (\u00b0C)"))
+  expect_equal(titles(plots$daily_sd), titles(plots$daily_mean))
+  expect_equal(titles(plots$monthly_cycle), titles(plots$daily_mean))
+  expect_equal(titles(plots$crossgrid), c("a) Rainfall", "b) Mean temperature"))
+  expect_equal(titles(plots$intergrid), "Rainfall and mean temp.")
+  expect_equal(titles(plots$precip_cond_cor)[[1]], "a) Rainfall and mean temp. | dry")
+  expect_match(attr(plots$annual_pattern_temp, "weathergenr_title"), "mean temperature$")
+  expect_match(attr(plots$annual_pattern_temp, "weathergenr_caption"), "daily mean temperature in")
+  # The labels stay when a figure is styled again.
+  expect_equal(titles(style_weather_plot(plots$daily_mean, "daily_mean")), titles(plots$daily_mean))
+})
+
+test_that("labels are shortened for narrow panels and keep abbreviations", {
+  labels <- c(temp_min = "Minimum temperature", rh = "RH")
+  expect_equal(.variable_name("temp_min", "short", labels), "Min. temperature")
+  expect_equal(.variable_pair_title("temp_min", "rh", labels), "Min. temp. and RH")
+  expect_equal(.variable_name("temp_max", "short", labels), "Max. temperature")
+})
+
+test_that("the ensemble check uses the labels inside its own names", {
+  registry <- function(labels) {
+    .ensemble_registry(c("precip", "temp", "RH"), labels, 1L, NULL, NULL)$label
+  }
+  expect_true(all(c("Annual mean temperature, mean", "Annual RH, mean") %in%
+                    registry(c("Rainfall", "Mean temperature", "RH"))))
+  expect_true("Annual temp, mean" %in% registry(c("precip", "temp", "RH")))
+})
+
+test_that(".resolve_variable_labels() matches labels to variables", {
+  vars <- c("precip", "temp")
+  expect_null(.resolve_variable_labels(NULL, vars))
+  expect_equal(.resolve_variable_labels(c("P", "T"), vars), c(precip = "P", temp = "T"))
+  expect_equal(.resolve_variable_labels(c(temp = "T", precip = "P"), vars), c(precip = "P", temp = "T"))
+  expect_error(.resolve_variable_labels("P", vars), "one label for each variable")
+  expect_error(.resolve_variable_labels(c(precip = "P", tmp = "T"), vars), "names of 'variable_labels'")
+})
+
 test_that("create_all_diagnostic_plots saves every figure at its own size", {
   captured <- list()
   local_mocked_bindings(ggsave = function(...) {

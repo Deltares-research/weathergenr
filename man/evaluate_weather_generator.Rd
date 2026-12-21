@@ -43,7 +43,10 @@ should contain a \code{date} column and the variables specified in \code{vars}.}
 \item{vars}{Character vector of variable names to evaluate (e.g., \code{c("precip", "temp")}).
 Must include "precip" for wet/dry spell analysis.}
 
-\item{variable_labels}{Optional character vector of variable labels for plots.
+\item{variable_labels}{Optional character vector with a name for each variable
+in \code{vars}, in the same order or named by variable. The figures and the
+ensemble check use these names. Narrow panels shorten common words, such as
+"temperature" to "temp.".
 Defaults to \code{vars} if \code{NULL}.}
 
 \item{n_realizations}{Integer. Number of synthetic realizations in \code{daily_sim}.}

@@ -396,6 +396,24 @@ testthat::test_that("run_weather_generator threads plot_dpi and plot_device into
   testthat::expect_identical(calls$evaluate$plot_device, grDevices::png)
 })
 
+testthat::test_that("run_weather_generator passes verbose to the evaluation", {
+  inputs <- make_generator_inputs()
+  calls <- new.env(parent = emptyenv())
+  .local_mock_run_steps(calls)
+  verbose <- function(config) {
+    run_weather_generator(obs_data = inputs$obs_data, obs_grid = inputs$obs_grid,
+      obs_dates = inputs$obs_dates, out_dir = tempdir(), config = config)
+    calls$evaluate$verbose
+  }
+
+  testthat::expect_true(verbose(.run_config(verbose = TRUE)))
+  testthat::expect_false(verbose(.run_config(verbose = FALSE)))
+  # Absent: quiet, like generate_weather().
+  config <- .run_config()
+  config$verbose <- NULL
+  testthat::expect_false(verbose(config))
+})
+
 testthat::test_that("run_weather_generator sends wet_threshold to the evaluation only", {
   inputs <- make_generator_inputs()
   calls <- new.env(parent = emptyenv())
