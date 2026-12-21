@@ -47,10 +47,11 @@ grid_points <- 4
 
 # --- Files and folders ---
 
-# Areas above 4 cells use a 15 x 15 file (about 14 MB) of the weathergenr-climates
-# bundle, which is not part of the package. The file is downloaded to this folder the first time a climate is used.
-large_dir <- file.path(tools::R_user_dir("weathergenr", "cache"), "climates")
-large_url <- "https://github.com/Deltares-research/weathergenr/releases/download/weathergenr-climates-v1"
+# The sample climates come from the weathergenr-climates dataset on GitHub: one
+# file of 15 x 15 cells per climate, about 14 MB. A file is downloaded to
+# climate_dir the first time its climate is used, and read from there afterwards.
+climate_url <- "https://github.com/Deltares-research/weathergenr/releases/download/weathergenr-climates-v1"
+climate_dir <- file.path(tools::R_user_dir("weathergenr", "cache"), "climates")
 
 # Extra read_netcdf() arguments for your own file, for example to select and
 # rename variables:
@@ -125,7 +126,7 @@ save_log       <- TRUE           # Save the console output to a log file
 # Finds or downloads the selected dataset, reads it and cuts out the area.
 # Returns the read_netcdf() result with the file used (nc_file) and a name for
 # the output folder (name).
-prepare_climate_data <- function(dataset, grid_points, large_dir, large_url, netcdf_args = list()) {
+prepare_climate_data <- function(dataset, grid_points, climate_url, climate_dir, netcdf_args = list()) {
 
   name <- tools::file_path_sans_ext(basename(dataset))
   if (file.exists(dataset) || dataset == "ntoum") {
@@ -139,25 +140,23 @@ prepare_climate_data <- function(dataset, grid_points, large_dir, large_url, net
   }
 
   # Sample climates
-  nc_file <- file.path(
-    system.file("extdata", "climates", package = "weathergenr"), paste0(dataset, ".nc")
+  climates <- c(
+    "phoenix", "seville", "niamey", "winnipeg", "nairobi", "pune", "bergen", "manaus"
   )
-  if (!file.exists(nc_file)) {
+  if (!dataset %in% climates) {
     stop("Unknown dataset '", dataset, "'. Use a name from section 1 or a file path.")
   }
   if (!grid_points %in% (2:15)^2) {
     stop("`grid_points` must be one of ", paste((2:15)^2, collapse = ", "), ".")
   }
-  if (grid_points > 4) {
-    nc_file <- file.path(large_dir, paste0("weathergenr-climates_", dataset, "_15x15.nc"))
-    if (!file.exists(nc_file)) {
-      dir.create(large_dir, recursive = TRUE, showWarnings = FALSE)
-      old <- options(timeout = max(600, getOption("timeout")))
-      on.exit(options(old))
-      partial <- paste0(nc_file, ".part") # An interrupted download is not mistaken for the file
-      utils::download.file(paste0(large_url, "/", basename(nc_file)), partial, mode = "wb")
-      file.rename(partial, nc_file)
-    }
+  nc_file <- file.path(climate_dir, paste0("weathergenr-climates_", dataset, "_15x15.nc"))
+  if (!file.exists(nc_file)) {
+    dir.create(climate_dir, recursive = TRUE, showWarnings = FALSE)
+    old <- options(timeout = max(600, getOption("timeout")))
+    on.exit(options(old))
+    partial <- paste0(nc_file, ".part") # An interrupted download is not mistaken for the file
+    utils::download.file(paste0(climate_url, "/", basename(nc_file)), partial, mode = "wb")
+    file.rename(partial, nc_file)
   }
   observed <- do.call(read_netcdf, c(list(nc_path = nc_file), netcdf_args))
 
@@ -171,7 +170,7 @@ prepare_climate_data <- function(dataset, grid_points, large_dir, large_url, net
   c(observed, list(nc_file = nc_file, name = paste0(name, "_", n_side, "x", n_side)))
 }
 
-observed <- prepare_climate_data(dataset, grid_points, large_dir, large_url, netcdf_args)
+observed <- prepare_climate_data(dataset, grid_points, climate_url, climate_dir, netcdf_args)
 
 # Observed years used, for the name of the run folder
 obs_years <- config$obs_period
