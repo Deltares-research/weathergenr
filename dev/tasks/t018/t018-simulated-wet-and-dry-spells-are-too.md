@@ -46,7 +46,22 @@ Prototype of 2026-12-21: the daily step alone, with the observed annual series a
 
 Independent review of 2026-12-21: appropriate with conditions. The gain holds on new seeds and four further climates. Open before a merge: mean rain is low in 11 of 12 climates, large grids are only partly fixed, and the spell factors and complete generator runs are untested. The review ran a thirteenth, very dry climate (Aswan) but does not report it: dry spells 22.6 percent too long now, 7.3 percent with the prototype.
 
+## Rain bias
+
+16 runs per 2x2 climate with new seeds, daily step only. Mean over eight climates in percent, standard error in brackets.
+
+| | Mean rain | Wettest 5 days | Dry spell | Wet spell |
+|---|---|---|---|---|
+| Current | 0.9 (0.3) | -1.6 (0.4) | -7.6 (0.2) | -6.8 (0.2) |
+| Prototype, 5 neighbours | -0.8 (0.2) | -2.2 (0.3) | -1.4 (0.2) | -1.4 (0.2) |
+| Prototype, 5 neighbours, balanced use | -1.0 (0.2) | -1.9 (0.3) | -1.4 (0.2) | -1.7 (0.2) |
+
+- Weighting days so that all are used equally often does not remove the bias. Drop it.
+- About 0.5 percent of the loss comes from choosing the nearest observed years, which both methods share.
+- Four runs per climate are too few to compare rain amounts: single climates have a standard error of 0.3 to 1.0 percent with sixteen.
+
 ## References
 
 - `method-review.md`: the review, with the tests required before a merge
+- `prototype-bias.R`: the test of the rain bias
 - `prototype-measure.R`, `prototype-variants.R`: measurement and prototype scripts

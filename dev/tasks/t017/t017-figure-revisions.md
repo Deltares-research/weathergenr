@@ -39,3 +39,5 @@ Next: Close the task; another program holds its folder open.
 ## Work location
 
 Current: main. Landed on 2026-12-21 as merge d6615dd from feat/t017 in session-1.
+
+Second landing on 2026-12-21 as dac3a2d: smaller see-through scatter points and range bars, and a thinner diagonal.
