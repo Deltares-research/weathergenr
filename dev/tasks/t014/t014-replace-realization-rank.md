@@ -25,7 +25,7 @@ updated: 2026-12-21
 Next: Owner reads the prototype tables and settles the choices in S2.
 
 - [x] S1 Prototype both tables as a script on the existing Ntoum run, with no package change — [prototype-tables.md](prototype-tables.md), written by [prototype.R](prototype.R)
-- [ ] S2 Owner settles the statistics list, the basics tolerance, and whether the per-metric error columns stay
+- [ ] S2 Owner settles the statistics list, including which statistics of Najibi et al. (2024) to add, the basics tolerance, and whether the per-metric error columns stay
 - [ ] S3 Build the ensemble check in `R/evaluate_generator.R`, with the record-length rule from Scope
 - [ ] S4 Build the realization profile with its basics flag, and remove `overall_score`, `rank` and the printed ranking
 - [ ] S5 Update the tests, redefine the baseline fingerprint that hashes `fit_summary`, and re-record it after review
@@ -67,6 +67,7 @@ Literature, with how far each source was read:
 - Stedinger and Taylor (1982), abstracts: verification covers the statistics a model reproduces by design, and reproducing statistics not used in fitting adds credibility; a 50-year record leaves considerable parameter uncertainty.
 - Katz and Parlange (1998), abstract: simple daily precipitation models underestimate the variance of monthly and seasonal totals.
 - Whateley, Steinschneider and Brown (2016), abstract: a subset of realizations is selected to cover a wide range of risk, from climate statistics or from a storage calculation. The criteria were not read.
+- Najibi et al. (2024), Part I, full text: one 1,000-year baseline simulation is validated against observed statistics whose uncertainty comes from bootstrapping the record; the observed worst droughts fall within the distribution of traces as long as the record; observed temperature is detrended first. Its statistics are compared with the package's in the [assessment](najibi-2024-statistics.md).
 - Not found: any study that ranks single realizations by closeness to observations, or a standard per-realization variability score. The two-table design is this task's proposal.
 
 Reasoning, not from a source: for a statistic the generator is not selected on, about half of the same-length realizations should lie above the observed value, and with 11 realizations the observed value falls outside their range about one time in six by chance. A single row with all realizations on one side is therefore weak evidence.
@@ -83,6 +84,7 @@ Prototype on the Ntoum run, 2026-12-21 ([tables](prototype-tables.md)). Its mont
 ## References
 
 - [Prototype tables](prototype-tables.md) — the ensemble check, the realization profile and the spread against the record's sampling range, for the Ntoum run
+- [Statistics in Najibi et al. (2024)](najibi-2024-statistics.md) — which of the paper's precipitation and temperature statistics the package has, Ntoum values for the missing ones, and a proposal for each
 - [Prototype script](prototype.R) — computes the tables from the saved run; its input sits in the untracked `.tmp/` folder
 - `R/evaluate_generator.R` — `.summarize_realization_fit()` and `.print_fit_summary_table()`, the code to replace
 - `tests/testthat/helper-baseline.R` — the baseline fingerprint hashes `fit_summary`
@@ -91,4 +93,5 @@ Prototype on the Ntoum run, 2026-12-21 ([tables](prototype-tables.md)). Its mont
 - [Steinschneider and Brown (2013), Water Resources Research](https://doi.org/10.1002/wrcr.20528)
 - [Stedinger and Taylor (1982), part 1](https://doi.org/10.1029/WR018i004p00909) and [part 2](https://doi.org/10.1029/WR018i004p00919)
 - [Katz and Parlange (1998), Journal of Climate](https://doi.org/10.1175/1520-0442(1998)011%3C0591:OPISMO%3E2.0.CO;2)
+- [Najibi et al. (2024), Climate Services, Part I](https://doi.org/10.1016/j.cliser.2024.100489)
 - [Whateley, Steinschneider and Brown (2016), Journal of Water Resources Planning and Management](https://doi.org/10.1061/(ASCE)WR.1943-5452.0000631)

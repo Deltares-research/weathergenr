@@ -70,3 +70,26 @@ Annual precipitation at the two stages of the generator:
 - Selected annual traces: mean -0.7 to +0.5 %, SD -2.6 to +0.0 % of the record.
 - Delivered daily series: mean -0.9 to +1.8 %, SD -11.3 to +10.8 % of the record.
 - Correlation between a realization's annual precipitation and its annual trace: 0.70 to 0.86.
+
+## 4. Candidate statistics from Najibi et al. (2024)
+
+Daily statistics are taken in each grid cell and averaged. A hot day has a daily maximum above the 95th percentile of the cell's observed daily maxima; the paper's fixed limits of 32.2 and -7 °C do not suit this climate. The observed temperature keeps its trend here.
+
+| Statistic | Observed | Median of realizations | Range of realizations | Realizations above observed |
+|---|---|---|---|---|
+| Daily precipitation, SD (mm) | 7.61 | 7.56 | 7.38 to 7.67 | 1 of 11 |
+| Wettest day of the year, mean (mm) | 61.2 | 61.4 | 57.5 to 63.8 | 6 of 11 |
+| Wettest day of the record (mm) | 174.0 | 136.1 | 120.3 to 169.0 | 0 of 11 |
+| Wettest 5 days of the year, mean (mm) | 123.6 | 126.6 | 122.3 to 131.3 | 10 of 11 |
+| Heavy days per year (above the 99th percentile of wet days) | 3.00 | 2.90 | 2.51 to 3.38 | 4 of 11 |
+| Driest 2-year mean (mm) | 2,322 | 2,305 | 2,237 to 2,489 | 5 of 11 |
+| Driest 10-year mean (mm) | 2,623 | 2,638 | 2,555 to 2,665 | 6 of 11 |
+| Wettest 10-year mean (mm) | 2,833 | 2,849 | 2,788 to 2,941 | 7 of 11 |
+| Heat waves per year (3 or more hot days in a row) | 1.08 | 0.88 | 0.69 to 1.23 | 2 of 11 |
+| Heat wave length, mean (days) | 3.58 | 3.62 | 3.37 to 3.83 | 6 of 11 |
+| Heat wave length, longest (days) | 6.8 | 7.7 | 5.8 to 9.7 | 8 of 11 |
+
+| Statistic | Months with observed inside range | Months where most realizations are above observed |
+|---|---|---|
+| Monthly precipitation, 10th percentile across years | 11 of 12 | 7 of 12 |
+| Monthly precipitation, 90th percentile across years | 11 of 12 | 5 of 12 |

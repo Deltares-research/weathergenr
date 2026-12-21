@@ -24,7 +24,7 @@ yr <- as.integer(format(all_dates, "%Y"))
 keep <- which(yr >= run$config$obs_period[1] & yr <= run$config$obs_period[2] &
                 format(all_dates, "%m-%d") != "02-29")
 series <- function(rows, dates) {
-  list(P = as_matrix("precip", rows), T = as_matrix("temp", rows),
+  list(P = as_matrix("precip", rows), T = as_matrix("temp", rows), TX = as_matrix("temp_max", rows),
        year = as.integer(factor(as.integer(format(dates, "%Y")))),
        mon = as.integer(format(dates, "%m")))
 }
@@ -160,6 +160,62 @@ t1b <- data.frame(Statistic = unique(grp),
                   Inside = paste(tapply(inside, factor(grp, unique(grp)), sum), "of 12"))
 names(t1b)[2] <- "Months with observed inside range"
 
+# ---- Table 4: candidate statistics from Najibi et al. (2024) ---------------
+# Their Tables 1 and 2, less what tables 1 to 3 and the package figures already
+# cover. Fixed temperature limits (32.2 and -7 degrees C) are replaced by the
+# 95th percentile of each cell's observed daily maximum.
+heavy_limit <- apply(obs$P, 2, function(p) stats::quantile(p[p > wet_limit], 0.99))
+hot_limit <- apply(obs$TX, 2, stats::quantile, 0.95)
+heat_waves <- function(tx, limit) {
+  r <- rle(tx > limit)
+  r$lengths[r$values & r$lengths >= 3]
+}
+candidates <- function(s) {
+  a <- annual(s)$precip
+  cells <- vapply(seq_len(ncol(s$P)), function(j) {
+    p <- s$P[, j]
+    five <- as.numeric(stats::filter(p, rep(1, 5), sides = 1))
+    w <- heat_waves(s$TX[, j], hot_limit[j])
+    c(daily_sd = stats::sd(p), max_1 = mean(tapply(p, s$year, max)), max_1_record = max(p),
+      max_5 = mean(tapply(five, s$year, max, na.rm = TRUE)), heavy_days = sum(p >= heavy_limit[j]) / n_years,
+      heat_n = length(w) / n_years, heat_mean = mean(w), heat_max = max(w))
+  }, numeric(8))
+  c(rowMeans(cells), driest_2 = min(roll_mean(a, 2)), driest_10 = min(roll_mean(a, 10)),
+    wettest_10 = max(roll_mean(a, 10)))
+}
+labels4 <- c(
+  daily_sd = "Daily precipitation, SD (mm)", max_1 = "Wettest day of the year, mean (mm)",
+  max_1_record = "Wettest day of the record (mm)", max_5 = "Wettest 5 days of the year, mean (mm)",
+  heavy_days = "Heavy days per year (above the 99th percentile of wet days)",
+  driest_2 = "Driest 2-year mean (mm)", driest_10 = "Driest 10-year mean (mm)",
+  wettest_10 = "Wettest 10-year mean (mm)",
+  heat_n = "Heat waves per year (3 or more hot days in a row)",
+  heat_mean = "Heat wave length, mean (days)", heat_max = "Heat wave length, longest (days)")
+digits <- c(digits, daily_sd = 2, max_1 = 1, max_1_record = 1, max_5 = 1, heavy_days = 2,
+            heat_n = 2, heat_mean = 2, heat_max = 1)
+o4 <- candidates(obs); S4 <- vapply(sims, candidates, o4); k4 <- names(labels4)
+t4 <- data.frame(
+  Statistic = unname(labels4),
+  Observed = mapply(fmt, o4[k4], k4),
+  Median = mapply(fmt, apply(S4[k4, ], 1, stats::median), k4),
+  Range = paste(mapply(fmt, apply(S4[k4, ], 1, min), k4), "to", mapply(fmt, apply(S4[k4, ], 1, max), k4)),
+  Above = paste(rowSums(S4[k4, ] > o4[k4]), "of", n_rlz))
+names(t4) <- c("Statistic", "Observed", "Median of realizations", "Range of realizations",
+               "Realizations above observed")
+# Spread of monthly totals across years: 10th and 90th percentile in each month.
+month_spread <- function(s) {
+  m <- tapply(rowMeans(s$P), list(s$year, s$mon), sum)
+  c(apply(m, 2, stats::quantile, 0.1), apply(m, 2, stats::quantile, 0.9))
+}
+ms <- month_spread(obs); MSS <- vapply(sims, month_spread, ms)
+grp4 <- rep(c("Monthly precipitation, 10th percentile across years",
+              "Monthly precipitation, 90th percentile across years"), each = 12)
+t4b <- data.frame(Statistic = unique(grp4),
+                  Inside = paste(tapply(ms >= apply(MSS, 1, min) & ms <= apply(MSS, 1, max),
+                                        factor(grp4, unique(grp4)), sum), "of 12"),
+                  Above = paste(tapply(rowSums(MSS > ms) > n_rlz / 2, factor(grp4, unique(grp4)), sum), "of 12"))
+names(t4b)[2:3] <- c("Months with observed inside range", "Months where most realizations are above observed")
+
 # ---- Table 2: realization profile ------------------------------------------
 pct <- function(k) sprintf("%+.1f", 100 * (S[k, ] / o[[k]] - 1))
 dif <- function(k) sprintf("%+.0f", round(S[k, ] - o[[k]]) + 0)
@@ -216,6 +272,9 @@ out <- c(
   "## 3. Spread of the realizations against the sampling range of the record", "",
   sprintf("The sampling range comes from %d resamples of the %d observed years with replacement. It ignores persistence between years.", n_boot, n_years), "",
   md(t3), "",
-  "Annual precipitation at the two stages of the generator:", "", stage)
+  "Annual precipitation at the two stages of the generator:", "", stage, "",
+  "## 4. Candidate statistics from Najibi et al. (2024)", "",
+  "Daily statistics are taken in each grid cell and averaged. A hot day has a daily maximum above the 95th percentile of the cell's observed daily maxima; the paper's fixed limits of 32.2 and -7 °C do not suit this climate. The observed temperature keeps its trend here.", "",
+  md(t4), "", md(t4b))
 writeLines(enc2utf8(out), file.path(dir, "prototype-tables.md"), useBytes = TRUE)
 cat(out, sep = "\n")
