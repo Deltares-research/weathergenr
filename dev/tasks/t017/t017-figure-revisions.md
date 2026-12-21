@@ -5,7 +5,7 @@ sequence: 17
 status: active
 area: figures
 waiting_on: agent
-waiting_for: revise the figures as the owner reviews them
+waiting_for: release the task folder, then close
 queue:
 created: 2026-12-21
 updated: 2026-12-21
@@ -21,6 +21,8 @@ updated: 2026-12-21
 > **Risk** — Low. Unknown: how many figures need a change
 
 ## Progress
+
+Next: Close the task; another program holds its folder open.
 
 - [x] S1 obs_power_spectra: separate the legend title from its bar, and make the text smaller relative to the page
 - [x] S2 Further points from the owner
