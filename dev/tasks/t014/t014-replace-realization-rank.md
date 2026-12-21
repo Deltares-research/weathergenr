@@ -38,7 +38,7 @@ In scope, as proposed and open to change in S2:
 - **Ensemble check.** One row per statistic: the observed value, the median and range across realizations, and how many realizations are more extreme than observed. Statistics: the monthly means and standard deviations, wet-day counts, mean spell lengths and correlations the score uses today; the mean, standard deviation and lag-1 correlation of annual precipitation; and the length-dependent ones, which are the driest and wettest 1-, 3- and 5-year means and the longest dry and wet spells.
 - **Realization profile.** One row per realization: its driest and wettest 1-, 3- and 5-year means and its annual standard deviation as a percentage difference from the record, its longest dry and wet spells as a difference in days, and a basics flag that names any basic statistic outside tolerance. Rows are not ranked.
 - **Record length.** Length-dependent statistics are compared only when a realization is as long as the observed record.
-- **Selection.** The ensemble check says which statistics the annual-trace filter already selects on, because the realizations cannot differ much from the record on those.
+- **Selection.** The ensemble check says which statistics the annual-trace filter selects on.
 
 Out of scope: automatic selection of a set of realizations that spans dry to wet, any change to generation or to the WARM trace filter, and `blueearth_cst`, which does not read the score or rank.
 
@@ -69,16 +69,16 @@ Literature, with how far each source was read:
 - Whateley, Steinschneider and Brown (2016), abstract: a subset of realizations is selected to cover a wide range of risk, from climate statistics or from a storage calculation. The criteria were not read.
 - Not found: any study that ranks single realizations by closeness to observations, or a standard per-realization variability score. The two-table design is this task's proposal.
 
-Reasoning, not from a source: for a statistic the generator is not selected on, about half of the same-length realizations should lie above the observed value, and with 11 realizations the observed value falls outside their range about one time in six by chance. This does not hold for the annual mean and standard deviation of precipitation. The 11 realizations come from 50,000 annual traces filtered by `filter_warm_pool()` on the mean, standard deviation, tail mass and spectrum of annual precipitation (default bounds: mean and standard deviation within 3 %).
+Reasoning, not from a source: for a statistic the generator is not selected on, about half of the same-length realizations should lie above the observed value, and with 11 realizations the observed value falls outside their range about one time in six by chance. A single row with all realizations on one side is therefore weak evidence.
 
-Prototype on the Ntoum run, 2026-12-21 ([tables](prototype-tables.md)); its values for monthly and annual means match those saved by the package:
+Prototype on the Ntoum run, 2026-12-21 ([tables](prototype-tables.md)). Its monthly means, annual means, wet-day counts and mean spell lengths match the values saved by the package:
 
-- The observed value lies inside the range of the 11 realizations for 14 of 17 statistics.
-- Outside the range: the standard deviation of annual temperature (0.44 °C observed, 0.17 to 0.25 simulated) and the mean dry and wet spell lengths (3.16 and 14.1 days observed; all 11 realizations are shorter, by a median of 6 % and 3 %). The observed temperature record may hold a warming trend that the generator does not reproduce; the prototype does not separate it.
-- Multi-year droughts are not biased: 5 of 11 realizations have a drier 3-year mean than the record and 8 of 11 a drier 5-year mean. The deepest simulated 5-year drought is 3.7 % below the record's.
-- The longest dry spell is shorter than observed in 9 of 11 realizations (median 38.7 against 46.8 days).
-- On the selected statistics the realizations differ from the record by -0.9 to +1.8 % in the annual mean and -11 to +11 % in the standard deviation. Their range covers 50 to 58 % of the record's 95 % sampling range, where 11 independent samples would be expected to cover about 80 %.
-- The old rank says nothing about these properties: rank 1 has the second-largest difference in standard deviation (+10.8 %), and the realization with the driest single year (-8.5 %) is rank 4.
+- **Selection.** The 11 realizations follow annual traces that `filter_warm_pool()` selected from 50,000 on the mean, standard deviation, tail mass and spectrum of annual precipitation. Those traces differ from the record by -0.7 to +0.5 % in the mean and -2.6 to 0 % in the standard deviation. The delivered daily series differ more, by -0.9 to +1.8 % and -11 to +11 %; their annual precipitation correlates 0.70 to 0.86 with the trace.
+- **Multi-year droughts are not biased.** 5 of 11 realizations have a drier 3-year mean than the record and 8 of 11 a drier 5-year mean. The deepest simulated 5-year drought is 3.7 % below the record's.
+- **Spells are slightly short.** All 11 realizations have shorter mean dry spells (median 2.97 against 3.16 days) and mean wet spells (13.5 against 14.1 days), and 9 of 11 a shorter longest dry spell (median 38.7 against 46.8 days).
+- **Temperature variability is a trend effect.** The standard deviation of annual temperature is 0.44 °C observed against 0.17 to 0.25 simulated, but 0.20 °C once the linear trend is removed from the record, against a simulated median of 0.21. The generator reproduces the variability and not the trend.
+- **Spread.** For the annual mean and standard deviation of precipitation, mean temperature and wet days per year, the range of the realizations covers 40 to 58 % of the 95 % range obtained by resampling the record's years. With 11 realizations this is an indication, not a test.
+- **The old rank says nothing about these properties.** Rank 1 has the second-largest difference in standard deviation (+10.8 %), and the realization with the driest single year (-8.5 %) is rank 4.
 
 ## References
 

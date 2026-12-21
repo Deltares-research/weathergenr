@@ -2,29 +2,32 @@
 
 Ntoum, ERA5, 45 observed years (1981 to 2025) against 11 realizations of 45 years. Written by `prototype.R`; do not edit.
 
-Precipitation and temperature are averaged over the 6 grid cells before annual statistics are taken. Wet days, very wet days and spells are counted in each grid cell and then averaged. A day is wet above 1 mm; a very wet day exceeds the 95th percentile of the cell's observed wet days. Multi-year means are the lowest and highest means over consecutive years.
+Precipitation and temperature are averaged over the 6 grid cells before annual statistics are taken. Wet days, very wet days and spells are counted in each grid cell and then averaged. A day is wet above 1 mm; a very wet day exceeds the 95th percentile of the cell's observed wet days. Multi-year means are the lowest and highest means over consecutive years. The longest spell is the longest of the whole record in each cell, not the longest of each year as in the package's figure; as in the package, the spells cut off by the two ends of a record are left out.
+
+With 11 realizations, an observed value falls outside their range about one time in six by chance, so 0 of 11 or 11 of 11 on a single row is weak evidence on its own.
 
 ## 1. Ensemble check
 
-| Statistic | Observed | Median of realizations | Range of realizations | Realizations above observed | Observed inside range | Used to select traces |
-|---|---|---|---|---|---|---|
-| Annual precipitation, mean (mm) | 2,719 | 2,732 | 2,695 to 2,768 | 8 of 11 | yes | yes |
-| Annual precipitation, SD (mm) | 252 | 244 | 223 to 279 | 4 of 11 | yes | yes |
-| Annual precipitation, lag-1 correlation | 0.26 | 0.22 | 0.09 to 0.30 | 4 of 11 | yes | indirect |
-| Annual temperature, mean (°C) | 25.57 | 25.55 | 25.49 to 25.60 | 3 of 11 | yes | no |
-| Annual temperature, SD (°C) | 0.444 | 0.210 | 0.173 to 0.248 | 0 of 11 | no | no |
-| Wet days per year | 298 | 299 | 297 to 301 | 9 of 11 | yes | no |
-| Very wet days per year | 14.9 | 14.9 | 14.0 to 15.9 | 5 of 11 | yes | no |
-| Mean dry spell (days) | 3.16 | 2.97 | 2.86 to 3.15 | 0 of 11 | no | no |
-| Mean wet spell (days) | 14.1 | 13.7 | 12.9 to 14.1 | 0 of 11 | no | no |
-| Driest year (mm) | 2,165 | 2,230 | 1,981 to 2,307 | 9 of 11 | yes | indirect |
-| Driest 3-year mean (mm) | 2,444 | 2,447 | 2,359 to 2,517 | 6 of 11 | yes | no |
-| Driest 5-year mean (mm) | 2,565 | 2,528 | 2,470 to 2,588 | 3 of 11 | yes | no |
-| Wettest year (mm) | 3,287 | 3,311 | 3,176 to 3,427 | 6 of 11 | yes | indirect |
-| Wettest 3-year mean (mm) | 3,068 | 3,051 | 2,941 to 3,250 | 5 of 11 | yes | no |
-| Wettest 5-year mean (mm) | 2,950 | 2,964 | 2,846 to 3,045 | 8 of 11 | yes | no |
-| Longest dry spell (days) | 46.8 | 38.7 | 33.2 to 48.0 | 2 of 11 | yes | no |
-| Longest wet spell (days) | 219 | 224 | 210 to 251 | 7 of 11 | yes | no |
+| Statistic | Observed | Median of realizations | Range of realizations | Realizations above observed | Selected on in the annual model |
+|---|---|---|---|---|---|
+| Annual precipitation, mean (mm) | 2,719 | 2,732 | 2,695 to 2,768 | 8 of 11 | yes |
+| Annual precipitation, SD (mm) | 252 | 244 | 223 to 279 | 4 of 11 | yes |
+| Annual precipitation, lag-1 correlation | 0.26 | 0.22 | 0.09 to 0.30 | 4 of 11 | indirect |
+| Annual temperature, mean (°C) | 25.57 | 25.55 | 25.49 to 25.60 | 3 of 11 | no |
+| Annual temperature, SD (°C) | 0.444 | 0.210 | 0.173 to 0.248 | 0 of 11 | no |
+| Annual temperature, SD without the linear trend (°C) | 0.201 | 0.207 | 0.169 to 0.247 | 7 of 11 | no |
+| Wet days per year | 298 | 299 | 297 to 301 | 9 of 11 | no |
+| Very wet days per year | 14.9 | 14.9 | 14.0 to 15.9 | 5 of 11 | no |
+| Mean dry spell (days) | 3.16 | 2.97 | 2.86 to 3.15 | 0 of 11 | no |
+| Mean wet spell (days) | 14.07 | 13.54 | 12.86 to 14.06 | 0 of 11 | no |
+| Driest year (mm) | 2,165 | 2,230 | 1,981 to 2,307 | 9 of 11 | indirect |
+| Driest 3-year mean (mm) | 2,444 | 2,447 | 2,359 to 2,517 | 6 of 11 | no |
+| Driest 5-year mean (mm) | 2,565 | 2,528 | 2,470 to 2,588 | 3 of 11 | no |
+| Wettest year (mm) | 3,287 | 3,311 | 3,176 to 3,427 | 6 of 11 | indirect |
+| Wettest 3-year mean (mm) | 3,068 | 3,051 | 2,941 to 3,250 | 5 of 11 | no |
+| Wettest 5-year mean (mm) | 2,950 | 2,964 | 2,846 to 3,045 | 8 of 11 | no |
+| Longest dry spell (days) | 46.8 | 38.7 | 33.2 to 48.0 | 2 of 11 | no |
+| Longest wet spell (days) | 219 | 224 | 210 to 251 | 7 of 11 | no |
 
 | Statistic | Months with observed inside range |
 |---|---|
@@ -59,5 +62,11 @@ The sampling range comes from 2000 resamples of the 45 observed years with repla
 | Annual precipitation, mean (mm) | 2,719 | 2,647 to 2,794 | 2,695 to 2,768 | 50 % |
 | Annual precipitation, SD (mm) | 252 | 201 to 297 | 223 to 279 | 58 % |
 | Annual temperature, mean (°C) | 25.57 | 25.45 to 25.70 | 25.49 to 25.60 | 42 % |
-| Annual temperature, SD (°C) | 0.444 | 0.362 to 0.504 | 0.173 to 0.248 | 53 % |
+| Annual temperature, SD (°C) | 0.444 | 0.362 to 0.504 | 0.173 to 0.248 | no overlap |
 | Wet days per year | 298 | 293 to 304 | 297 to 301 | 40 % |
+
+Annual precipitation at the two stages of the generator:
+
+- Selected annual traces: mean -0.7 to +0.5 %, SD -2.6 to +0.0 % of the record.
+- Delivered daily series: mean -0.9 to +1.8 %, SD -11.3 to +10.8 % of the record.
+- Correlation between a realization's annual precipitation and its annual trace: 0.70 to 0.86.
