@@ -122,49 +122,56 @@ save_log       <- TRUE           # Save the console output to a log file
 # 3. RUN
 # =============================================================================
 
-# NetCDF file behind the selected dataset
-sample_climate <- !file.exists(dataset) && dataset != "ntoum"
-if (sample_climate && !grid_points %in% (2:15)^2) {
-  stop("`grid_points` must be one of ", paste((2:15)^2, collapse = ", "), ".")
-}
-n_side <- round(sqrt(grid_points))
-sample_dir <- if (grid_points > 4) {
-  large_dir
-} else {
-  system.file("extdata", "climates", package = "weathergenr")
-}
-nc_file <- if (file.exists(dataset)) {
-  dataset
-} else if (dataset == "ntoum") {
-  system.file("extdata", "ntoum_era5_data.nc", package = "weathergenr")
-} else {
-  file.path(sample_dir, paste0(dataset, ".nc"))
-}
-known <- list.files(system.file("extdata", "climates", package = "weathergenr"), "\\.nc$")
-if (sample_climate && !basename(nc_file) %in% known) {
-  stop("Unknown dataset '", dataset, "'. Use a name from section 1 or a file path.")
-}
-if (!file.exists(nc_file)) {
-  dir.create(large_dir, recursive = TRUE, showWarnings = FALSE)
-  options(timeout = max(600, getOption("timeout")))
-  partial <- paste0(nc_file, ".part") # An interrupted download is not mistaken for the file
-  utils::download.file(paste0(large_url, "/", basename(nc_file)), partial, mode = "wb")
-  file.rename(partial, nc_file)
-}
+# Finds or downloads the selected dataset, reads it and cuts out the area.
+# Returns the read_netcdf() result with the file used (nc_file) and a name for
+# the output folder (name).
+prepare_climate_data <- function(dataset, grid_points, large_dir, large_url, netcdf_args = list()) {
 
-observed <- do.call(read_netcdf, c(list(nc_path = nc_file), netcdf_args))
-run_name <- tools::file_path_sans_ext(basename(dataset))
+  name <- tools::file_path_sans_ext(basename(dataset))
+  if (file.exists(dataset) || dataset == "ntoum") {
+    nc_file <- if (file.exists(dataset)) {
+      dataset
+    } else {
+      system.file("extdata", "ntoum_era5_data.nc", package = "weathergenr")
+    }
+    observed <- do.call(read_netcdf, c(list(nc_path = nc_file), netcdf_args))
+    return(c(observed, list(nc_file = nc_file, name = name)))
+  }
 
-# Central block of the sample climate
-if (sample_climate) {
-  n_file <- max(observed$grid$xind)
-  block <- seq_len(n_side) + n_file %/% 2 - n_side %/% 2
+  # Sample climates
+  nc_file <- file.path(
+    system.file("extdata", "climates", package = "weathergenr"), paste0(dataset, ".nc")
+  )
+  if (!file.exists(nc_file)) {
+    stop("Unknown dataset '", dataset, "'. Use a name from section 1 or a file path.")
+  }
+  if (!grid_points %in% (2:15)^2) {
+    stop("`grid_points` must be one of ", paste((2:15)^2, collapse = ", "), ".")
+  }
+  if (grid_points > 4) {
+    nc_file <- file.path(large_dir, basename(nc_file))
+    if (!file.exists(nc_file)) {
+      dir.create(large_dir, recursive = TRUE, showWarnings = FALSE)
+      old <- options(timeout = max(600, getOption("timeout")))
+      on.exit(options(old))
+      partial <- paste0(nc_file, ".part") # An interrupted download is not mistaken for the file
+      utils::download.file(paste0(large_url, "/", basename(nc_file)), partial, mode = "wb")
+      file.rename(partial, nc_file)
+    }
+  }
+  observed <- do.call(read_netcdf, c(list(nc_path = nc_file), netcdf_args))
+
+  # Central block of n_side x n_side cells
+  n_side <- round(sqrt(grid_points))
+  block <- seq_len(n_side) + max(observed$grid$xind) %/% 2 - n_side %/% 2
   keep <- observed$grid$xind %in% block & observed$grid$yind %in% block
   observed$data <- observed$data[keep]
   observed$grid <- observed$grid[keep, ]
   observed$grid$id <- seq_len(sum(keep))
-  run_name <- paste0(run_name, "_", n_side, "x", n_side)
+  c(observed, list(nc_file = nc_file, name = paste0(name, "_", n_side, "x", n_side)))
 }
+
+observed <- prepare_climate_data(dataset, grid_points, large_dir, large_url, netcdf_args)
 
 # Observed years used, for the name of the run folder
 obs_years <- config$obs_period
@@ -176,7 +183,7 @@ if (is.null(obs_years)) {
 
 output_dir <- file.path(
   output_root,
-  run_name,
+  observed$name,
   paste0("obs", obs_years[1], "-", obs_years[2], "_", format(Sys.time(), "%Y%m%d-%H%M%S"))
 )
 dir.create(output_dir, recursive = TRUE)
@@ -184,9 +191,9 @@ dir.create(output_dir, recursive = TRUE)
 # Saved before the run, so a failed run also leaves a record of its settings.
 saveRDS(
   list(
-    nc_file        = normalizePath(nc_file, winslash = "/"),
+    nc_file        = normalizePath(observed$nc_file, winslash = "/"),
     netcdf_args    = netcdf_args,
-    grid_points    = if (sample_climate) grid_points,
+    grid_points    = nrow(observed$grid),
     config         = config,
     eval_max_grids = eval_max_grids,
     weathergenr    = as.character(utils::packageVersion("weathergenr"))
