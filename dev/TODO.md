@@ -7,7 +7,7 @@ cssclasses: [todo-board]
 
 | #   | ID                 | Item                                                              | Area    | Status         | Waiting on                                           |
 | --- | ------------------ | ----------------------------------------------------------------- | ------- | -------------- | ---------------------------------------------------- |
-|     | [t018][]           | Simulated wet and dry spells are too short                        |         | backlog (1/5)  | You: choose the jump method                          |
+|     | [t018][]           | Simulated wet and dry spells are too short                        |         | backlog (2/5)  | You: approve testing improvements to the chain       |
 |     | [t016][]           | Release weathergenr 3.0.0                                         | code    | backlog (3/8)  | You: name the other features and say when to release |
 |     | [t017][]           | Revise the diagnostic figures after first use                     | figures | active (3/3)   | Agent: release the task folder, then close           |
 |     | [t006][]           | Simulated daily precipitation cannot exceed the observed record   | code    | backlog (0/5)  | Agent: compare methods and propose a design          |

@@ -5,7 +5,7 @@ sequence: 18
 status: backlog
 area: 
 waiting_on: owner
-waiting_for: choose the jump method
+waiting_for: approve testing improvements to the chain
 queue:
 created: 2026-12-21
 updated: 2026-12-21
@@ -23,10 +23,14 @@ updated: 2026-12-21
 ## Progress
 
 - [x] S1 Measure and prototype across the eight climates
-- [ ] S2 Decide with the owner whether jumps follow the most similar day
+- [x] S2 Decide with the owner whether jumps follow the most similar day
 - [ ] S3 Implement, including the spell factors
 - [ ] S4 Compare full runs before and after on eight climates and both grid sizes
 - [ ] S5 Run the baseline gate, re-record, update NEWS and help
+
+## Decision
+
+2026-12-21, owner: the Markov chain stays the step that decides wet and dry days, because it is fundamental to the method. The prototype without the chain is not adopted. The remaining steps apply to an improved chain.
 
 ## Evidence
 
