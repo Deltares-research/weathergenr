@@ -5,8 +5,8 @@ sequence: 14
 status: active
 branch: feat/t014
 area: science
-waiting_on: agent
-waiting_for: implement S3 to S6
+waiting_on: owner
+waiting_for: approve the merge of feat/t014 and decide the pipeline script
 queue:
 created: 2026-12-20
 updated: 2026-12-21
@@ -23,27 +23,27 @@ updated: 2026-12-21
 
 ## Progress
 
-Next: Build the per-year table and the ensemble check in a new file beside `R/evaluate_generator.R`.
+Next: Owner approves the merge of feat/t014 and says how `inst/extcode/wegen_pipeline.R` should write the ensemble check.
 
 - [x] S1 Prototype both tables as a script on the existing Ntoum run, with no package change — [prototype-tables.md](prototype-tables.md), written by [prototype.R](prototype.R)
 - [x] S2 Owner settles the statistics list, including which statistics of Najibi et al. (2024) to add, the basics tolerance, and whether the per-metric error columns stay — settled on 2026-12-21, see Decisions
-- [ ] S3 Build the ensemble check in `R/evaluate_generator.R`, with the record-length rule from Scope
-- [ ] S4 Build the realization profile with its marks for values outside the record's sampling range, and remove `overall_score`, `rank`, the per-metric error columns and the printed ranking
-- [ ] S5 Update the tests, redefine the baseline fingerprint that hashes `fit_summary`, and re-record it after review
-- [ ] S6 Update the help pages, the tutorial's fit section, the pipeline's `fit_summary.csv` output and `NEWS.md`
+- [x] S3 Build the ensemble check in `R/evaluate_generator.R`, with the record-length rule from Scope — `attr(out, "ensemble_check")`, built in the new `R/evaluate_ensemble_check.R` (c30405f on feat/t014)
+- [x] S4 Build the realization profile with its marks for values outside the record's sampling range, and remove `overall_score`, `rank`, the per-metric error columns and the printed ranking — `attr(out, "fit_summary")` keeps its name and now holds the differences and `outside_range` (c30405f, 7352c98)
+- [x] S5 Update the tests, redefine the baseline fingerprint that hashes `fit_summary`, and re-record it after review — new `test-evaluate_ensemble_check.R`; baseline re-recorded with only evaluation and provenance keys changed (1c50792, 100f6ef)
+- [ ] S6 Update the help pages, the tutorial's fit section, the pipeline's `fit_summary.csv` output and `NEWS.md` — help pages, tutorial and NEWS are done (c30405f, 7352c98); the pipeline script waits for the owner
 
 ## Work location
 
-Current: session-1, feat/t014. The prototype and the notes are on main.
+Current: session-1, feat/t014, 4 commits ahead of main and not merged. The prototype and the notes are on main.
 
 ## Scope and acceptance
 
 In scope:
 
-- **Ensemble check.** One row per statistic: the observed value, the median and range across realizations, and how many realizations are more extreme than observed. Statistics: the monthly means and standard deviations, wet-day counts, mean spell lengths and correlations the score uses today; the mean, standard deviation and lag-1 correlation of annual precipitation; and the length-dependent ones, which are the driest and wettest 1-, 3- and 5-year means and the longest dry and wet spells.
-- **Realization profile.** One row per realization: its driest and wettest 1-, 3- and 5-year means and its annual standard deviation as a percentage difference from the record, and its longest dry and wet spells as a difference in days. Rows are not ranked and get no pass or fail verdict.
+- **Ensemble check.** One row per statistic: the observed value, the median and range across realizations, and how many realizations lie above the observed value. Statistics: the mean, standard deviation and lag-1 correlation of annual precipitation; wet and very wet days per year and mean spell lengths; the annual mean and detrended standard deviation of every other variable; and the length-dependent ones, which are the driest and wettest 1-, 3- and 5-year means and the longest dry and wet spells. As built, the monthly statistics and the correlations stay in the figures, which already show the range of the realizations against the observed value.
+- **Realization profile.** One row per realization: its difference from the record in every statistic of the ensemble check, in percent, or in days for spell lengths. Rows are not ranked and get no pass or fail verdict.
 - **Record length.** Length-dependent statistics are compared only when a realization is as long as the observed record.
-- **Selection.** The ensemble check says which statistics the annual-trace filter selects on.
+- **Selection.** As built, the help page says that realizations of `generate_weather()` follow annual series selected on the mean and standard deviation. A column was dropped, because the evaluation accepts any simulated data and cannot know how it was selected.
 - **Additions from Najibi et al. (2024).** The wettest day of each year (its mean over years) and of the whole record; the wettest 5 days of each year; the driest and wettest 10-year means; and heat waves per year with their mean and longest length. Cold spells mirror the heat waves, with a low percentile of the daily minimum as the limit.
 - **Sampling range of the record.** The ensemble check gives the 95 % range of each statistic from resampling the record's years, for statistics that do not depend on the order of years. Any value of a realization outside that range is marked.
 - **General, not fitted to one site.** Ntoum is the test case only. Limits are percentiles of each grid cell's observed record or a user setting, never fixed values: a hot day is above the 95th percentile of the observed daily values by default. Years follow `year_start_month`. A statistic is left out, with a message, when its variable is absent; precipitation is found by the name `precip`, and the variable for heat waves is an argument. A k-year mean is reported only when the record has at least 3k years. The standard deviation of annual temperature is compared after the linear trend is removed from the record. All of it works for one grid cell, one realization and a precipitation-only run.
@@ -90,6 +90,13 @@ Prototype on the Ntoum run, 2026-12-21 ([tables](prototype-tables.md)). Its mont
 - **Temperature variability is a trend effect.** The standard deviation of annual temperature is 0.44 °C observed against 0.17 to 0.25 simulated, but 0.20 °C once the linear trend is removed from the record, against a simulated median of 0.21. The generator reproduces the variability and not the trend.
 - **Spread.** For the annual mean and standard deviation of precipitation, mean temperature and wet days per year, the range of the realizations covers 40 to 58 % of the 95 % range obtained by resampling the record's years. With 11 realizations this is an indication, not a test.
 - **The old rank says nothing about these properties.** Rank 1 has the second-largest difference in standard deviation (+10.8 %), and the realization with the driest single year (-8.5 %) is rank 4.
+
+Implementation on feat/t014, checked on 2026-12-21:
+
+- The package tables for the Ntoum run equal the prototype's, and the statistics behind the figures are identical to those before the change.
+- `devtools::test()` with the baseline gate: 356 tests, none failed or skipped, serial and parallel. `tools/lint.R`: no lints. `check_only(build_vignettes = TRUE)`: 0 errors, 0 warnings, 3 notes that predate the change.
+- The Ntoum pipeline runs without warnings and its generated weather is identical to the earlier run.
+- On the twelve bundled climates, with realizations made by drawing observed years with replacement, the evaluation gives no warning and 3 to 8 % of the values lie outside the 95 % sampling range of the record. The standard deviations of annual temperature are left out of that count, because such realizations keep the record's trend as year-to-year variance.
 
 ## References
 
