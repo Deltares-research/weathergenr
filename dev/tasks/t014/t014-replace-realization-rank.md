@@ -6,7 +6,7 @@ status: active
 branch: feat/t014
 area: science
 waiting_on: owner
-waiting_for: approve the merge of feat/t014 and decide the pipeline script
+waiting_for: approve the merge and decide the pipeline script
 queue:
 created: 2026-12-20
 updated: 2026-12-21
@@ -23,14 +23,14 @@ updated: 2026-12-21
 
 ## Progress
 
-Next: Owner approves the merge of feat/t014 and says how `inst/extcode/wegen_pipeline.R` should write the ensemble check.
+Next: Owner approves the merge and decides the pipeline script.
 
 - [x] S1 Prototype both tables as a script on the existing Ntoum run, with no package change — [prototype-tables.md](prototype-tables.md), written by [prototype.R](prototype.R)
 - [x] S2 Owner settles the statistics list, including which statistics of Najibi et al. (2024) to add, the basics tolerance, and whether the per-metric error columns stay — settled on 2026-12-21, see Decisions
-- [x] S3 Build the ensemble check in `R/evaluate_generator.R`, with the record-length rule from Scope — `attr(out, "ensemble_check")`, built in the new `R/evaluate_ensemble_check.R` (c30405f on feat/t014)
-- [x] S4 Build the realization profile with its marks for values outside the record's sampling range, and remove `overall_score`, `rank`, the per-metric error columns and the printed ranking — `attr(out, "fit_summary")` keeps its name and now holds the differences and `outside_range` (c30405f, 7352c98)
-- [x] S5 Update the tests, redefine the baseline fingerprint that hashes `fit_summary`, and re-record it after review — new `test-evaluate_ensemble_check.R`; baseline re-recorded with only evaluation and provenance keys changed (1c50792, 100f6ef)
-- [ ] S6 Update the help pages, the tutorial's fit section, the pipeline's `fit_summary.csv` output and `NEWS.md` — help pages, tutorial and NEWS are done (c30405f, 7352c98); the pipeline script waits for the owner
+- [x] S3 Build the ensemble check in `R/evaluate_generator.R`, with the record-length rule from Scope — `attr(out, "ensemble_check")` (c30405f)
+- [x] S4 Build the realization profile with its marks for values outside the record's sampling range, and remove `overall_score`, `rank`, the per-metric error columns and the printed ranking — `attr(out, "fit_summary")` keeps its name (c30405f, 7352c98)
+- [x] S5 Update the tests, redefine the baseline fingerprint that hashes `fit_summary`, and re-record it after review — 1c50792, 100f6ef; only evaluation keys moved
+- [ ] S6 Update the help pages, the tutorial's fit section, the pipeline's `fit_summary.csv` output and `NEWS.md` — all but the pipeline script, which waits for the owner
 
 ## Work location
 
