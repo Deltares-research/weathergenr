@@ -123,7 +123,7 @@ make_test_grid_df <- function(dates, id_shift = 0) {
         record_low = NA_real_, record_high = NA_real_, n_outside = NA_integer_,
         difference = "percent", comparable = TRUE
       ),
-      fit_summary = data.frame(rlz = 1L, precip_annual_mean = 0, outside_range = "")
+      fit_summary = data.frame(statistic = "precip_annual_mean", rlz_1 = 0, outside_range = "")
     )
   }
 
@@ -199,7 +199,7 @@ testthat::test_that("evaluate_weather_generator returns weather_assessment with 
     # Check the two tables
     fit_summary <- attr(out, "fit_summary")
     testthat::expect_true(is.data.frame(fit_summary))
-    testthat::expect_true("rlz" %in% names(fit_summary))
+    testthat::expect_true("rlz_1" %in% names(fit_summary))
     testthat::expect_true(is.data.frame(attr(out, "ensemble_check")))
 
     # Check metadata attribute
@@ -1165,13 +1165,13 @@ testthat::test_that("evaluate_weather_generator produces a full assessment witho
   fs <- attr(out, "fit_summary")
   testthat::expect_true(is.data.frame(check))
   testthat::expect_true(is.data.frame(fs))
-  testthat::expect_equal(nrow(fs), n_realizations)
-  testthat::expect_setequal(fs$rlz, seq_len(n_realizations))
+  testthat::expect_identical(fs$statistic, check$statistic)
 
   # No realization is scored or ranked.
   testthat::expect_false(any(c("rank", "overall_score") %in% names(fs)))
   testthat::expect_false(any(startsWith(names(fs), "mae_")))
-  testthat::expect_named(fs, c("rlz", check$statistic, "outside_range"))
+  testthat::expect_named(fs, c("statistic", "label", "observed", "difference",
+                              paste0("rlz_", seq_len(n_realizations)), "outside_range"))
 
   testthat::expect_contains(
     check$statistic,
@@ -1303,7 +1303,8 @@ testthat::test_that("evaluation retains the full observed period for a shorter s
 
   # The observed monthly means include all three water years, averaging to a
   # 4-degree offset. Either two-year window would have a different mean.
-  testthat::expect_equal(attr(out, "fit_summary")$temp_annual_mean, 0)
+  fit <- attr(out, "fit_summary")
+  testthat::expect_equal(fit$rlz_1[fit$statistic == "temp_annual_mean"], 0)
   # Three observed years against two simulated: what depends on the length of a
   # series is reported but not compared.
   check <- attr(out, "ensemble_check")

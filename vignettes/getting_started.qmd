@@ -447,7 +447,8 @@ To compare them, leave `n_years` out so that each realization is as long as the 
 The columns `record_low` and `record_high` give the sampling range of the record: how far a statistic of a series of this length can differ from the record by chance, found by drawing the observed years with replacement.
 A realization outside that range differs from the record by more than chance alone explains.
 
-`attr(result$evaluation, "fit_summary")` describes each realization: its difference from the record in every statistic, in percent or in the unit of the statistic, and the statistics in which it lies outside the sampling range of the record.
+`attr(result$evaluation, "fit_summary")` has the same rows and one column per realization: its difference from the record, in percent or in the unit of the statistic. The column `outside_range` names the realizations outside the sampling range of the record.
+`run_weather_generator()` saves both tables in `out_dir`, as `ensemble_check.csv` and `fit_summary.csv`.
 Use it to choose realizations for a purpose, for example a dry, a middle and a wet sequence for a stress test.
 A hand-picked subset no longer shows the spread of the ensemble, so present its results as scenarios and not as frequencies.
 The realizations are not ranked.

@@ -141,6 +141,7 @@ test_that(".ensemble_tables places the record among the realizations", {
   check <- out$ensemble_check
   fit <- out$fit_summary
   at <- function(key) check[check$statistic == key, ]
+  differs <- function(key) unlist(fit[fit$statistic == key, c("rlz_1", "rlz_2")], use.names = FALSE)
 
   # Twelve observed years allow 1- and 3-year means, not 5- or 10-year means.
   expect_contains(check$statistic, c("driest_1yr", "driest_3yr", "wettest_3yr"))
@@ -155,15 +156,14 @@ test_that(".ensemble_tables places the record among the realizations", {
   expect_equal(unique(check$n_realizations), 2L)
 
   # The first realization is the record; the second is half as much again.
-  expect_equal(fit$rlz, 1:2)
-  expect_equal(fit$precip_annual_mean, c(0, 50))
-  expect_equal(fit$driest_3yr, c(0, 50))
+  expect_equal(differs("precip_annual_mean"), c(0, 50))
+  expect_equal(differs("driest_3yr"), c(0, 50))
   # A correlation differs in its own units, and scaling leaves it unchanged.
   expect_equal(at("precip_annual_lag1")$difference, "absolute")
-  expect_equal(fit$precip_annual_lag1, c(0, 0))
+  expect_equal(differs("precip_annual_lag1"), c(0, 0))
   # Lengths differ in days: both realizations have the record's spells.
   expect_equal(at("dry_spell_longest")$difference, "absolute")
-  expect_equal(fit$dry_spell_longest, c(0, 0))
+  expect_equal(differs("dry_spell_longest"), c(0, 0))
   expect_equal(at("wet_days")$difference, "percent")
 
   # The sampling range holds the record, is given only where the order of the
@@ -173,12 +173,15 @@ test_that(".ensemble_tables places the record among the realizations", {
   expect_equal(mean_row$n_outside, 1)
   expect_true(is.na(at("driest_3yr")$record_low))
   expect_true(is.na(at("precip_annual_lag1")$n_outside))
-  expect_identical(fit$outside_range[1], "")
-  expect_match(fit$outside_range[2], "precip_annual_mean", fixed = TRUE)
+  expect_identical(fit$outside_range[fit$statistic == "precip_annual_mean"], "rlz_2")
+  expect_identical(fit$outside_range[fit$statistic == "driest_3yr"], "")
 
   # The same seed gives the same ranges and leaves no other trace.
   expect_identical(weathergenr:::.ensemble_tables(obs, sims, "precip", "precip", seed = 1), out)
-  expect_named(fit, c("rlz", check$statistic, "outside_range"))
+  # Both tables have the same rows.
+  expect_named(fit, c("statistic", "label", "observed", "difference", "rlz_1", "rlz_2", "outside_range"))
+  shared <- c("statistic", "label", "observed", "difference")
+  expect_identical(fit[shared], check[shared])
 })
 
 test_that(".ensemble_tables does not compare length-dependent statistics of unequal series", {
@@ -195,8 +198,10 @@ test_that(".ensemble_tables does not compare length-dependent statistics of uneq
   expect_true(all(is.na(check$n_above[by_length])))
   # The values are still reported.
   expect_equal(check$median[check$statistic == "wettest_1yr"], max(precip[1:6]) * 2)
-  expect_true(all(is.na(out$fit_summary[, check$statistic[by_length]])))
-  expect_equal(out$fit_summary$precip_annual_mean, 100 * (2 * mean(precip[1:6]) / mean(precip) - 1))
+  fit <- out$fit_summary
+  expect_true(all(is.na(fit$rlz_1[by_length])))
+  expect_equal(fit$rlz_1[fit$statistic == "precip_annual_mean"],
+               100 * (2 * mean(precip[1:6]) / mean(precip) - 1))
 })
 
 test_that(".ensemble_tables gives no sampling range for a short record", {
@@ -204,7 +209,7 @@ test_that(".ensemble_tables gives no sampling range for a short record", {
   out <- weathergenr:::.ensemble_tables(obs, list(obs), "precip", "precip")
   expect_true(all(is.na(out$ensemble_check$record_low)))
   expect_true(all(is.na(out$ensemble_check$n_outside)))
-  expect_identical(out$fit_summary$outside_range, "")
+  expect_true(all(out$fit_summary$outside_range == ""))
 })
 
 test_that(".resolve_event_variables picks temperature variables and validates", {
@@ -243,7 +248,7 @@ test_that("the evaluation works for one cell, one realization, precipitation onl
 
   check <- attr(out, "ensemble_check")
   fit <- attr(out, "fit_summary")
-  expect_equal(nrow(fit), 1L)
+  expect_equal(grep("^rlz_", names(fit), value = TRUE), "rlz_1")
   expect_contains(check$statistic, c("precip_annual_mean", "driest_3yr", "wettest_5day_mean"))
   # No other variable: no annual means of them, no heat waves, no cold spells.
   expect_false(any(grepl("heat|cold|temp", check$statistic)))

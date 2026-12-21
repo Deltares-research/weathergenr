@@ -55,6 +55,9 @@ A list with components:
 \item \code{evaluation}: output of \code{evaluate_weather_generator()}
 \item \code{log_path}: path to the log file (or NULL if \code{log_messages=FALSE})
 }
+The function also saves \code{ensemble_check.csv} and \code{fit_summary.csv}, the tables
+described in \code{\link[=evaluate_weather_generator]{evaluate_weather_generator()}}, in \code{out_dir}, next to the files
+of \code{\link[=generate_weather]{generate_weather()}}.
 }
 \description{
 Top-level convenience wrapper that runs:
