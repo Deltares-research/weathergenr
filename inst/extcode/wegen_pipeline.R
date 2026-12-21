@@ -187,12 +187,4 @@ result <- run_weather_generator(
   log_messages   = save_log
 )
 
-for (table in c("ensemble_check", "fit_summary")) {
-  utils::write.csv(
-    attr(result$evaluation, table),
-    file.path(output_dir, paste0(table, ".csv")),
-    row.names = FALSE
-  )
-}
-
 message("Results saved to: ", output_dir)
