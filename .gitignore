@@ -20,6 +20,7 @@
 /*.Rcheck/
 /*.tar.gz
 *-Ex.R
+Rplots.pdf
 
 # Quarto/knitr artifacts
 vignettes/*_files/
