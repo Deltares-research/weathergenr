@@ -22,7 +22,7 @@ updated: 2026-12-21
 
 ## Progress
 
-Next: Read `handoff.md`, then screen the literature on choosing the number of components and agree on the candidates with the owner.
+Next: Agree with the owner on the candidate rules. The literature screening and the rule counts are in "Number of components: literature and rules"; read `handoff.md` first.
 
 - [x] S1 Measure and prototype across the eight climates
 - [x] S2 Decide with the owner whether jumps follow the most similar day
@@ -121,10 +121,87 @@ The wavelet model runs on each leading component of standardized annual rain per
 - Searching all analogue years while the chain draws every day gives spells 17 percent too short, so 2.2.2's preference for staying in one observed year matters.
 - Not tested: small grids, complete generator runs, spell factors, the trace state on the 2.2.2 daily step.
 
+## Number of components: literature and rules
+
+Screening of 2026-12-21. No candidate is agreed yet; this section is the basis for that discussion.
+
+Reading depth: F full text, S the sections on the choice of components, A abstract only, N not read. The publisher sites (AMS, Wiley, Elsevier, Springer) refused automated access, so several key papers were read only in abstract or through other papers that summarize them.
+
+Rules for retaining components of climate fields:
+
+| Source | Read | What it says |
+|---|---|---|
+| Hannachi, Jolliffe & Stephenson 2007, Int. J. Climatol. | S | No universal rule; the choice is "in general arbitrary". Common practice is a fixed share of variance, for example 80 percent. When cutting after component k, its eigenvalue should not be close to the next one. Sampling error uses the effective sample size. |
+| North et al. 1982, Mon. Wea. Rev. | A, and through the three sources around it | Sampling error of an eigenvalue is about the eigenvalue times sqrt(2/N). Neighbours within that error have mixed patterns. It says which patterns are well defined, not how many to keep. |
+| Quadrelli, Bretherton & Wallace 2005, J. Climate | S | Do not truncate inside a group of eigenvalues with overlapping errors. N is the effective number of independent samples. |
+| van den Dool 2007, book chapter 5 | S | Sampling error is a problem for interpreting patterns, not for representing the data. Never cut in the middle of a shoulder of the spectrum; a group kept whole explains variance on independent data almost as well. |
+| Overland & Preisendorfer 1982, Mon. Wea. Rev. (Rule N) | A | Keep components whose eigenvalue exceeds that of spatially and temporally uncorrelated noise of the same size. |
+| Wilks 2016, J. Climate | A | Rule N is valid only for the first eigenvalue, because later tests ignore the earlier ones. Proposes a sequential test that accounts for the larger eigenvalues. |
+| Horn 1965; Franklin et al. 1995 (parallel analysis) | A | The same comparison with random data, from statistics. In a survey of ecology papers two thirds had kept too many components. |
+| Jackson 1993, Ecology | A | Compared the rules on simulated data: the broken-stick model was most consistent; eigenvalue above average (Kaiser) and a fixed share of variance kept too many; the scree plot one too many. |
+| Cangelosi & Goriely 2007, Biology Direct | S | Broken stick tends to keep too few; Kaiser keeps more as noise grows. |
+| Wold 1978, Technometrics | A | Cross-validation: hide part of the data and choose the rank that predicts it best. |
+| Gavish & Donoho 2014, IEEE Trans. Inf. Theory | S | Optimal threshold on singular values, 2.86 times the median for square matrices, assuming white noise. |
+| Bretherton et al. 1999, J. Climate; Hartmann, lecture notes chapter 5 | A; S | Effective number of independently varying patterns: squared sum of eigenvalues over sum of squared eigenvalues. A descriptor, not proposed as a truncation rule. |
+| Cheng, Nitsche & Wallace 1995, J. Climate | A | Tests whether patterns reproduce on 50 random halves of 44 winters: the precedent for our split-half check. |
+| Monahan et al. 2009, J. Climate | S | A component with little variance is not necessarily unimportant; single components should not be interpreted on their own. |
+
+Not read: Preisendorfer 1988, Jolliffe 2002, von Storch & Zwiers 1999, Dommenget 2007, Peres-Neto et al. 2005, Bro et al. 2008, Josse & Husson 2012.
+
+How generators chose:
+
+| Source | Read | Components and reason |
+|---|---|---|
+| Steinschneider & Brown 2013 | F, in an earlier session | None: one area average. |
+| Kwon, Lall & Khalil 2007 (the wavelet model) | S | None: one spatial average of eight stations. |
+| Owner's San Francisco report 2018, chapter 3 | S | One of thirteen (88 percent; two give 94). The second was dropped because it showed no significant low-frequency signal and no link to climate patterns. |
+| King et al. 2014 (KnnCAD) | S | One component of the daily variables for the neighbour distance, following Eum and Simonovic. |
+| Buishand & Brandsma 2001, KNMI 186-II | S | Five components of daily rain at 25 stations explain 74 percent, five sub-area averages 73. They chose the averages because they are easier to interpret. |
+| Steinschneider et al. 2019, WRR | S | Nine components of daily 500 hPa height, "based on scree tests", over 90 percent. |
+| Najibi et al. 2024, Climate Services | S | Ten components of 500 hPa height by a scree test, over 90 percent; four components of a statewide drought index, about 80 percent. |
+| Sparks et al. 2018 (IMAGE) | S | All components, to reproduce the sample variance exactly. They are resampled, not modelled. |
+| Zorita & von Storch 1999, J. Climate | S | Analogues are searched among the leading components "to reduce the number of degrees of freedom"; the number is not justified. |
+| van den Dool 1994, Tellus | A | With 10 to 100 years of data natural analogues exist only in two or three degrees of freedom, for example two or three leading components. |
+| Najibi et al. 2021, Int. J. Climatol. | A | Chooses the number of weather regimes by generator performance over 14 statistics. Not about components, but a precedent for choosing by performance. |
+| Westra et al. 2007; Zhou et al. 2019, 2020; Keylock 2012; Erkyihun et al. 2016 | A | The abstracts do not give a number or a rule. |
+
+Not read: Kwon et al. 2009, Nowak et al. 2011. None of the generators read justifies its number with a statistical test: the choices are one, all, or a share of variance read from a scree plot.
+
+Components chosen by each rule on annual rain standardized per cell. Full record of 45 years per climate; shorter records are the median over the eight climates and all windows of that length, with the range in brackets. Sub-grids are the centre of the 15x15 grid.
+
+| Grid, years | 70 % share | 80 % | 90 % | Broken stick | Effective number, rounded | Rule N | Eigenvalue above average |
+|---|---|---|---|---|---|---|---|
+| 15x15, 45 | 3 [2-4] | 4.5 [3-6] | 8 [6-10] | 3.5 [3-4] | 3 [3-4] | 4 [4-5] | 14.5 [12-16] |
+| 15x15, 20 | 3 [2-4] | 4 [2-5] | 6 [4-8] | 2 [1-3] | 3 [2-5] | 3 [2-5] | 13 [10-16] |
+| 15x15, 15 | 2 [2-4] | 3 [2-5] | 5 [4-7] | 1 [1-3] | 3 [2-5] | 3 [2-4] | 12 [9-14] |
+| 9x9, 45 | 2 [1-2] | 2.5 [2-3] | 4 [3-6] | 2.5 [1-3] | 2 [2-3] | 3 [2-3] | 6.5 [6-8] |
+| 9x9, 20 | 2 [1-3] | 2.5 [1-4] | 4 [2-6] | 1 [1-3] | 2 [1-3] | 2 [1-3] | 6 [4-9] |
+| 5x5, 45 | 1 [1-2] | 1 [1-2] | 2 [1-3] | 1 [1-2] | 1.5 [1-2] | 1 [1-2] | 2 [1-3] |
+| 5x5, 20 | 1 [1-2] | 1 [1-2] | 2 [1-4] | 1 [1-2] | 1 [1-2] | 1 [1-2] | 2 [1-4] |
+| 3x3 and 2x2, any (medians) | 1 | 1 | 1 to 2 | 1 | 1 | 1 | 1 to 2 |
+
+Per climate on the full 15x15 record, with the split-half agreement of the space spanned by the first two and three components (1 is identical):
+
+| | Bergen | Manaus | Nairobi | Niamey | Phoenix | Pune | Seville | Winnipeg |
+|---|---|---|---|---|---|---|---|---|
+| 70 % share | 2 | 4 | 3 | 3 | 3 | 3 | 2 | 3 |
+| Broken stick | 3 | 4 | 4 | 4 | 3 | 3 | 3 | 4 |
+| Effective number | 3.1 | 3.4 | 3.4 | 3.0 | 3.1 | 2.8 | 2.8 | 3.7 |
+| Rule N | 4 | 5 | 5 | 5 | 4 | 4 | 4 | 4 |
+| Agreement, two / three | 0.93 / 0.82 | 0.55 / 0.50 | 0.70 / 0.68 | 0.57 / 0.51 | 0.81 / 0.71 | 0.56 / 0.73 | 0.81 / 0.81 | 0.83 / 0.75 |
+
+- Three rules that assume noise without spatial structure keep nearly everything on the gridded fields: a sequential noise test (our own approximation of a conditioned test, not Wilks' procedure) and element-wise cross-validation reach the limit of 8, and the Gavish-Donoho threshold gives 12 to 15. Neighbouring cells are strongly correlated, so every smooth pattern beats white noise and hidden cells are easy to predict from the others.
+- The number of leading eigenvalues that pass North's test ranges from 1 to 6 on 15x15 grids and up to 15 on 5x5. It is unusable as a count, as the literature says.
+- Share-of-variance rules ask for the most components where they are least determined: 4 in Manaus, where the space of the first two and of the first three reproduces at only 0.55 and 0.50.
+- The broken stick shrinks with the record, to 1 at 15 years on a 15x15 grid. The 70 percent share and the effective number change little with record length in the median, but their range widens.
+- The split-half agreement needs a correction for chance on small grids: with 4 or 9 cells any three components span most of the space.
+- Script: `prototype-ncomp-rules.R`, about 15 minutes on 8 cores.
+
 ## References
 
 - `handoff.md`: where the work stands and how to continue; read first
 - `prototype-ncomp.R`: rules for the number of components
+- `prototype-ncomp-rules.R`: the rules from the literature, by record length and grid size
 - `method-review.md`: the review, with the tests required before a merge
 - `prototype-bias.R`: the test of the rain bias
 - `prototype-chain.R`: the versions that keep the chain; reads `prototype-variants.R` as `variants.R` for the statistics

@@ -39,15 +39,15 @@ Improve weathergenr as a general generator, on small and large grids: simulated 
 
 ## Open: number of components
 
-The method is undecided. Screen the literature first, then settle the candidates with the owner.
+The method is undecided. The literature screening and the count each rule gives are done (task note, "Number of components: literature and rules"); the candidates are still to be settled with the owner.
 
 One candidate, suggested by the assistant and not agreed: the fewest components that together explain at least 70 percent of annual variance, none below 5 percent, with a user setting such as `n_components` and the choice reported in the log. It gives 1 on every 2x2 grid; on 15x15 grids 2 in Bergen and Seville, 4 in Manaus and 3 elsewhere. The thresholds are common-sense values.
 
 ## Next steps
 
 1. Decide how to choose the number of components:
-   1. Screen the literature on two questions: which rules are used to retain principal components of climate fields (for example explained variance, North's rule of thumb, parallel analysis, cross-validation), and how multisite or component-based weather and streamflow generators chose theirs. Record what was read in full, in abstract or not at all.
-   2. Set those rules beside the data-driven results of `prototype-ncomp.R` for the eight climates, including short records.
+   1. Done 2026-12-21: literature screened on the rules for climate fields and on how generators chose; reading depth is recorded per source in the task note. Wilks 2016, North et al. 1982, Westra et al. 2007 and Najibi et al. 2021 were read in abstract only, because the publishers refuse automated access.
+   2. Done 2026-12-21: `prototype-ncomp-rules.R` counts the components per rule for the eight climates, records of 15 to 45 years and grids from 2x2 to 15x15.
    3. Agree with the owner on the candidates, then compare them in `prototype-components.R` on both grid sizes.
 2. Add the trace state to the 2.2.2 chain, on top of the components, and measure daily spells on both grid sizes.
 3. Add to the comparison: lag-1 persistence of temperature and rain, heat waves and cold spells. The 18 December change was made for persistence, so going back may lose some.
@@ -55,7 +55,7 @@ One candidate, suggested by the assistant and not agreed: the fewest components 
 5. Test complete `generate_weather()` runs, records of 15 to 20 years, and grids between 2x2 and 15x15.
 6. Bring the owner the comparison and options before changing the package. Then implement on a session branch with tests, NEWS, help text, method wording and the baseline gate.
 
-Start with the literature screening. Do not test or build a rule before the owner has agreed on the candidates.
+Do not test or build a rule before the owner has agreed on the candidates.
 
 ## Running the prototypes
 
