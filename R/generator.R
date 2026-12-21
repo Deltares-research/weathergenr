@@ -990,6 +990,7 @@ run_weather_generator <- function(
       daily_obs       = eval_data$obs_data,
       vars            = config$vars,
       variable_labels = config$variable_labels,
+      verbose         = isTRUE(config$verbose),
       n_realizations  = config$n_realizations,
       year_start_month = config$year_start_month,
       eval_max_grids  = eval_max_grids,

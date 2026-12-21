@@ -138,7 +138,6 @@ Only `vars` and `n_realizations` are required; any setting you leave out takes t
 
 ```{r}
 #| label: run-generator
-#| results: hide
 variables <- c("precip", "temp", "temp_min", "temp_max")
 output_dir <- tempdir()
 config <- list(

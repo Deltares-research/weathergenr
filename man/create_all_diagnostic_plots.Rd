@@ -22,7 +22,8 @@ create_all_diagnostic_plots(
 \code{dpi}, \code{device}, \code{plot_style}, \code{plot_caption} (draw
 the caption below each saved figure) and \code{wet_rule}, the wet-day
 definition as worded in the captions, such as
-\code{"precipitation above 1 mm/day"}. All are optional.}
+\code{"precipitation above 1 mm/day"}, and \code{variable_labels}, names for
+the variables, named by variable. All are optional.}
 
 \item{variables}{Character vector of variable names to loop over for monthly pattern plots.}
 
