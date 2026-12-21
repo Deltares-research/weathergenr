@@ -16,31 +16,41 @@
 library(weathergenr)
 
 # =============================================================================
-# 1. DATA AND OUTPUT
+# 1. LOCATION, PERIOD AND AREA
 # =============================================================================
 
 # Dataset to run: one of the names below, or the path of your own file.
 #
 #   Sample climate   Description                        Precipitation (mm/yr)
-#   "aswan"          Hyper-arid desert                                      2
-#   "phoenix"        Hot desert, two rainy seasons                        322
-#   "seville"        Mediterranean, dry summers                           472
-#   "niamey"         Sahel, one short rainy season                        483
+#   "phoenix"        Hot desert, two rainy seasons                        320
+#   "seville"        Mediterranean, dry summers                           480
+#   "niamey"         Sahel, one short rainy season                        490
 #   "winnipeg"       Cold continental                                     554
-#   "nairobi"        Equatorial highland, two rainy seasons               747
-#   "harare"         Subtropical savanna, dry winters                     812
-#   "ruhr"           Temperate oceanic                                    925
-#   "brisbane"       Humid subtropical                                   1102
-#   "pune"           Strong summer monsoon                               1178
-#   "bergen"         Wet maritime                                        2108
-#   "manaus"         Tropical rainforest                                 2184
+#   "nairobi"        Equatorial highland, two rainy seasons               746
+#   "pune"           Strong summer monsoon                               1213
+#   "bergen"         Wet maritime                                        2112
+#   "manaus"         Tropical rainforest                                 2159
 #
-# Each sample climate holds 4 grid cells over 1981-2023. Two other choices:
+# Sample climates cover 1981-2025. Two other choices:
 #   "ntoum"          ERA5 example basin, 6 grid cells over 2000-2020
 #   a file path      your own NetCDF file
-
-
 dataset <- "ntoum"
+
+# Observed years to use, such as c(1991, 2020), at least 16; NULL = all complete years
+obs_period <- NULL
+
+# Number of grid cells, for the sample climates only. The area is a square block:
+# 4 (2 x 2), 9, 16, 25, 36, 49, 64, 81, 100, 121, 144, 169, 196 or 225 (15 x 15).
+# Cells are about 55 km north-south and at most 70 km east-west. A smaller area
+# is the centre of every larger one.
+grid_points <- 4
+
+# --- Files and folders ---
+
+# Areas above 4 cells use a 15 x 15 file (about 14 MB) that is not part of the
+# package. It is downloaded to this folder the first time a climate is used.
+large_dir <- file.path(tools::R_user_dir("weathergenr", "cache"), "climates")
+large_url <- "https://github.com/Deltares-research/weathergenr/releases/download/climate-data-1"
 
 # Extra read_netcdf() arguments for your own file, for example to select and
 # rename variables:
@@ -48,7 +58,8 @@ dataset <- "ntoum"
 #        var_name = c(tn = "temp_min", tx = "temp_max"))
 netcdf_args <- list()
 
-# Each run gets its own folder, <output_root>/<dataset>/obs<years>_<date>-<time>:
+# Each run gets its own folder, <output_root>/<dataset>/obs<years>_<date>-<time>;
+# sample climates add the area to the dataset name, as in seville_15x15:
 #   resampled_dates.csv, sim_dates.csv   observed day behind each simulated day
 #   ensemble_check.csv                   observed statistics among the realizations
 #   fit_summary.csv                      each realization's difference from the record
@@ -66,8 +77,7 @@ output_root <- "C:/TESTS/WEATHERGENR"
 config <- list(
   vars             = c("precip", "temp", "temp_min", "temp_max"),
 
-  # --- Observed period ---
-  obs_period       = NULL,       # Observed years to use, e.g. c(1991, 2020); NULL = all complete years
+  obs_period       = obs_period, # Observed years, set in section 1
 
   # --- Simulation period ---
   year_start_month = 1,          # First month of the (water) year, 1 = January
@@ -105,7 +115,7 @@ config$warm_filter_bounds <- list(
 )
 
 # Evaluation and logging
-eval_max_grids <- 25L            # Largest number of grid cells to evaluate
+eval_max_grids <- 25L            # Grid cells to evaluate; larger areas use a random sample
 save_log       <- TRUE           # Save the console output to a log file
 
 # =============================================================================
@@ -113,7 +123,16 @@ save_log       <- TRUE           # Save the console output to a log file
 # =============================================================================
 
 # NetCDF file behind the selected dataset
-sample_dir <- system.file("extdata", "climates", package = "weathergenr")
+sample_climate <- !file.exists(dataset) && dataset != "ntoum"
+if (sample_climate && !grid_points %in% (2:15)^2) {
+  stop("`grid_points` must be one of ", paste((2:15)^2, collapse = ", "), ".")
+}
+n_side <- round(sqrt(grid_points))
+sample_dir <- if (grid_points > 4) {
+  large_dir
+} else {
+  system.file("extdata", "climates", package = "weathergenr")
+}
 nc_file <- if (file.exists(dataset)) {
   dataset
 } else if (dataset == "ntoum") {
@@ -121,11 +140,31 @@ nc_file <- if (file.exists(dataset)) {
 } else {
   file.path(sample_dir, paste0(dataset, ".nc"))
 }
-if (!file.exists(nc_file)) {
+known <- list.files(system.file("extdata", "climates", package = "weathergenr"), "\\.nc$")
+if (sample_climate && !basename(nc_file) %in% known) {
   stop("Unknown dataset '", dataset, "'. Use a name from section 1 or a file path.")
+}
+if (!file.exists(nc_file)) {
+  dir.create(large_dir, recursive = TRUE, showWarnings = FALSE)
+  options(timeout = max(600, getOption("timeout")))
+  partial <- paste0(nc_file, ".part") # An interrupted download is not mistaken for the file
+  utils::download.file(paste0(large_url, "/", basename(nc_file)), partial, mode = "wb")
+  file.rename(partial, nc_file)
 }
 
 observed <- do.call(read_netcdf, c(list(nc_path = nc_file), netcdf_args))
+run_name <- tools::file_path_sans_ext(basename(dataset))
+
+# Central block of the sample climate
+if (sample_climate) {
+  n_file <- max(observed$grid$xind)
+  block <- seq_len(n_side) + n_file %/% 2 - n_side %/% 2
+  keep <- observed$grid$xind %in% block & observed$grid$yind %in% block
+  observed$data <- observed$data[keep]
+  observed$grid <- observed$grid[keep, ]
+  observed$grid$id <- seq_len(sum(keep))
+  run_name <- paste0(run_name, "_", n_side, "x", n_side)
+}
 
 # Observed years used, for the name of the run folder
 obs_years <- config$obs_period
@@ -137,7 +176,7 @@ if (is.null(obs_years)) {
 
 output_dir <- file.path(
   output_root,
-  tools::file_path_sans_ext(basename(dataset)),
+  run_name,
   paste0("obs", obs_years[1], "-", obs_years[2], "_", format(Sys.time(), "%Y%m%d-%H%M%S"))
 )
 dir.create(output_dir, recursive = TRUE)
@@ -147,6 +186,7 @@ saveRDS(
   list(
     nc_file        = normalizePath(nc_file, winslash = "/"),
     netcdf_args    = netcdf_args,
+    grid_points    = if (sample_climate) grid_points,
     config         = config,
     eval_max_grids = eval_max_grids,
     weathergenr    = as.character(utils::packageVersion("weathergenr"))
