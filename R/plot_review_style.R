@@ -18,8 +18,8 @@
 #' object with `+` are not kept. Add them after this function instead.
 #'
 #' All diagnostics share one set of type sizes, line widths and point styles.
-#' Pages are 180 mm wide, or 130 mm or less for one or two square panels on a row and
-#' for a single monthly panel. `observed` colors observed
+#' Pages are 180 mm wide or less. A page grows with its number of panels, so that
+#' panels and text keep the same proportion. `observed` colors observed
 #' series and agreement lines (blue by default), `simulated` colors realizations,
 #' ranges and points (gray), and `reference` colors significance thresholds (red)
 #' and the limit of reliable periods in `obs_power_spectra`.

@@ -332,8 +332,8 @@ If your system responds to heavy daily rainfall, compare daily extremes directly
 #| label: fig-daily-mean
 #| fig-cap: "Is the mean of each variable reproduced in every grid cell and month? Each point is one grid cell in one calendar month (72 per panel): the observed mean of daily values (horizontal) against the median across the nine realizations (vertical), with a bar from the lowest to the highest realization. Points on the blue line agree with the observations. Axes differ between panels."
 #| fig-alt: "Four scatter plots, for precipitation and for mean, maximum and minimum temperature. In all four the points lie along the diagonal over the whole range. The bars are short, and widest for precipitation, where they reach up to 2 millimetres per day."
-#| fig-width: 7.09
-#| fig-height: 2.05
+#| fig-width: 4.72
+#| fig-height: 5
 diagnostics$daily_mean
 ```
 
@@ -341,8 +341,8 @@ diagnostics$daily_mean
 #| label: fig-daily-sd
 #| fig-cap: "Is day-to-day variability reproduced in every grid cell and month? Each point is one grid cell in one calendar month (72 per panel): the observed standard deviation of daily values (horizontal) against the median across the nine realizations (vertical), with a bar from the lowest to the highest realization. Axes differ between panels."
 #| fig-alt: "Four scatter plots, for precipitation and for mean, maximum and minimum temperature. The temperature points follow the diagonal. The precipitation points follow it up to about 8 millimetres per day; above that most medians lie below the diagonal, though nearly all bars still reach it."
-#| fig-width: 7.09
-#| fig-height: 2.05
+#| fig-width: 4.72
+#| fig-height: 5
 diagnostics$daily_sd
 ```
 
@@ -382,8 +382,8 @@ For a system sensitive to long dry spells, take that shortfall into account befo
 #| label: fig-spell-length
 #| fig-cap: "Do wet and dry spells last as long as observed? Top: mean spell length in each grid cell and calendar month (72 points per panel), each spell counted once, in the month it starts. Bottom: longest spell of each year, ranked from the shortest to the longest and averaged over the grid cells (21 points). Observed (horizontal) against the median across the nine realizations (vertical), with a bar from the lowest to the highest realization. Axes are logarithmic."
 #| fig-alt: "Four scatter plots. Mean dry spells last 1 to 8 days and mean wet spells 2 to 105 days; the points follow the diagonal with more scatter for long wet spells. The longest dry spell of a year runs from 7 to 41 days and the longest wet spell from 41 to 197 days. At the longest dry spells the medians lie below the diagonal, but the bars reach it."
-#| fig-width: 5.12
-#| fig-height: 5.39
+#| fig-width: 4.72
+#| fig-height: 5
 diagnostics$spell_length
 ```
 
@@ -400,8 +400,8 @@ This agreement is expected: each simulated day takes its values for all cells fr
 #| label: fig-crossgrid
 #| fig-cap: "Do the grid cells vary together as observed? Correlation between pairs of grid cells in daily anomalies from the monthly mean, with one panel per variable and one point per pair (15 pairs): observed (horizontal) against the median across the nine realizations (vertical), with a bar from the lowest to the highest realization. Axes differ between panels but have the same length."
 #| fig-alt: "Four scatter plots, for precipitation and for mean, maximum and minimum temperature. Observed correlations run from 0.66 to 0.99. Every point lies on or very close to the diagonal. The bars are longest for the least correlated pairs of cells in the precipitation panel."
-#| fig-width: 7.09
-#| fig-height: 2.05
+#| fig-width: 4.72
+#| fig-height: 5
 diagnostics$crossgrid
 ```
 
