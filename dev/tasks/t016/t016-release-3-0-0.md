@@ -4,8 +4,8 @@ type: todo-item
 sequence: 16
 status: backlog
 area: code
-waiting_on: agent
-waiting_for: finish t015, then settle the release scope
+waiting_on: owner
+waiting_for: name the other features and say when to release
 queue:
 created: 2026-12-21
 updated: 2026-12-21
@@ -31,6 +31,10 @@ updated: 2026-12-21
 - [ ] S7 Publish the climate-data-1 release with the 15 x 15 files
 - [ ] S8 Hand the new pin and the upgrade guide to blueearth_cst
 
+## Decision
+
+2026-12-21, owner: the next release is 3.0.0. It is not released yet, because a few other features may join it. Do not bump the version, tag or publish until the owner says the scope is complete.
+
 ## Why 3.0.0
 
 The policy in `.git-workflow.yml` counts an incompatible change as major. These changes since v2.2.2 are incompatible:
@@ -43,6 +47,6 @@ The policy in `.git-workflow.yml` counts an incompatible change as major. These 
 
 `annual_knn_n` is only deprecated: it still works, with a warning. `blueearth_cst` sets it in `config/defaults/weathergenr_config.yml`, so its runs will show that warning.
 
-## Not in this release
+## Not planned so far
 
-t001 (splitting large files) and t006 (rainfall above the observed record) stay open. t006 is opt-in, so it can follow in 3.1.0. t013 (the unmerged temperature-extrema branch) needs an owner decision, not a place in this release.
+The owner may still add features. t001 (splitting large files) and t006 (rainfall above the observed record) are not planned for it. t006 is opt-in, so it fits here or in 3.1.0. t013 (the unmerged temperature-extrema branch) needs an owner decision, not a place in this release.
