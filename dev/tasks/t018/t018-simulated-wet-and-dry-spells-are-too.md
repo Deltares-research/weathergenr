@@ -43,3 +43,10 @@ Prototype of 2026-12-21: the daily step alone, with the observed annual series a
 - Prototype: a jump looks for the most similar observed day by leading spatial patterns of rain and temperature and area rain amount, and takes the day after it. The share of continued days rises from 0.60 to 0.75; copying still falls because jumps no longer land on the natural next day.
 - Rejected: matching the 1 mm state only (gains about 1 point), a 1 mm chain threshold (dry spells get worse), continuing on 80 percent of days (47 percent of weeks copied), similarity of area averages (fails on 15x15 grids), patterns without the rain amount (rain 1.5 to 3.6 percent too low).
 - Scripts: `prototype-measure.R`, and `prototype-variants.R` with variants `base` and `nn+root+all+c75+pc+am2+k3`.
+
+Independent review of 2026-12-21: appropriate with conditions. The gain holds on new seeds and four further climates. Open before a merge: mean rain is low in 11 of 12 climates, large grids are only partly fixed, and the spell factors and complete generator runs are untested. The review ran a thirteenth, very dry climate (Aswan) but does not report it: dry spells 22.6 percent too long now, 7.3 percent with the prototype.
+
+## References
+
+- `method-review.md`: the review, with the tests required before a merge
+- `prototype-measure.R`, `prototype-variants.R`: measurement and prototype scripts
