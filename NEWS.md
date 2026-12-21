@@ -22,7 +22,7 @@
 * `plot_wavelet_power()` labels power in the squared unit of the series, with `unit = "mm/day"` as the default, and gains `signif_level` to name the significance level in the legend.
 * `plot_style` colors: the agreement line of the comparison figures now takes the `observed` color instead of `reference`, and `ensemble_palette` colors the realizations of `warm_annual_precip` instead of `monthly_cycle`, which now shows their range as a band.
 * `plot_filter_diagnostics()` and `filter_warm_pool()` now draw the full range of the simulated wavelet spectra: the default of `wavelet_q` and `plot_wavelet_q` is `c(0, 1)`, and 0 and 1 are accepted. It was 0.05 to 0.95 and 0.50 to 0.95.
-* Adds daily weather for twelve contrasting climates, from hyper-arid desert to tropical rainforest, in `inst/extdata/climates`. Each NetCDF file holds precipitation and mean, minimum and maximum temperature for four grid cells over 1981–2023, from NASA POWER, and can be read with `read_netcdf()`. The folder's `README.md` lists the climates, source and licence.
+* Adds daily weather for eight contrasting climates, from hot desert to tropical rainforest, in `inst/extdata/climates`. Each NetCDF file holds precipitation and mean, minimum and maximum temperature for 2 x 2 grid cells over 1981–2025, from NASA POWER, and can be read with `read_netcdf()`. The folder's `README.md` lists the climates, source and licence, and where to download the same climates for 15 x 15 grid cells.
 
 # weathergenr 2.2.2
 

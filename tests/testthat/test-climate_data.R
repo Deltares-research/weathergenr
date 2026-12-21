@@ -3,12 +3,12 @@ test_that("bundled climate files read as complete, physically consistent records
     system.file("extdata", "climates", package = "weathergenr"),
     pattern = "\\.nc$", full.names = TRUE
   )
-  expect_length(files, 12)
+  expect_length(files, 8)
 
   for (f in files) {
     x <- read_netcdf(f)
     label <- basename(f)
-    expect_equal(x$date, seq(as.Date("1981-01-01"), as.Date("2023-12-31"), by = "day"), label = label)
+    expect_equal(x$date, seq(as.Date("1981-01-01"), as.Date("2025-12-31"), by = "day"), label = label)
     expect_equal(nrow(x$grid), 4, label = label)
 
     cells <- do.call(rbind, x$data)
@@ -19,4 +19,35 @@ test_that("bundled climate files read as complete, physically consistent records
     # Catches Kelvin or unscaled values.
     expect_true(all(cells$temp_min > -60 & cells$temp_max < 60), label = label)
   }
+})
+
+test_that("a nearly rain-free climate is generated and evaluated without warnings", {
+  # Two wet days in each year, as in a hyper-arid desert.
+  dates <- seq(as.Date("1991-01-01"), as.Date("2010-12-31"), by = "day")
+  year <- format(dates, "%Y")
+  set.seed(1)
+  rain <- numeric(length(dates))
+  for (y in unique(year)) {
+    rain[sample(which(year == y & format(dates, "%m-%d") != "02-29"), 2)] <- runif(2, 1.5, 9)
+  }
+  temp <- 25 + 8 * sin(2 * pi * as.numeric(format(dates, "%j")) / 365) + rnorm(length(dates))
+  obs <- lapply(c(1, 0.8), function(k) {
+    data.frame(precip = k * rain, temp = temp, temp_min = temp - 6, temp_max = temp + 6)
+  })
+  grid <- data.frame(id = 1:2, xind = 1:2, yind = 1L, x = c(0, 1), y = 0)
+
+  expect_no_warning(utils::capture.output(
+    out <- run_weather_generator(
+      obs_data = obs, obs_grid = grid, obs_dates = dates, out_dir = tempfile("dry"),
+      config = list(
+        vars = names(obs[[1]]), n_realizations = 2L, n_years = 20L, warm_pool_size = 500L,
+        seed = 1L, parallel = FALSE, verbose = FALSE, save_plots = FALSE
+      )
+    )
+  ))
+  expect_false(anyNA(out$gen_output$resampled))
+  check <- attr(out$evaluation, "ensemble_check")
+  mean_rain <- check[check$statistic == "precip_annual_mean", ]
+  expect_equal(mean_rain$observed, 0.9 * sum(rain) / 20, tolerance = 1e-6)
+  expect_gt(mean_rain$min, 0)
 })
