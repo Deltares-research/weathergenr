@@ -5,7 +5,7 @@ sequence: 14
 status: active
 area: science
 waiting_on: owner
-waiting_for: settle the basics flag and the per-metric error columns
+waiting_for: say when to start the implementation
 queue:
 created: 2026-12-20
 updated: 2026-12-21
@@ -22,24 +22,25 @@ updated: 2026-12-21
 
 ## Progress
 
-Next: Owner settles the basics flag and the per-metric error columns, the two choices left in S2.
+Next: Start S3 on a session branch once the owner says to implement.
 
 - [x] S1 Prototype both tables as a script on the existing Ntoum run, with no package change — [prototype-tables.md](prototype-tables.md), written by [prototype.R](prototype.R)
-- [ ] S2 Owner settles the statistics list, including which statistics of Najibi et al. (2024) to add, the basics tolerance, and whether the per-metric error columns stay
+- [x] S2 Owner settles the statistics list, including which statistics of Najibi et al. (2024) to add, the basics tolerance, and whether the per-metric error columns stay — settled on 2026-12-21, see Decisions
 - [ ] S3 Build the ensemble check in `R/evaluate_generator.R`, with the record-length rule from Scope
-- [ ] S4 Build the realization profile with its basics flag, and remove `overall_score`, `rank` and the printed ranking
+- [ ] S4 Build the realization profile with its marks for values outside the record's sampling range, and remove `overall_score`, `rank`, the per-metric error columns and the printed ranking
 - [ ] S5 Update the tests, redefine the baseline fingerprint that hashes `fit_summary`, and re-record it after review
 - [ ] S6 Update the help pages, the tutorial's fit section, the pipeline's `fit_summary.csv` output and `NEWS.md`
 
 ## Scope and acceptance
 
-In scope, as proposed and open to change in S2:
+In scope:
 
 - **Ensemble check.** One row per statistic: the observed value, the median and range across realizations, and how many realizations are more extreme than observed. Statistics: the monthly means and standard deviations, wet-day counts, mean spell lengths and correlations the score uses today; the mean, standard deviation and lag-1 correlation of annual precipitation; and the length-dependent ones, which are the driest and wettest 1-, 3- and 5-year means and the longest dry and wet spells.
-- **Realization profile.** One row per realization: its driest and wettest 1-, 3- and 5-year means and its annual standard deviation as a percentage difference from the record, its longest dry and wet spells as a difference in days, and a basics flag that names any basic statistic outside tolerance. Rows are not ranked.
+- **Realization profile.** One row per realization: its driest and wettest 1-, 3- and 5-year means and its annual standard deviation as a percentage difference from the record, and its longest dry and wet spells as a difference in days. Rows are not ranked and get no pass or fail verdict.
 - **Record length.** Length-dependent statistics are compared only when a realization is as long as the observed record.
 - **Selection.** The ensemble check says which statistics the annual-trace filter selects on.
-- **Additions from Najibi et al. (2024).** The wettest day of each year (its mean over years) and of the whole record; the wettest 5 days of each year; the driest and wettest 10-year means; and heat waves per year with their mean and longest length.
+- **Additions from Najibi et al. (2024).** The wettest day of each year (its mean over years) and of the whole record; the wettest 5 days of each year; the driest and wettest 10-year means; and heat waves per year with their mean and longest length. Cold spells mirror the heat waves, with a low percentile of the daily minimum as the limit.
+- **Sampling range of the record.** The ensemble check gives the 95 % range of each statistic from resampling the record's years, for statistics that do not depend on the order of years. Any value of a realization outside that range is marked.
 - **General, not fitted to one site.** Ntoum is the test case only. Limits are percentiles of each grid cell's observed record or a user setting, never fixed values: a hot day is above the 95th percentile of the observed daily values by default. Years follow `year_start_month`. A statistic is left out, with a message, when its variable is absent; precipitation is found by the name `precip`, and the variable for heat waves is an argument. A k-year mean is reported only when the record has at least 3k years. The standard deviation of annual temperature is compared after the linear trend is removed from the record. All of it works for one grid cell, one realization and a precipitation-only run.
 
 Out of scope: automatic selection of a set of realizations that spans dry to wet, any change to generation or to the WARM trace filter, and `blueearth_cst`, which does not read the score or rank.
@@ -49,6 +50,7 @@ Done when: `fit_summary` holds no score or rank, both tables are returned and do
 Decisions:
 
 - 2026-12-20 — The owner chose to replace the score and rank, over keeping the score with extra columns or adding automatic trace selection now.
+- 2026-12-21 — The owner chose to add cold spells, to mark values outside the record's 95 % resampling range in place of a basics flag with a tolerance, and to drop the per-metric error columns together with the score.
 - 2026-12-21 — The owner adopted the four additions from Najibi et al. (2024) listed in scope, and stated that they serve the general generator: Ntoum is a test case, so no choice may rest on its climate.
 
 Constraint: `inst/extcode/wegen_pipeline.R` carries uncommitted owner edits; agree with the owner before changing it in S6.
