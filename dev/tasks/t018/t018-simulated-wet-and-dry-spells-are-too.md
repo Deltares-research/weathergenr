@@ -1,0 +1,45 @@
+---
+title: Simulated wet and dry spells are too short
+type: todo-item
+sequence: 18
+status: backlog
+area: 
+waiting_on: owner
+waiting_for: choose the jump method
+queue:
+created: 2026-12-21
+updated: 2026-12-21
+---
+
+> [!note] Overview
+> **Problem** — In all eight sample climates simulated dry and wet spells are about 7 percent shorter than observed (about 8.5 percent on 15x15 grids), although the number of wet days is right.
+>
+> **Outcome** — Mean spell lengths stay within about 2 percent on small grids and 5 percent on large ones, without more copying of observed weeks or a change in mean rainfall.
+>
+> **Effort** — Medium. Changes the jump in resample_weather_dates() and re-records the baseline
+>
+> **Risk** — Medium. Every seeded result changes. Unknown: the effect in full generate_weather() runs
+
+## Progress
+
+- [x] S1 Measure and prototype across the eight climates
+- [ ] S2 Decide with the owner whether jumps follow the most similar day
+- [ ] S3 Implement, including the spell factors
+- [ ] S4 Compare full runs before and after on eight climates and both grid sizes
+- [ ] S5 Run the baseline gate, re-record, update NEWS and help
+
+## Evidence
+
+Prototype of 2026-12-21: the daily step alone, with the observed annual series as target, 45 years, 1 mm per cell. Median change against observed over eight climates, in percent.
+
+| | Dry spell | Wet spell | Mean rain | Weeks copied |
+|---|---|---|---|---|
+| 2x2, current (5 runs) | -7.1 | -6.7 | 1.1 | 20.4 |
+| 2x2, prototype (5 runs) | -1.5 | -1.4 | -0.8 | 17.4 |
+| 15x15, current (3 runs) | -8.5 | -8.6 | 0.5 | 21.0 |
+| 15x15, prototype (2 runs) | -4.9 | -4.4 | -0.7 | 17.0 |
+
+- Days that continue with the next observed day keep the observed persistence. The loss is on jumps, where the next state is drawn from the chain alone and area averages stand for the whole grid.
+- Prototype: a jump looks for the most similar observed day by leading spatial patterns of rain and temperature and area rain amount, and takes the day after it. The share of continued days rises from 0.60 to 0.75; copying still falls because jumps no longer land on the natural next day.
+- Rejected: matching the 1 mm state only (gains about 1 point), a 1 mm chain threshold (dry spells get worse), continuing on 80 percent of days (47 percent of weeks copied), similarity of area averages (fails on 15x15 grids), patterns without the rain amount (rain 1.5 to 3.6 percent too low).
+- Scripts: `prototype-measure.R`, and `prototype-variants.R` with variants `base` and `nn+root+all+c75+pc+am2+k3`.
