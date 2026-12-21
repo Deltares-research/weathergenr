@@ -81,6 +81,23 @@ Daily step only, new seeds, change against observed in percent, mean over eight 
 - Estimating the chain's probabilities from similar days (`loc5`, 3 runs) gives -6.9 / -6.8 on 15x15 against -8.0 / -8.2: about one point.
 - Not tested: grid sizes in between, spell factors, complete generator runs.
 
+## Rain patterns as chain states on 15x15 grids
+
+Suggested by the owner: principal components instead of one area average. Eight leading components of the rain field, grouped by k-means into patterns that serve as the chain's states; pattern search and 75 percent continuation as above. Three runs per climate, change against observed in percent, standard error 0.2 to 0.4 for spells and 0.5 to 1.0 for the wettest 5 days.
+
+| | Dry / wet spell | Longest dry spell of the year | Wettest 5 days |
+|---|---|---|---|
+| Current | -8.0 / -8.2 | -1.2 | -1.2 |
+| 8 patterns of rain amount | -8.1 / -7.2 | -6.9 | -3.7 |
+| 20 patterns of rain amount | -7.7 / -6.2 | -7.2 | -2.6 |
+| 12 patterns of rain above 1 mm | -7.0 / -6.5 | -6.1 | -4.8 |
+| 20 patterns of rain above 1 mm | -6.5 / -5.9 | -6.8 | -4.4 |
+| 12 patterns, search 15 days either side | -6.1 / -5.6 | -5.1 | -4.6 |
+| 20 patterns, search 15 days either side | -6.4 / -5.8 | -6.7 | -3.2 |
+| Four area states, search 15 days either side | -6.8 / -6.1 | -3.6 | -4.3 |
+
+The spell error levels off near 6 percent, and long dry spells and 5-day totals get worse in every version. Options in `prototype-chain.R`: `p12`, `p20`, `occ`, `w15`.
+
 ## References
 
 - `method-review.md`: the review, with the tests required before a merge
