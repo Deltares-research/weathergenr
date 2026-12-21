@@ -2,132 +2,110 @@
 # weathergenr: generate and evaluate synthetic weather, end to end
 # =============================================================================
 #
-# For the selected dataset this script
-#   1. reads the daily observations from NetCDF,
-#   2. generates synthetic weather realizations,
-#   3. evaluates them against the observations.
+# Reads daily observations, generates synthetic weather realizations and
+# evaluates them against the observations. Edit sections 1 and 2, then source
+# the file. It leaves `result` (generated weather and evaluation) and
+# `output_dir` (folder with the saved files).
 #
-# How to use: edit sections 1 and 2, then source the file.
-#   result       generated weather and evaluation, from run_weather_generator()
-#   output_dir   folder that holds the saved files
+# LOCATION, PERIOD AND AREA
+#   dataset      A sample climate, "ntoum", or the path of your own NetCDF file.
+#
+#                Sample climate  Description                         mm/year
+#                "phoenix"       Hot desert, two rainy seasons           320
+#                "seville"       Mediterranean, dry summers              480
+#                "niamey"        Sahel, one short rainy season           490
+#                "winnipeg"      Cold continental                        554
+#                "nairobi"       Equatorial highland, two rainy seasons  746
+#                "pune"          Strong summer monsoon                  1213
+#                "bergen"        Wet maritime                           2112
+#                "manaus"        Tropical rainforest                    2159
+#
+#                They cover 1981-2025 and come from the weathergenr-climates
+#                dataset on GitHub. A climate's file (about 14 MB) is downloaded
+#                to climate_dir on first use. "ntoum" is the ERA5 example basin,
+#                6 cells over 2000-2020.
+#   obs_period   Observed years to use, at least 16, such as c(1991, 2020).
+#                NULL = all complete years.
+#   grid_points  Number of grid cells, for sample climates only: a square block
+#                of 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144, 169, 196 or
+#                225 cells around one centre. A cell is about 55 km north-south
+#                and at most 70 km east-west.
+#   netcdf_args  Extra read_netcdf() arguments, for example to rename variables:
+#                list(var = c("precip", "tn"), var_name = c(tn = "temp_min"))
+#
+# GENERATOR SETTINGS
+#   config holds generate_weather() arguments; see ?generate_weather. Only `vars`
+#   and `n_realizations` are required. Delete an entry, or set it to NULL, to use
+#   the package default. warm_filter_bounds sets how closely the annual series
+#   must match the observations; filter_warm_bounds_defaults() lists all bounds.
+#
+# OUTPUT
+#   Each run gets its own folder, <output_root>/<dataset>/obs<years>_<time>:
+#   resampled_dates.csv, sim_dates.csv  observed day behind each simulated day
+#   ensemble_check.csv                  observed statistics among the realizations
+#   fit_summary.csv                     each realization's difference from the record
+#   settings.rds                        data file and settings used; see readRDS()
+#   *.png, log_*.txt                    diagnostic figures and console output
 #
 # =============================================================================
 
 library(weathergenr)
 
-# =============================================================================
-# 1. LOCATION, PERIOD AND AREA
-# =============================================================================
+# 1. LOCATION, PERIOD AND AREA ------------------------------------------------
 
-# Dataset to run: one of the names below, or the path of your own file.
-#
-#   Sample climate   Description                        Precipitation (mm/yr)
-#   "phoenix"        Hot desert, two rainy seasons                        320
-#   "seville"        Mediterranean, dry summers                           480
-#   "niamey"         Sahel, one short rainy season                        490
-#   "winnipeg"       Cold continental                                     554
-#   "nairobi"        Equatorial highland, two rainy seasons               746
-#   "pune"           Strong summer monsoon                               1213
-#   "bergen"         Wet maritime                                        2112
-#   "manaus"         Tropical rainforest                                 2159
-#
-# Sample climates cover 1981-2025. Two other choices:
-#   "ntoum"          ERA5 example basin, 6 grid cells over 2000-2020
-#   a file path      your own NetCDF file
-dataset <- "seville"
-
-# Observed years to use, such as c(1991, 2020), at least 16; NULL = all complete years
-obs_period <- NULL
-
-# Number of grid cells, for the sample climates only. The area is a square block:
-# 4 (2 x 2), 9, 16, 25, 36, 49, 64, 81, 100, 121, 144, 169, 196 or 225 (15 x 15).
-# Cells are about 55 km north-south and at most 70 km east-west. A smaller area
-# is the centre of every larger one.
+dataset     <- "seville"
+obs_period  <- NULL
 grid_points <- 4
-
-# --- Files and folders ---
-
-# The sample climates come from the weathergenr-climates dataset on GitHub: one
-# file of 15 x 15 cells per climate, about 14 MB. A file is downloaded to
-# climate_dir the first time its climate is used, and read from there afterwards.
-climate_url <- "https://github.com/Deltares-research/weathergenr/releases/download/weathergenr-climates-v1"
-climate_dir <- file.path(tools::R_user_dir("weathergenr", "cache"), "climates")
-
-# Extra read_netcdf() arguments for your own file, for example to select and
-# rename variables:
-#   list(var = c("precip", "temp", "tn", "tx"),
-#        var_name = c(tn = "temp_min", tx = "temp_max"))
 netcdf_args <- list()
 
-# Each run gets its own folder, <output_root>/<dataset>/obs<years>_<date>-<time>;
-# sample climates add the area to the dataset name, as in seville_15x15:
-#   resampled_dates.csv, sim_dates.csv   observed day behind each simulated day
-#   ensemble_check.csv                   observed statistics among the realizations
-#   fit_summary.csv                      each realization's difference from the record
-#   settings.rds                         data file and settings used; see readRDS()
-#   *.png, log_*.txt                     diagnostic figures and console output
 output_root <- "C:/TESTS/WEATHERGENR"
+climate_dir <- file.path(tools::R_user_dir("weathergenr", "cache"), "climates")
+climate_url <- "https://github.com/Deltares-research/weathergenr/releases/download/weathergenr-climates-v1"
 
-# =============================================================================
-# 2. GENERATOR SETTINGS
-# =============================================================================
+# 2. GENERATOR SETTINGS -------------------------------------------------------
 
-# Entries are generate_weather() arguments; see ?generate_weather. Only `vars`
-# and `n_realizations` are required: delete or set to NULL any other entry to
-# use the package default.
 config <- list(
   vars             = c("precip", "temp", "temp_min", "temp_max"),
+  obs_period       = obs_period,
 
-  obs_period       = obs_period, # Observed years, set in section 1
-
-  # --- Simulation period ---
-  year_start_month = 1,          # First month of the (water) year, 1 = January
+  # Simulation period
+  year_start_month = 1,          # First month of the (water) year
   start_year       = 2020,       # First simulated year
-  n_years          = 50,       # Simulated years; NULL = number of observed years used
+  n_years          = 50,         # Simulated years; NULL = as many as observed
 
-  # --- Annual precipitation model (WARM) ---
+  # Annual precipitation model (WARM)
   warm_var         = "precip",   # Variable that drives the annual model
   warm_signif      = 0.80,       # Significance level for low-frequency signals
-  warm_pool_size   = 50000L,     # Candidate annual series drawn before filtering
+  warm_pool_size   = 50000L,     # Candidate annual series before filtering
+  warm_filter_bounds = list(
+    # mean             = 0.03,      # Largest relative error in the mean
+    # sd               = 0.03,      # Largest relative error in the SD
+    # tail_tol_log     = log(1.25), # Largest log-ratio error in tail mass
+    # spectral_cor_min = 0.60       # Smallest correlation of wavelet spectra
+  ),
 
-  # --- Daily resampling ---
-  n_realizations   = 11L,        # Synthetic realizations to generate
-  wet_q            = 0.20,       # Quantile that separates dry from wet days
-  extreme_q        = 0.80,       # Quantile that separates wet from extreme days
+  # Daily resampling
+  n_realizations   = 11L,        # Synthetic realizations
+  wet_q            = 0.20,       # Quantile between dry and wet days
+  extreme_q        = 0.80,       # Quantile between wet and extreme days
   dry_spell_factor = rep(1, 12), # Monthly multiplier on dry-spell length
   wet_spell_factor = rep(1, 12), # Monthly multiplier on wet-spell length
 
-  # --- Run control ---
-  seed             = 100L,       # Random seed, for reproducible runs
+  # Run control
+  seed             = 100L,       # Random seed
   parallel         = FALSE,      # Generate realizations in parallel
   n_cores          = NULL,       # Cores for a parallel run; NULL = automatic
   verbose          = TRUE,       # Print progress
-  save_plots       = TRUE        # Write diagnostic plots to the output folder
+  save_plots       = TRUE        # Save the diagnostic figures
 )
 
-# How closely the annual series must match the observations. Uncomment a line
-# to change that bound; filter_warm_bounds_defaults() lists every bound and
-# its default.
-config$warm_filter_bounds <- list(
-  # mean             = 0.03,       # Largest relative error in the mean
-  # sd               = 0.03,       # Largest relative error in the standard deviation
-  # tail_tol_log     = log(1.25),  # Largest log-ratio error in tail mass
-  # spectral_cor_min = 0.60        # Smallest correlation between wavelet spectra
-)
+eval_max_grids <- 25L            # Most cells to evaluate; more are sampled
+save_log       <- TRUE           # Save the console output
 
-# Evaluation and logging
-eval_max_grids <- 25L            # Grid cells to evaluate; larger areas use a random sample
-save_log       <- TRUE           # Save the console output to a log file
+# 3. RUN ----------------------------------------------------------------------
 
-# =============================================================================
-# 3. RUN
-# =============================================================================
-
-# Finds or downloads the selected dataset, reads it and cuts out the area.
-# Returns the read_netcdf() result with the file used (nc_file) and a name for
-# the output folder (name).
+# Finds or downloads the dataset, reads it and cuts out the area
 prepare_climate_data <- function(dataset, grid_points, climate_url, climate_dir, netcdf_args = list()) {
-
   name <- tools::file_path_sans_ext(basename(dataset))
   if (file.exists(dataset) || dataset == "ntoum") {
     nc_file <- if (file.exists(dataset)) {
@@ -172,7 +150,6 @@ prepare_climate_data <- function(dataset, grid_points, climate_url, climate_dir,
 
 observed <- prepare_climate_data(dataset, grid_points, climate_url, climate_dir, netcdf_args)
 
-# Observed years used, for the name of the run folder
 obs_years <- config$obs_period
 if (is.null(obs_years)) {
   month <- if (is.null(config$year_start_month)) 1 else config$year_start_month
@@ -187,7 +164,7 @@ output_dir <- file.path(
 )
 dir.create(output_dir, recursive = TRUE)
 
-# Saved before the run, so a failed run also leaves a record of its settings.
+# Saved first, so a failed run also leaves its settings
 saveRDS(
   list(
     nc_file        = normalizePath(observed$nc_file, winslash = "/"),
