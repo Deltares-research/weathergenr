@@ -7,14 +7,14 @@ cssclasses: [todo-board]
 
 | #   | ID                 | Item                                                                   | Area    | Status         | Waiting on                                            |
 | --- | ------------------ | ---------------------------------------------------------------------- | ------- | -------------- | ----------------------------------------------------- |
-|     | [t014][]           | Replace the realization rank with an ensemble check and trace profiles | science | active (2/6)   | You: say when to start the implementation             |
 |     | [t009][]           | variable_labels and verbose settings do not take effect                | code    | backlog (0/3)  | You: connect variable_labels to the plots, or drop it |
+|     | [t014][]           | Replace the realization rank with an ensemble check and trace profiles | science | active (2/6)   | Agent: implement S3 to S6                             |
 |     | [t006][]           | Simulated daily precipitation cannot exceed the observed record        | code    | backlog (0/5)  | Agent: compare methods and propose a design           |
 |     | [t001][]           | warm_filtering.R and evaluate_generator.R are god modules              | code    | backlog (0/1)  | Time: the next large change to either file            |
 |     | [t013][]           | Decide the unmerged features on feat/optional-temperature-extrema      |         | backlog (idea) |                                                       |
 
-[t014]: tasks/t014/t014-replace-realization-rank.md
 [t009]: tasks/t009/t009-ignored-settings.md
+[t014]: tasks/t014/t014-replace-realization-rank.md
 [t006]: tasks/t006/t006-simulated-daily-precipitation-cannot.md
 [t001]: tasks/t001/t001-warm-filtering-r-and-evaluate-generator-r-are-god-modules.md
 [t013]: tasks/t013/t013-decide-the-unmerged-features-on-feat.md

@@ -3,9 +3,10 @@ title: Replace the realization rank with an ensemble check and trace profiles
 type: todo-item
 sequence: 14
 status: active
+branch: feat/t014
 area: science
-waiting_on: owner
-waiting_for: say when to start the implementation
+waiting_on: agent
+waiting_for: implement S3 to S6
 queue:
 created: 2026-12-20
 updated: 2026-12-21
@@ -22,7 +23,7 @@ updated: 2026-12-21
 
 ## Progress
 
-Next: Start S3 on a session branch once the owner says to implement.
+Next: Build the per-year table and the ensemble check in a new file beside `R/evaluate_generator.R`.
 
 - [x] S1 Prototype both tables as a script on the existing Ntoum run, with no package change — [prototype-tables.md](prototype-tables.md), written by [prototype.R](prototype.R)
 - [x] S2 Owner settles the statistics list, including which statistics of Najibi et al. (2024) to add, the basics tolerance, and whether the per-metric error columns stay — settled on 2026-12-21, see Decisions
@@ -30,6 +31,10 @@ Next: Start S3 on a session branch once the owner says to implement.
 - [ ] S4 Build the realization profile with its marks for values outside the record's sampling range, and remove `overall_score`, `rank`, the per-metric error columns and the printed ranking
 - [ ] S5 Update the tests, redefine the baseline fingerprint that hashes `fit_summary`, and re-record it after review
 - [ ] S6 Update the help pages, the tutorial's fit section, the pipeline's `fit_summary.csv` output and `NEWS.md`
+
+## Work location
+
+Current: session-1, feat/t014. The prototype and the notes are on main.
 
 ## Scope and acceptance
 
