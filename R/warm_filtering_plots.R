@@ -138,7 +138,7 @@ plot_filter_diagnostics <- function(obs_series, sim_series, pool,
               linewidth = .FIGURE_MARKS$observed) +
     scale_colour_manual(values = unname(palette[seq_len(n)]), guide = "none") +
     scale_x_continuous(breaks = .serial_year_breaks, expand = expansion(add = 0.5)) +
-    labs(x = "Year of series", y = "mm/day") +
+    labs(x = "Serial year", y = "mm/day") +
     .theme_figure() + theme(panel.grid.major.x = element_blank())
   list(
     panels = list(plot), type = "wide", title = "Annual mean precipitation of the annual model",
