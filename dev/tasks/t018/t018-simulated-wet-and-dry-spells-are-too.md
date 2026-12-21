@@ -64,8 +64,26 @@ Independent review of 2026-12-21: appropriate with conditions. The gain holds on
 - About 0.5 percent of the loss comes from choosing the nearest observed years, which both methods share.
 - Four runs per climate are too few to compare rain amounts: single climates have a standard error of 0.3 to 1.0 percent with sixteen.
 
+## Versions that keep the chain
+
+Daily step only, new seeds, change against observed in percent, mean over eight climates. Standard errors: spells 0.2, rain 0.2, wettest 5 days 0.4. 2x2 with 16 runs, 15x15 with 8.
+
+| | 2x2 dry / wet | 2x2 rain, wettest 5 days | 15x15 dry / wet | 15x15 rain, wettest 5 days |
+|---|---|---|---|---|
+| Current | -7.4 / -6.6 | 0.6, -2.2 | -8.3 / -8.1 | 0.4, -0.9 |
+| Trace state | -5.7 / -4.2 | 0.6, -2.0 | -8.9 / -8.8 | 0.0, -1.3 |
+| Trace state, pattern search | -4.3 / -3.5 | -0.4, -3.1 | -12.2 / -11.8 | -0.5, -3.1 |
+| The same, continuing on 75 percent of days | -2.9 / -2.5 | -0.8, -3.5 | -8.0 / -7.7 | -0.5, -3.0 |
+| The same, chain of order two | -2.8 / -2.3 | -0.6, -3.3 | -8.3 / -8.4 | -0.8, -2.7 |
+| Chain draws every day, all improvements | -4.5 / -5.4 | -1.8, -5.5 | -17.4 / -17.9 | -1.4, -4.9 |
+
+- On 15x15 grids the longest dry spell of the year gets worse with the third improvement: -4.7 against -1.4 percent.
+- Estimating the chain's probabilities from similar days (`loc5`, 3 runs) gives -6.9 / -6.8 on 15x15 against -8.0 / -8.2: about one point.
+- Not tested: grid sizes in between, spell factors, complete generator runs.
+
 ## References
 
 - `method-review.md`: the review, with the tests required before a merge
 - `prototype-bias.R`: the test of the rain bias
+- `prototype-chain.R`: the versions that keep the chain; reads `prototype-variants.R` as `variants.R` for the statistics
 - `prototype-measure.R`, `prototype-variants.R`: measurement and prototype scripts
