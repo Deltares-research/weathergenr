@@ -8,7 +8,7 @@ waiting_on: owner
 waiting_for: name the other features and say when to release
 queue:
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 > [!note] Overview
@@ -24,7 +24,7 @@ updated: 2026-12-21
 
 - [x] S1 Land t015, the eight test climates and the larger extents
 - [x] S2 Fix t009, so that verbose and variable_labels reach the evaluation
-- [ ] S3 Group NEWS into breaking changes, new features and fixes, and add a short upgrade guide
+- [x] S3 Group NEWS into breaking changes, new features and fixes, and add a short upgrade guide — done 2026-12-22 for the changes so far
 - [ ] S4 Install the build and run blueearth_cst against it, without changing its pin
 - [ ] S5 Follow dev/workflows/release-and-publish.md up to the tag: bump, gates, articles and site
 - [ ] S6 Owner approves the push, the tag and the GitHub release

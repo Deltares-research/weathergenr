@@ -8,7 +8,7 @@ cssclasses: [todo-board]
 | #   | ID                 | Item                                                              | Area    | Status         | Waiting on                                           |
 | --- | ------------------ | ----------------------------------------------------------------- | ------- | -------------- | ---------------------------------------------------- |
 |     | [t018][]           | Simulated wet and dry spells are too short                        |         | backlog (5/6)  | You: say when to continue with the spells            |
-|     | [t016][]           | Release weathergenr 3.0.0                                         | code    | backlog (3/8)  | You: name the other features and say when to release |
+|     | [t016][]           | Release weathergenr 3.0.0                                         | code    | backlog (4/8)  | You: name the other features and say when to release |
 |     | [t017][]           | Revise the diagnostic figures after first use                     | figures | active (3/3)   | Agent: release the task folder, then close           |
 |     | [t006][]           | Simulated daily precipitation cannot exceed the observed record   | code    | backlog (0/5)  | Agent: compare methods and propose a design          |
 |     | [t001][]           | warm_filtering.R and evaluate_generator.R are god modules         | code    | backlog (0/1)  | Time: the next large change to either file           |
