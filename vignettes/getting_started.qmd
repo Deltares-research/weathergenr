@@ -191,7 +191,7 @@ See the [function reference](../reference/run_weather_generator.html) for these 
 `out_dir` receives the resampled dates as CSV files even when `save_plots = FALSE`; use a lasting location for your own runs.
 `return_plots = TRUE` keeps the generation diagnostics in the result, alongside the evaluation diagnostics, so you can view them below.
 
-For larger ensembles, `parallel = TRUE` with `n_cores` generates and evaluates realizations on separate worker processes.
+For larger ensembles, `parallel = TRUE` with `n_cores` generates realizations on separate worker processes. The evaluation always runs on one.
 Realizations are the unit of work, so more workers than realizations brings no gain; allow for the memory each worker uses.
 Set `verbose = TRUE` to follow the steps of a long run in the console, and `log_messages = TRUE` in the call to save them to a file.
 

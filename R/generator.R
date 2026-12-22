@@ -835,11 +835,11 @@ generate_weather <- function(
 #' function, so a config needs to name only what it changes.
 #'
 #' * Generation and evaluation: `vars`, `n_realizations`, `year_start_month`,
-#'   `obs_period`, `wet_q`, `extreme_q`, `seed`, `parallel`, `n_cores` and
-#'   `verbose`.
+#'   `obs_period`, `wet_q`, `extreme_q`, `seed` and `verbose`.
 #' * Generation only: `n_years`, `start_year`, `warm_var`, `n_components`,
 #'   `warm_signif`, `warm_pool_size`, `warm_filter_bounds`, `relax_order`,
-#'   `dry_spell_factor` and `wet_spell_factor`.
+#'   `dry_spell_factor`, `wet_spell_factor`, `parallel` and `n_cores`. The
+#'   evaluation always runs on one core.
 #' * Evaluation only: `variable_labels`, `wet_threshold`, `heat_var`, `cold_var`,
 #'   `hot_q` and `cold_q`. Generation always uses `wet_q` for its wet days.
 #'   `list(wet_threshold = NULL)` evaluates with the `wet_q` quantile; without
@@ -1110,8 +1110,9 @@ run_weather_generator <- function(
       extreme_q       = config$extreme_q,
       out_dir      = out_dir,
       save_plots      = isTRUE(config$save_plots),
-      parallel        = isTRUE(config$parallel),
-      n_cores         = if (isTRUE(config$parallel)) config$n_cores,
+      # One core whatever config$parallel says: every worker needs a copy of the
+      # daily series of its realizations, and the cluster gave no gain.
+      parallel        = FALSE,
       seed            = config$seed,
       plot_dpi        = if (is.null(config$plot_dpi)) 300 else config$plot_dpi,
       plot_device     = config$plot_device,

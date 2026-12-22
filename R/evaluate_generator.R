@@ -19,8 +19,8 @@
 #' pairwise complete observations. If `parallel = TRUE`, per-realization summaries
 #' run on a cluster via `parallel::makeCluster()`; `n_cores` defaults to available
 #' physical cores and is capped at `n_realizations`. Every worker first receives
-#' the daily data of its realizations, which can take longer than the summaries
-#' themselves, so compare both settings on your own data. Use `seed` for reproducible
+#' the daily data of its realizations, so a cluster is not always faster; compare
+#' both settings on your own data. Use `seed` for reproducible
 #' grid subsampling and sampling ranges; the original RNG state is restored on
 #' exit.
 #'

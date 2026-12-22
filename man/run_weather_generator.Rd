@@ -68,11 +68,11 @@ described. An entry that is absent or \code{NULL} takes the default of that
 function, so a config needs to name only what it changes.
 \itemize{
 \item Generation and evaluation: \code{vars}, \code{n_realizations}, \code{year_start_month},
-\code{obs_period}, \code{wet_q}, \code{extreme_q}, \code{seed}, \code{parallel}, \code{n_cores} and
-\code{verbose}.
+\code{obs_period}, \code{wet_q}, \code{extreme_q}, \code{seed} and \code{verbose}.
 \item Generation only: \code{n_years}, \code{start_year}, \code{warm_var}, \code{n_components},
 \code{warm_signif}, \code{warm_pool_size}, \code{warm_filter_bounds}, \code{relax_order},
-\code{dry_spell_factor} and \code{wet_spell_factor}.
+\code{dry_spell_factor}, \code{wet_spell_factor}, \code{parallel} and \code{n_cores}. The
+evaluation always runs on one core.
 \item Evaluation only: \code{variable_labels}, \code{wet_threshold}, \code{heat_var}, \code{cold_var},
 \code{hot_q} and \code{cold_q}. Generation always uses \code{wet_q} for its wet days.
 \code{list(wet_threshold = NULL)} evaluates with the \code{wet_q} quantile; without
