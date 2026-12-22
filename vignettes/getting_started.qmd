@@ -272,7 +272,7 @@ Their driest and wettest means over 3 and 5 consecutive years lie within 6% of t
 
 ```{r}
 #| label: fig-warm-annual-stats
-#| fig-cap: "Do the annual series kept by the WARM filter match the observed record? Each dot is one of the nine simulated 20-year series of basin-average annual precipitation, plotted as its relative difference from the 21 observed years (2000 to 2020). Grey boxes span all nine series. The blue line marks no difference."
+#| fig-cap: "Do the simulated annual series match the observed record? Each dot is one of the nine simulated 20-year series of basin-average annual precipitation, plotted as its relative difference from the 21 observed years (2000 to 2020). Grey boxes span all nine series. The blue line marks no difference."
 #| fig-alt: "Dots in eight rows, one per statistic, on a scale from minus 25 to plus 25 percent. In the mean and standard deviation rows every dot lies within about 2 percent of zero. In the two tail-mass rows the dots spread between about minus 9 and plus 11 percent, and in the four multi-year rows between about minus 6 and plus 6 percent."
 #| fig-width: 7.09
 #| fig-height: 3.94
@@ -286,7 +286,7 @@ Beyond the dashed vertical line, at about 7 years, the ends of a record of about
 
 ```{r}
 #| label: fig-warm-annual-wavelet
-#| fig-cap: "Do the retained annual series vary at the same time scales as the observed record? Global wavelet spectrum of basin-average annual precipitation: observed (blue), mean of the nine retained series (black), and their full range (grey band). The dashed red line is the 90% significance threshold against red noise. Power in the paler area, right of the dashed vertical line, is affected by the ends of the record."
+#| fig-cap: "Do the simulated annual series vary at the same time scales as the observed record? Global wavelet spectrum of basin-average annual precipitation: observed (blue), mean of the nine simulated series (black), and their full range (grey band). The dashed red line is the 90% significance threshold against red noise. Power in the paler area, right of the dashed vertical line, is affected by the ends of the record."
 #| fig-alt: "Line chart of wavelet power against period from 2 to 20 years. Observed power rises to a peak at 5 to 6 years, where it just reaches the dashed threshold, then falls. The mean of the simulated series peaks at the same periods; it lies a little below the observed line up to 4 years and above it beyond 6. The observed line runs along the upper edge of the simulated band up to 4 years and inside it from there. Periods beyond about 7 years are drawn paler."
 #| fig-width: 7.09
 #| fig-height: 3.35
@@ -399,12 +399,13 @@ Each spell counts once, at its full length, in the month it starts.
 The observed mean lies inside the range of the realizations in 61 of 72 cell-months for dry spells and 57 of 72 for wet spells.
 The longest observed dry spells are those of July, 6 to 8 days on average in five of the cells, where the median realization is 0.5 to 1.3 days shorter.
 The longest dry spell of a year averages 7 days over the cells in the mildest observed year and 41 days in the most severe; the median realization reaches 33 days there, and none of the nine more than 39.
+The longest dry spell is also slightly too short in the six mildest years, by about one day.
 For a system sensitive to long dry spells, take that shortfall into account before relying on the ensemble.
 
 ```{r}
 #| label: fig-spell-length
 #| fig-cap: "Do wet and dry spells last as long as observed? Top: mean spell length in each grid cell and calendar month (72 points per panel), each spell counted once, in the month it starts. Bottom: longest spell of each year, ranked from the shortest to the longest and averaged over the grid cells (21 points). Observed (horizontal) against the median across the nine realizations (vertical), with a bar from the lowest to the highest realization. Axes are logarithmic."
-#| fig-alt: "Four scatter plots. Mean dry spells last 1 to 8 days and mean wet spells 2 to 105 days; the points follow the diagonal with more scatter for long wet spells. The longest dry spell of a year runs from 7 to 41 days and the longest wet spell from 41 to 197 days. At the two longest dry spells the medians and their bars lie below the diagonal."
+#| fig-alt: "Four scatter plots. Mean dry spells last 1 to 8 days and mean wet spells 2 to 105 days; the points follow the diagonal with more scatter for long wet spells. The longest dry spell of a year runs from 7 to 41 days and the longest wet spell from 41 to 197 days. For the longest dry spell, the medians and their bars lie below the diagonal in the six mildest and the two most severe years."
 #| fig-width: 4.72
 #| fig-height: 5
 diagnostics$spell_length
@@ -442,7 +443,8 @@ When the generator represents the climate of the record, the realizations scatte
 The bias is the median of the realizations minus the observed value. Read it against the 95% confidence interval, which shows how precisely a record of this length determines the statistic: a median outside that interval differs by more than chance alone explains.
 How much bias is acceptable depends on your study.
 
-In this example the precipitation statistics are close to the record, and the standard deviation of annual temperature is about 25% too low, at the lower end of its confidence interval.
+In this example the precipitation statistics are close to the record, but annual temperature varies too little from year to year.
+Its standard deviation is about 25% too low for mean temperature, 32% for maximum and 38% for minimum temperature, and for minimum temperature every realization lies below the confidence interval.
 This fits the method: only annual precipitation has a model of its own, and a simulated year mixes days of several observed years.
 If your system responds to warm years, treat them as a separate temperature scenario.
 
@@ -453,7 +455,7 @@ check <- attr(result$evaluation, "ensemble_check")
 shown <- c(
   "precip_annual_mean", "precip_annual_sd", "wet_days", "very_wet_days",
   "dry_spell_mean", "wet_spell_mean", "wettest_day_mean", "wettest_5day_mean",
-  "temp_annual_mean", "temp_annual_sd", "heat_waves", "cold_spells"
+  "temp_annual_mean", "temp_annual_sd", "temp_min_annual_sd", "temp_max_annual_sd", "heat_waves", "cold_spells"
 )
 check <- check[check$statistic %in% shown, ]
 number <- function(x) vapply(x, function(v) format(signif(v, 3), big.mark = ","), character(1))
