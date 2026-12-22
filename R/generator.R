@@ -554,12 +554,11 @@ generate_weather <- function(
   }
 
   # Log significant periodicities from CWT analysis
-  if (warm_analysis$has_significance) {
-    .log("Significant periodicities (CWT): {length(warm_analysis$cwt_signif_periods)}", tag = "WARM", verbose = verbose)
-    .log("Periods (years): {paste(round(warm_analysis$cwt_signif_periods, 2), collapse = ', ')}", tag = "WARM", verbose = verbose)
-  } else {
-    .log("No significant low-frequency periodicities detected", tag = "WARM", verbose = verbose)
+  signif_periods <- function(analysis) {
+    if (!isTRUE(analysis$has_significance)) return("none")
+    paste(paste(round(analysis$cwt_signif_periods, 2), collapse = ", "), "years")
   }
+  .log("Area average: significant periods (CWT): {signif_periods(warm_analysis)}", tag = "WARM", verbose = verbose)
 
   # Principal components of the annual field; each is simulated on its own
   annual_pc <- .annual_components(obs_data, wyear_idx, dates_d$wyear, warm_var, n_components)
@@ -575,6 +574,7 @@ generate_weather <- function(
 
   # One years x components matrix per realization
   sim_scores <- rep(list(matrix(NA_real_, n_years, n_pc)), n_realizations)
+  pc_summary <- character(n_pc)
 
   for (q in seq_len(n_pc)) {
     score <- annual_pc$scores[, q]
@@ -587,7 +587,7 @@ generate_weather <- function(
       detrend = DETREND, filter = WARM_FILTER, n_levels = NULL, include_smooth = TRUE,
       cwt_mode = "complete", diagnostics = FALSE
     )
-    .log("Component {q}, wavelet (MODWT): {paste(pc_analysis$component_names, collapse = ', ')}",
+    .log("Component {q} of {n_pc}: significant periods (CWT): {signif_periods(pc_analysis)}; wavelet bands (MODWT): {paste(pc_analysis$component_names, collapse = ', ')}",
          tag = "WARM", verbose = verbose)
 
     sim_score <- simulate_warm(
@@ -610,12 +610,25 @@ generate_weather <- function(
       parallel = parallel,
       n_cores  = n_cores)
 
-    if (filtered$summary$selection_mode[1L] == "closest_mean_fallback") {
+    fallback <- filtered$summary$selection_mode[1L] == "closest_mean_fallback"
+    if (fallback) {
       .log("Component {q}: too few candidates pass the filter; using those with the closest mean",
            level = "warn", tag = "WARM", verbose = verbose)
     }
     for (n in seq_len(n_realizations)) sim_scores[[n]][, q] <- filtered$selected[, n] - shift
+
+    pc_summary[q] <- paste0(
+      "Component ", q, " of ", n_pc, ": ", round(100 * annual_pc$share[q]), "% of the variance; ",
+      "significant periods: ", signif_periods(pc_analysis), "; ",
+      if (fallback) "too few" else format(length(filtered$diagnostics$pool_idx), big.mark = ","), " of ",
+      format(warm_pool_size, big.mark = ",", scientific = FALSE), " candidates passed after ",
+      length(filtered$diagnostics$relax_log), " relaxations",
+      if (fallback) ", used those with the closest mean")
   }
+
+  # The filter reports at length per component, so close with one line for each
+  .log("Annual simulation complete", tag = "WARM", verbose = verbose)
+  for (line in pc_summary) .log(line, tag = "WARM", verbose = verbose)
 
   if (save_plots || return_plots) {
     # The figures show the area average implied by the simulated components.

@@ -793,3 +793,19 @@ testthat::test_that("the log of generate_weather() starts with the package versi
     out_dir = tempfile("wgr-log-"), save_plots = FALSE, verbose = TRUE)))))
   testthat::expect_match(log[1], "init - Starting weathergenr v[0-9.]+ \\(.+\\) in sequential mode")
 })
+
+testthat::test_that("the log reports every annual component", {
+  inputs <- make_generator_inputs()
+  set.seed(9)
+  year <- as.integer(format(inputs$obs_dates, "%Y")) - 1999L
+  inputs$obs_data <- lapply(1:4, function(i) transform(inputs$obs_data[[1]], precip = precip + rnorm(16)[year]))
+  inputs$obs_grid <- data.frame(xind = 1:4, yind = 1, x = 1:4, y = 0)
+  log <- testthat::capture_messages(suppressWarnings(do.call(generate_weather, c(inputs, list(
+    n_years = 16, n_realizations = 1, warm_pool_size = 20, seed = 42,
+    out_dir = tempfile("wgr-log-"), save_plots = FALSE, verbose = TRUE)))))
+  testthat::expect_length(grep("Area average: significant periods", log), 1)
+  for (q in 1:3) {
+    testthat::expect_length(grep(paste0("Component ", q, " of 3: significant periods"), log), 1)
+    testthat::expect_length(grep(paste0("Component ", q, " of 3: [0-9]+% of the variance; .* of 20 candidates"), log), 1)
+  }
+})
