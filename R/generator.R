@@ -517,7 +517,6 @@ generate_weather <- function(
   # ---------------------------------------------------------------------------
   # Annual time-series generation (WARM) - Hybrid CWT/MODWT approach
   # ---------------------------------------------------------------------------
-  .log("Running annual WARM simulation", tag = "WARM", verbose = verbose)
 
   # Mean-center (anomaly by mean only)
   warm_series_obs <- climate_a_aavg[[warm_var]]
@@ -593,6 +592,7 @@ generate_weather <- function(
   # One years x components matrix per realization
   sim_scores <- rep(list(matrix(NA_real_, n_years, n_pc)), n_realizations)
 
+  .log("Running annual WARM simulation{if (n_pc > 1L) ' for each component' else ''}", tag = "WARM", verbose = verbose)
   for (q in seq_len(n_pc)) {
     score <- annual_pc$scores[, q]
     # simulate_warm() offsets its seed by 1000 per wavelet component

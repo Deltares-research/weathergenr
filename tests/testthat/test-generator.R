@@ -821,6 +821,10 @@ testthat::test_that("the log reports every annual component", {
     n_years = 16, n_realizations = 1, warm_pool_size = 20, seed = 42,
     out_dir = tempfile("wgr-log-"), save_plots = FALSE, verbose = TRUE)))))
   testthat::expect_length(grep("Area average: significant periods", log), 1)
+  # The components are derived before WARM simulates them
+  steps <- vapply(c("Principal components of annual", "Running annual WARM simulation for each component",
+                    "Component 1 of 3"), function(step) grep(step, log)[1L], integer(1))
+  testthat::expect_false(is.unsorted(steps, na.rm = FALSE))
   testthat::expect_length(grep("filter - Selected 1 of 20 candidate series", log), 3)
   for (q in 1:3) {
     testthat::expect_length(grep(paste0("Component ", q, " of 3: significant periods"), log), 1)
