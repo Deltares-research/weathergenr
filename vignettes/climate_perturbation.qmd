@@ -66,6 +66,7 @@ ncdata <- read_netcdf(ncfile)
 
 We define a stress-test scenario representing a drier and warmer climate:
 30% reduction in mean precipitation and +2 degrees Celsius temperature increase.
+These are averages over the record: both changes build up gradually, from none in the first year to a 60% reduction and +4 degrees Celsius in the last, unless you set `precip_transient` and `temp_transient` to `FALSE` (see @sec-step-changes).
 
 ```{r climate_factors}
 obs_date <- ncdata$date
@@ -243,7 +244,7 @@ ggplot(temp_ts_long, aes(x = Day, y = Temperature, color = Series)) +
   scale_color_manual(values = c(Observed = "steelblue", Perturbed = "coral")) +
   labs(
     title = "Daily Temperature Time Series",
-    subtitle = "Observed vs. +2 deg C shift scenario",
+    subtitle = "Observed vs. gradual warming, +2 deg C on average",
     x = "Day", y = "Temperature (deg C)"
   ) +
   theme_minimal() +
@@ -355,7 +356,7 @@ length-12 vector, which applies to every year and sidesteps the question.
 
 # Use cases and extensions
 
-## Step changes
+## Step changes {#sec-step-changes}
 
 For immediate perturbations instead of transient ramps:
 
