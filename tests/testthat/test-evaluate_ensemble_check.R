@@ -287,15 +287,25 @@ test_that("heat waves follow the chosen variable and quantile", {
   expect_gt(chosen$observed[chosen$statistic == "heat_waves"], 5)
 })
 
-test_that(".round_fit_summary rounds by size and by unit", {
-  fit <- data.frame(statistic = letters[1:4], observed = c(2112.34, 477.4169, 10.0307, -0.016970),
-                    difference = c("percent", "percent", "absolute", "absolute"),
-                    rlz_1 = c(-2.73066, NA, -0.5036, 0.0582), rlz_12 = c(0.04, 12.96, 1.995, 0),
-                    outside_range = "")
-  out <- .round_fit_summary(fit)
-  expect_equal(out$observed, c(2112, 477, 10.0, -0.0170))
-  expect_equal(out$rlz_1, c(-2.7, NA, -0.50, 0.06))
-  expect_equal(out$rlz_12, c(0, 13, 2, 0), tolerance = 0.01)
-  expect_identical(out[c("statistic", "difference", "outside_range")],
-                   fit[c("statistic", "difference", "outside_range")])
+test_that(".fit_summary_csv adds the interval, count and unit, and rounds", {
+  keys <- c("precip_annual_mean", "dry_spell_mean", "precip_annual_lag1", "temp_annual_mean", "wind_annual_mean")
+  fit <- data.frame(statistic = keys, label = LETTERS[1:5],
+                    observed = c(2112.34, 10.0307, -0.016970, 0, 4.5678),
+                    difference = c("percent", rep("absolute", 4)),
+                    rlz_1 = c(-2.73066, NA, 0.0582, -0.5036, 0), rlz_12 = c(0.04, 1.996, 0, 0, 0),
+                    outside_range = c("rlz_1", "", "", "", ""))
+  # In another order than `fit`, to check that rows are matched by statistic
+  check <- data.frame(statistic = keys, record_low = c(1950.2, 9.591, NA, -0.5, 4.4),
+                      record_high = c(2280.7, 10.522, NA, 0, 4.7),
+                      n_outside = c(1L, 0L, NA, 0L, 2L), n_realizations = 2L)[5:1, ]
+  out <- .fit_summary_csv(fit, check)
+
+  expect_named(out, c("statistic", "label", "observed", "ci_95", "outside_ci", "unit", "rlz_1", "rlz_12"))
+  expect_identical(out$statistic, keys)
+  expect_equal(out$observed, c(2112, 10.0, -0.0170, 0, 4.57))
+  expect_identical(out$ci_95, c("1950 to 2281", "9.59 to 10.5", "-", "-0.500 to 0.00", "4.40 to 4.70"))
+  expect_identical(out$outside_ci, c("1 of 2", "0 of 2", "-", "0 of 2", "2 of 2"))
+  expect_identical(out$unit, c("%", "days", "-", "degC", "data unit"))
+  expect_equal(out$rlz_1, c(-2.7, NA, 0.06, -0.50, 0))
+  expect_equal(out$rlz_12, c(0, 2, 0, 0, 0))
 })

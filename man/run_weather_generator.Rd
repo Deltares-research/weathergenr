@@ -57,8 +57,12 @@ A list with components:
 }
 The function also saves \code{ensemble_check.csv} and \code{fit_summary.csv}, the tables
 described in \code{\link[=evaluate_weather_generator]{evaluate_weather_generator()}}, in \code{out_dir}, next to the files
-of \code{\link[=generate_weather]{generate_weather()}}. The numbers in \code{fit_summary.csv} are rounded; the
-returned table keeps them in full.
+of \code{\link[=generate_weather]{generate_weather()}}. \code{fit_summary.csv} is laid out for reading: the
+observed value with its 95 percent confidence interval (\code{ci_95}), the number of
+realizations outside that interval (\code{outside_ci}), and the difference of each
+realization from the observed value in the given \code{unit}, all rounded. The
+returned table has the full numbers and names the realizations outside the
+interval.
 }
 \description{
 Top-level convenience wrapper that runs:

@@ -390,22 +390,49 @@
   )
 }
 
-#' Round the realization summary for its CSV file
+#' Lay out the realization summary for its CSV file
 #'
-#' Observed values keep three significant digits, or whole numbers when larger.
+#' Puts the confidence interval of the record and the number of realizations
+#' outside it next to the observed value, and rounds the numbers. Observed values
+#' and intervals keep three significant digits, or whole numbers when larger.
 #' Differences keep one decimal in percent and two in the unit of the statistic.
-#' @param fit Data frame `fit_summary` returned by `.ensemble_tables()`.
-#' @return `fit` with rounded numbers.
+#' @param fit,check Data frames `fit_summary` and `ensemble_check` returned by
+#'   `.ensemble_tables()`.
+#' @return Data frame with the columns `statistic`, `label`, `observed`,
+#'   `ci_95`, `outside_ci`, `unit` and one per realization.
 #' @keywords internal
 #' @noRd
-.round_fit_summary <- function(fit) {
-  size <- floor(log10(pmax(abs(fit$observed), 1e-12)))
-  fit$observed <- round(fit$observed, pmax(0, 2 - size))
-  decimals <- ifelse(fit$difference == "percent", 1, 2)
-  for (name in grep("^rlz_[0-9]+$", names(fit), value = TRUE)) {
-    fit[[name]] <- round(fit[[name]], decimals)
+.fit_summary_csv <- function(fit, check) {
+  check <- check[match(fit$statistic, check$statistic), , drop = FALSE]
+  decimals <- function(x) {
+    size <- abs(signif(x, 3))
+    pmax(0, 2 - floor(log10(ifelse(is.na(size) | size == 0, 1, size))))
   }
-  fit
+  text <- function(x) mapply(function(v, d) formatC(v, format = "f", digits = d), x, decimals(x))
+  percent <- fit$difference == "percent"
+
+  out <- data.frame(
+    statistic = fit$statistic,
+    label = fit$label,
+    observed = round(fit$observed, decimals(fit$observed)),
+    ci_95 = ifelse(is.na(check$record_low), "-", paste(text(check$record_low), "to", text(check$record_high))),
+    outside_ci = ifelse(is.na(check$n_outside), "-", paste(check$n_outside, "of", check$n_realizations)),
+    unit = ifelse(percent, "%", vapply(fit$statistic, .statistic_unit, character(1)))
+  )
+  for (name in grep("^rlz_[0-9]+$", names(fit), value = TRUE)) {
+    out[[name]] <- round(fit[[name]], ifelse(percent, 1, 2))
+  }
+  out
+}
+
+# Unit of a statistic whose differences are not in percent. Plain ASCII, because
+# Excel misreads a degree sign in a CSV file. The package does not know the units
+# of variables other than its own.
+.statistic_unit <- function(statistic) {
+  if (statistic == "precip_annual_lag1") return("-")
+  if (grepl("^(dry_spell|wet_spell|heat_wave|cold_spell)_(mean|longest)$", statistic)) return("days")
+  known <- .VARIABLE_NAMES[[sub("_annual_mean$", "", statistic)]]
+  if (is.null(known)) "data unit" else sub("\u00b0", "deg", known[["unit"]], fixed = TRUE)
 }
 
 #' Print the ensemble check

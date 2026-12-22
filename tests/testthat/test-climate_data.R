@@ -55,9 +55,9 @@ test_that("a nearly rain-free climate is generated and evaluated without warning
   # Both tables are saved without being asked for.
   for (name in c("ensemble_check", "fit_summary")) {
     saved <- utils::read.csv(file.path(out_dir, paste0(name, ".csv")))
-    expect_named(saved, names(attr(out$evaluation, name)))
     full <- attr(out$evaluation, name)
-    if (name == "fit_summary") full <- .round_fit_summary(full)
+    if (name == "fit_summary") full <- .fit_summary_csv(full, check)
+    expect_named(saved, names(full))
     expect_equal(saved$observed, full$observed)
   }
 })
