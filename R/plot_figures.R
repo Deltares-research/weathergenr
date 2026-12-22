@@ -95,10 +95,12 @@
 # Build a figure and record how it was built, so style_weather_plot() can build
 # it again with other presentation settings. `builder` is the name of a function
 # that returns:
-#   panels   list of single-panel ggplots, or `plot`, one ggplot with facets
+#   panels   list of single-panel ggplots, lettered if titled, or `plot`, one ggplot with facets
 #   type     page type, see .figure_canvas()
 #   columns  panel columns; `rows` is needed for `plot` only
 #   widths   optional relative panel widths; `heights` likewise for the rows
+#   legend_height  optional; collects the legends into one row of this height in
+#            mm above all panels, and needs `heights`
 #   size     optional page size in mm, c(width, height), instead of that of `type`
 #   title, caption  text kept outside the drawing
 # A builder without anything to draw returns list(empty = "reason").
@@ -118,10 +120,11 @@
     figure <- .add_plot_theme(spec$plot, th)
   } else {
     n <- length(spec$panels)
+    titled <- which(vapply(spec$panels, function(p) !is.null(p$labels$title), logical(1)))
     panels <- lapply(seq_len(n), function(i) {
       p <- spec$panels[[i]]
-      # A single panel needs no letter.
-      if (n > 1L) p <- p + labs(title = paste0(.panel_letter(i), ") ", p$labels$title))
+      # A single panel needs no letter, nor does one that belongs to the panel above.
+      if (length(titled) > 1L && i %in% titled) p <- p + labs(title = paste0(.panel_letter(match(i, titled)), ") ", p$labels$title))
       .add_plot_theme(p, th)
     })
     if (n == 1L) {
@@ -134,8 +137,24 @@
       # The y title belongs to the first column; other panels keep their tick values.
       inner <- (seq_len(n) - 1L) %% spec$columns != 0L
       panels[inner] <- lapply(panels[inner], function(p) p + labs(y = NULL))
-      figure <- patchwork::wrap_plots(panels, ncol = spec$columns, widths = spec$widths,
-                                      heights = spec$heights)
+      if (is.null(spec$legend_height)) {
+        figure <- patchwork::wrap_plots(panels, ncol = spec$columns, widths = spec$widths,
+                                        heights = spec$heights)
+      } else {
+        # A collected legend otherwise sits between the titles and the panels. Its
+        # row comes first, because patchwork takes the last panel for the figure.
+        cells <- lapply(seq_len(n), function(i) {
+          patchwork::area((i - 1L) %/% spec$columns + 2L, (i - 1L) %% spec$columns + 1L)
+        })
+        cells <- c(list(patchwork::area(1L, 1L, 1L, spec$columns)), cells)
+        figure <- patchwork::wrap_plots(
+          c(list(patchwork::guide_area()), panels), design = do.call(c, cells),
+          widths = spec$widths, guides = "collect",
+          heights = grid::unit(c(spec$legend_height, spec$heights),
+                               c("mm", rep("null", length(spec$heights)))))
+        figure <- figure & theme(legend.position = "top", legend.justification = "left",
+                                 legend.margin = margin(0, 0, 0, 0))
+      }
     }
   }
 
@@ -199,6 +218,8 @@
   labels <- list(title = title, caption = caption)
   labels <- labels[!vapply(labels, is.null, logical(1))]
   if (inherits(figure, "patchwork")) {
+    # Keeps the position of a shared legend
+    text <- theme() + figure$patches$annotation$theme + text
     figure <- figure + do.call(patchwork::plot_annotation, c(labels, list(theme = text)))
   } else {
     # A single panel may already have a title, with its variable and unit.

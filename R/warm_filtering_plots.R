@@ -284,6 +284,16 @@ plot_filter_diagnostics <- function(obs_series, sim_series, pool,
   )
 }
 
+# Axis labels such as 6\u00b0W, which make an axis title unnecessary. Longitudes can
+# run from 0 to 360.
+.degree_labels <- function(positive, negative) {
+  function(v) {
+    v <- ifelse(v > 180, v - 360, v)
+    ifelse(is.na(v), NA, paste0(vapply(abs(v), format, character(1)), "\u00b0",
+                                ifelse(v > 0, positive, ifelse(v < 0, negative, ""))))
+  }
+}
+
 # Principal components of the annual field: a map per component above its scores.
 # x and y are cell coordinates, correlation is cells x components, scores is
 # years x components, and share the variance explained by each component.
@@ -325,16 +335,15 @@ plot_filter_diagnostics <- function(obs_series, sim_series, pool,
         colours = colors, limits = c(-1, 1), na.value = "grey70", name = "Correlation",
         breaks = c(-1, -0.5, 0, 0.5, 1), labels = c("-1", "-0.5", "0", "0.5", "1"),
         guide = if (q == 1L) "colourbar" else "none") +
-      scale_x_continuous(n.breaks = 4) + scale_y_continuous(n.breaks = 4) +
+      scale_x_continuous(n.breaks = 4, labels = if (degrees) .degree_labels("E", "W") else waiver()) +
+      scale_y_continuous(n.breaks = 4, labels = if (degrees) .degree_labels("N", "S") else waiver()) +
       coord_cartesian(expand = FALSE) +
-      labs(x = if (degrees) "Longitude" else "x", y = if (degrees) "Latitude" else "y",
+      labs(x = if (degrees) NULL else "x", y = if (degrees) NULL else "y",
            title = paste0("Component ", q, ": ", .percent(share[[q]]), if (k < 4L) " of variance")) +
       .theme_figure() +
-      theme(panel.grid.major = element_blank(),
-            legend.position = "bottom", legend.justification.bottom = "left",
+      theme(panel.grid.major = element_blank(), plot.margin = margin(2, 4, 0, 2),
             legend.key.height = grid::unit(2, "mm"), legend.key.width = grid::unit(6.5, "mm"),
-            legend.title = element_text(vjust = 1, margin = margin(r = 6)),
-            legend.margin = margin(0, 0, 0, 0))
+            legend.title = element_text(vjust = 1, margin = margin(r = 6)))
   })
 
   ticks <- .year_axis_breaks(range(year), max_labels = c(8L, 6L, 5L, 4L)[[k]])
@@ -347,13 +356,14 @@ plot_filter_diagnostics <- function(obs_series, sim_series, pool,
                 linewidth = marks$simulated) +
       scale_x_continuous(breaks = ticks$major, expand = expansion(add = 0.5)) +
       coord_cartesian(ylim = limits) +
-      labs(x = "Year", y = "Score", title = paste0("Component ", q, ": yearly score")) +
-      .theme_figure() + theme(panel.grid.major.x = element_blank())
+      labs(x = NULL, y = "Score", title = NULL) +
+      .theme_figure() + theme(panel.grid.major.x = element_blank(), plot.margin = margin(3, 4, 2, 2))
   })
 
   list(
     panels = c(maps, series), type = "tall", columns = k, widths = rep(1, k),
-    heights = c(map_height, score_height), size = c(width, map_height + score_height + 34),
+    heights = c(map_height, score_height), size = c(width, map_height + score_height + 24),
+    legend_height = 5,
     title = "Principal components of the observed annual field",
     caption = paste0(
       if (n_used == 1L) "Principal component" else paste("The", n_used, "principal components"),
@@ -363,7 +373,7 @@ plot_filter_diagnostics <- function(obs_series, sim_series, pool,
       if (k == 4L) "Percentages: share of the variance. ",
       "Maps: correlation between the annual series of each cell and the score of the component",
       if (anyNA(correlation)) "; gray cells do not vary from year to year", ". ",
-      "Lines: score of the component in each year, on one scale. ",
+      "Lines below: score of the component in each year, on one scale; it shows how strongly the pattern of the map was present. ",
       "The sign of a component is arbitrary: reversing both its map and its scores gives the same component.")
   )
 }

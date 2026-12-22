@@ -167,11 +167,20 @@ test_that("the component figure maps each component above its scores", {
     x = x, y = y, correlation = matrix(seq(-1, 1, length.out = length(x) * k), ncol = k),
     year = 1991:2020, scores = scores[, seq_len(k), drop = FALSE], share = (5:1)[seq_len(k)] / 20))
 
+  # The color bar comes first, then the maps and the scores
   p <- build(3)
-  expect_equal(p[[1]]$labels$title, "a) Component 1: 25% of variance")
-  expect_equal(p[[4]]$labels$title, "d) Component 1: yearly score")
-  expect_equal(p[[1]]$labels$x, "Longitude")
-  expect_equal(p[[5]]$data$score, scores[, 2])
+  expect_equal(p[[2]]$labels$title, "a) Component 1: 25% of variance")
+  expect_equal(p[[4]]$labels$title, "c) Component 3: 15% of variance")
+  # The scores belong to the map above them and repeat no title
+  expect_null(p[[5]]$labels$title)
+  # One color bar, in its own row above the maps
+  layout <- patchwork::patchworkGrob(p)$layout
+  bar <- layout[grepl("guide", layout$name), ]
+  expect_equal(nrow(bar), 1)
+  expect_lt(bar$b, min(layout$t[grepl("^title", layout$name)]))
+  expect_equal(.degree_labels("E", "W")(c(-6, 0, 2.5, 354, NA)),
+               c("6\u00b0W", "0\u00b0", "2.5\u00b0E", "6\u00b0W", NA))
+  expect_equal(p[[6]]$data$score, scores[, 2])
   expect_match(attr(p, "weathergenr_caption"), "together they explain 60% of the variance")
 
   # Four at most are drawn, and the caption says so
@@ -181,8 +190,12 @@ test_that("the component figure maps each component above its scores", {
   on.exit(unlink(file), add = TRUE)
   expect_no_error(export_weather_plot(build(1, 5, 50), file, dpi = 72))
   expect_no_error(export_weather_plot(build(2, 1:4, rep(50, 4)), file, dpi = 72))
-  expect_equal(build(1, grid$x * 1e5, grid$y * 1e5)[[1]]$labels$x, "x")
+  expect_equal(build(1, grid$x * 1e5, grid$y * 1e5)[[2]]$labels$x, "x")
+  expect_equal(build(1)[[2]]$labels$title, "Component 1: 25% of variance")
+  # A title and a caption keep the color bar where it is
+  noted <- .annotate_figure(p, title = "Title", caption = "Caption")
+  expect_equal(noted$patches$annotation$theme$legend.position, "top")
   restyled <- style_weather_plot(p, "warm_annual_components",
                                  plot_style = list(colors = c(observed = "orange")))
-  expect_equal(restyled[[4]]$layers[[2]]$aes_params$colour, "orange")
+  expect_equal(restyled[[5]]$layers[[2]]$aes_params$colour, "orange")
 })
