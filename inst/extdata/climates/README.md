@@ -24,7 +24,7 @@ The files are named after a nearby place but describe reanalysis grid cells, not
 
 ## Larger areas
 
-The same climates are available for 15 x 15 cells, about 830 km north to south, as separate files of 12 to 15 MB, such as `weathergenr-climates_seville_15x15.nc`, in the [`weathergenr-climates-v1` release](https://github.com/Deltares-research/weathergenr/releases/tag/weathergenr-climates-v1). The files here are the centre of those areas. `inst/extcode/wegen_pipeline.R` downloads the file it needs and can run any area from 2 x 2 to 15 x 15 cells.
+The same climates are available for 15 x 15 cells, about 830 km north to south, as separate files of 12 to 15 MB, such as `weathergenr-climates_seville_15x15.nc`, in the [`weathergenr-climates-v1` release](https://github.com/Deltares-research/weathergenr/releases/tag/weathergenr-climates-v1). The files here are the centre of those areas. The script [`wegen_pipeline.R`](https://github.com/Deltares-research/weathergenr/blob/main/inst/extcode/wegen_pipeline.R) in the source repository downloads the file it needs and can run any area from 2 x 2 to 15 x 15 cells.
 
 Some of the larger areas include sea, and those cells are kept. The number of cells with a mean elevation of 1 m or less, which are mostly sea, is 79 for Bergen, 57 for Pune, 38 for Seville, 19 for Nairobi, 1 for Phoenix, out of 225. The other areas have none.
 
