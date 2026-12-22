@@ -1,5 +1,5 @@
 ---
-title: warm_filtering.R and evaluate_generator.R are god modules
+title: warm_filtering.R is a god module
 type: todo-item
 sequence: 1
 former_id: t2608151255
@@ -7,17 +7,17 @@ status: backlog
 effort: 1
 area: code
 waiting_on: time
-waiting_for: the next large change to either file
+waiting_for: the next large change to the file
 origin: review-2026-08-15
 queue:
 created: 2026-08-15
-updated: 2026-12-20
+updated: 2026-12-23
 ---
 
 > [!note] Overview
-> **Problem** — warm_filtering.R and evaluate_generator.R have 1,903 and 1,836 lines, together 28 percent of the package, so a large change to either is hard to review. The *_plots.R split is not enough at this size.
+> **Problem** — warm_filtering.R has 1,881 lines, so a large change to it is hard to review. The *_plots.R split is not enough at this size.
 >
-> **Outcome** — The next change to either file that needs more than a small, local edit also splits it. Until then it stays as it is, without a speculative refactor.
+> **Outcome** — The next change to warm_filtering.R that needs more than a small, local edit also splits it. Until then it stays as it is, without a speculative refactor.
 >
 > **Effort** — Low. Nothing for now; the split itself would be larger and belongs with the change that triggers it.
 >
@@ -25,7 +25,8 @@ updated: 2026-12-20
 
 ## Progress
 
-- [ ] Check whether either file needs more than a small, local edit, and split it then
+- [x] Split evaluate_generator.R, as part of the change that made the evaluation faster — done 2026-12-23: evaluate_data.R, evaluate_statistics.R and evaluate_correlations.R
+- [ ] Check whether warm_filtering.R needs more than a small, local edit, and split it then
 
 ## Refs
 

@@ -11,7 +11,7 @@ cssclasses: [todo-board]
 |     | [t016][]           | Release weathergenr 3.0.0                                         | code    | backlog (4/8)  | You: name the other features and say when to release |
 |     | [t017][]           | Revise the diagnostic figures after first use                     | figures | active (3/3)   | Agent: release the task folder, then close           |
 |     | [t006][]           | Simulated daily precipitation cannot exceed the observed record   | code    | backlog (0/5)  | Agent: compare methods and propose a design          |
-|     | [t001][]           | warm_filtering.R and evaluate_generator.R are god modules         | code    | backlog (0/1)  | Time: the next large change to either file           |
+|     | [t001][]           | warm_filtering.R is a god module                                  | code    | backlog (1/2)  | Time: the next large change to the file              |
 |     | [t013][]           | Decide the unmerged features on feat/optional-temperature-extrema |         | backlog (idea) |                                                      |
 
 [t018]: tasks/t018/t018-simulated-wet-and-dry-spells-are-too.md
