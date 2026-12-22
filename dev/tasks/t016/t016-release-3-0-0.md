@@ -35,6 +35,8 @@ updated: 2026-12-21
 
 2026-12-21, owner: the next release is 3.0.0. It is not released yet, because a few other features may join it. Do not bump the version, tag or publish until the owner says the scope is complete.
 
+2026-12-22, owner: 3.0.0 includes t018 (annual model on 3 principal components, daily step of commit `b502f68`). Consolidate these revisions first; the scope stays open, because more features may follow.
+
 ## Why 3.0.0
 
 The policy in `.git-workflow.yml` counts an incompatible change as major. These changes since v2.2.2 are incompatible:

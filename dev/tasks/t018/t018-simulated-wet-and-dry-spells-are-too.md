@@ -22,7 +22,7 @@ updated: 2026-12-21
 
 ## Progress
 
-Next: Test complete `generate_weather()` runs with 3 components on `b502f68`, then bring the owner the options before changing the package. Read `handoff.md` first.
+Next: Implement on the session branch, then compare complete `generate_weather()` runs of 2.2.2, `main` and the branch, and bring the owner the results before landing.
 
 - [x] S1 Measure and prototype across the eight climates
 - [x] S2 Decide with the owner whether jumps follow the most similar day
@@ -39,6 +39,8 @@ Next: Test complete `generate_weather()` runs with 3 components on `b502f68`, th
 2026-12-21, owner: the baseline is commit `b502f68` of 17 December instead of the tag `v2.2.2`. The chain still draws every day, but the nearest years carry exact weights instead of being drawn at random.
 
 2026-12-22, owner: a fixed default of 3 components, limited by the number of cells, with `n_components` as the user setting. This replaces the wish for a number that depends on the data.
+
+2026-12-22, owner: approved the differences from 2.2.2 as the design for 3.0.0, including the return to the daily step of `b502f68`. Built on a session branch, so that the remaining tests use complete `generate_weather()` runs. Landing and re-recording the baseline wait for the results.
 
 ## Evidence
 
