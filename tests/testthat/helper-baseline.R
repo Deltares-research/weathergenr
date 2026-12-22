@@ -133,6 +133,8 @@ baseline_run_scenario <- function(cfg, ncdata, out_dir = tempfile("wgr-baseline-
     extreme_q        = cfg$extreme_q,
     out_dir       = out_dir,
     save_plots       = FALSE,
+    parallel         = parallel,
+    n_cores          = n_cores,
     seed             = cfg$eval_seed
   )
 

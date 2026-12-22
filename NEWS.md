@@ -1,5 +1,6 @@
 # weathergenr (development version)
 
+* `run_weather_generator()` now applies `config$parallel` and `config$n_cores` to the evaluation as well. Only the generation used them, so the evaluation always ran on one core. Results are the same. In `evaluate_weather_generator()` with `parallel = TRUE`, each core now receives only its own realizations instead of all of them, which uses less memory.
 * The log of `generate_weather()` reports the significant periods of the area average and of every annual component.
 * `filter_warm_pool()` now switches off the wavelet criterion when relaxing it is not enough, as intended. The step had no effect, so the filter ran to its iteration limit and then chose the series with the closest mean, whatever their standard deviation and extremes. Selected series change only when that point was reached.
 * The simulated series in the figure `warm_annual_precip` are more transparent, so the observed series stands out.

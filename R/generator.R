@@ -802,6 +802,7 @@ generate_weather <- function(
 #'   `list(wet_threshold = NULL)` evaluates with the `wet_q` quantile; without the
 #'   entry the evaluation uses its default of 1 mm/day.
 #'   `obs_period` restricts the observations for both generation and evaluation.
+#'   `parallel` and `n_cores` also apply to both.
 #'   With `save_plots = FALSE, return_plots = TRUE`, generation diagnostics are in
 #'   `gen_output$plots` and evaluation diagnostics are in `evaluation`, ready for
 #'   [export_weather_plot()]. Presentation controls are not scientific parameters.
@@ -1057,6 +1058,8 @@ run_weather_generator <- function(
       extreme_q       = config$extreme_q,
       out_dir      = out_dir,
       save_plots      = isTRUE(config$save_plots),
+      parallel        = isTRUE(config$parallel),
+      n_cores         = if (isTRUE(config$parallel)) config$n_cores,
       seed            = config$seed,
       plot_dpi        = if (is.null(config$plot_dpi)) 300 else config$plot_dpi,
       plot_device     = config$plot_device,

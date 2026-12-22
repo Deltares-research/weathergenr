@@ -487,8 +487,6 @@ evaluate_weather_generator <- function(
   # PROCESS SIMULATED DATA
   # ============================================================================
 
-  .log("Summarizing simulated data", verbose = verbose, tag = "EVAL")
-
   sim_results <- .summarize_simulated_data(
     daily_sim = daily_sim,
     n_realizations = n_realizations,
@@ -904,6 +902,31 @@ evaluate_weather_generator <- function(
   )
 }
 
+#' Summarize one simulated realization
+#'
+#' Kept at package level: a function defined inside `.summarize_simulated_data()`
+#' would carry the data of all realizations to every worker.
+#'
+#' @param sim_i List of data frames, one per grid cell, of one realization.
+#' @param sim.datemat Data frame with the year, month and day of every date.
+#' @inheritParams .compute_timeseries_stats
+#' @return The list returned by `.compute_timeseries_stats()`.
+#' @keywords internal
+.summarize_one_realization <- function(sim_i, variables, mc_thresholds, sim.datemat,
+                                       heat_var, cold_var) {
+  sim_i <- dplyr::bind_rows(sim_i, .id = "id")
+  sim_i <- dplyr::mutate(sim_i, id = as.integer(.data$id))
+  sim_i <- dplyr::left_join(sim_i, sim.datemat, by = "date")
+
+  .compute_timeseries_stats(
+    data = sim_i,
+    variables = variables,
+    mc_thresholds = mc_thresholds,
+    heat_var = heat_var,
+    cold_var = cold_var
+  )
+}
+
 #' Summarize simulated weather data
 #' @keywords internal
 .summarize_simulated_data <- function(daily_sim, n_realizations, variables, mc_thresholds,
@@ -929,21 +952,6 @@ evaluate_weather_generator <- function(
     day = sim.parts$day
   )
 
-  .summarize_one_realization <- function(i, daily_sim, variables, mc_thresholds, sim.datemat,
-                                         heat_var, cold_var) {
-    sim_i <- dplyr::bind_rows(daily_sim[[i]], .id = "id")
-    sim_i <- dplyr::mutate(sim_i, id = as.integer(.data$id))
-    sim_i <- dplyr::left_join(sim_i, sim.datemat, by = "date")
-
-    .compute_timeseries_stats(
-      data = sim_i,
-      variables = variables,
-      mc_thresholds = mc_thresholds,
-      heat_var = heat_var,
-      cold_var = cold_var
-    )
-  }
-
   n_cores_use <- n_cores
   if (is.null(n_cores_use)) {
     n_cores_use <- parallel::detectCores(logical = FALSE)
@@ -954,6 +962,9 @@ evaluate_weather_generator <- function(
   n_cores_use <- min(as.integer(n_cores_use), n_realizations)
   use_parallel <- isTRUE(parallel) && n_cores_use > 1L && n_realizations > 1L
 
+  cores_note <- if (use_parallel) paste0(" on ", n_cores_use, " cores") else ""  # nolint: object_usage_linter. used in a .log() glue string
+  .log("Summarizing simulated data{cores_note}", verbose = verbose, tag = "EVAL")
+
   if (use_parallel) {
     cl <- parallel::makeCluster(n_cores_use)
     on.exit(parallel::stopCluster(cl), add = TRUE)
@@ -963,9 +974,9 @@ evaluate_weather_generator <- function(
     }
     sim.stats.list <- parallel::parLapply(
       cl,
-      seq_len(n_realizations),
+      # Without names, as in the sequential branch, so realizations are numbered.
+      unname(daily_sim[seq_len(n_realizations)]),
       .summarize_one_realization,
-      daily_sim = daily_sim,
       variables = variables,
       mc_thresholds = mc_thresholds,
       sim.datemat = sim.datemat,
@@ -976,8 +987,7 @@ evaluate_weather_generator <- function(
     sim.stats.list <- vector("list", n_realizations)
     for (i in seq_len(n_realizations)) {
       sim.stats.list[[i]] <- .summarize_one_realization(
-        i = i,
-        daily_sim = daily_sim,
+        sim_i = daily_sim[[i]],
         variables = variables,
         mc_thresholds = mc_thresholds,
         sim.datemat = sim.datemat,

@@ -229,6 +229,26 @@ testthat::test_that("run wrapper forwards presentation controls independently of
   testthat::expect_identical(calls$evaluate$plot_style, style)
 })
 
+testthat::test_that("run wrapper applies the parallel settings to generation and evaluation", {
+  inputs <- make_generator_inputs()
+  calls <- new.env(parent = emptyenv())
+  .local_mock_run_steps(calls)
+  run <- function(...) {
+    run_weather_generator(inputs$obs_data, inputs$obs_grid, inputs$obs_dates,
+      out_dir = tempdir(), config = .run_config(...))
+  }
+
+  run(parallel = TRUE, n_cores = 2L)
+  for (step in c("generate", "evaluate")) {
+    testthat::expect_true(calls[[step]]$parallel)
+    testthat::expect_identical(calls[[step]]$n_cores, 2L)
+  }
+
+  run(parallel = FALSE)
+  testthat::expect_false(calls$evaluate$parallel)
+  testthat::expect_null(calls$evaluate$n_cores)
+})
+
 testthat::test_that("run_weather_generator rejects a malformed config", {
   inputs <- make_generator_inputs()
 

@@ -1073,6 +1073,32 @@ testthat::test_that("evaluate_weather_generator prints no table, whatever verbos
 # .build_plot_data(). Small fixtures keep these checks fast.
 # ==============================================================================
 
+testthat::test_that("simulated data are summarized alike in parallel and in sequence", {
+  set.seed(5)
+  dates <- seq.Date(as.Date("2011-01-01"), by = "day", length.out = 365L * 2L)
+  daily_sim <- lapply(1:3, function(r) {
+    lapply(1:2, function(i) make_test_grid_df(dates, id_shift = i + r))
+  })
+  names(daily_sim) <- paste0("rlz_", 1:3)
+  thresholds <- .summarize_observed_data(
+    daily_sim[[1]], variables = c("precip", "temp"), grid_count = 2L,
+    wet_quantile = 0.2, extreme_quantile = 0.8, heat_var = "temp", cold_var = "temp"
+  )$mc_thresholds
+
+  summarize <- function(...) {
+    .summarize_simulated_data(
+      daily_sim, n_realizations = 3L, variables = c("precip", "temp"),
+      mc_thresholds = thresholds,
+      heat_var = "temp", cold_var = "temp", seed = 1, ...
+    )
+  }
+
+  testthat::expect_identical(
+    summarize(parallel = TRUE, n_cores = 2L),
+    summarize(parallel = FALSE)
+  )
+})
+
 testthat::test_that("evaluate_weather_generator produces a full assessment without mocks", {
 
   # Plot construction draws to the active device; keep it off the filesystem.

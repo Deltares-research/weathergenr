@@ -33,6 +33,7 @@ heat waves and cold spells of the ensemble check.
 \code{list(wet_threshold = NULL)} evaluates with the \code{wet_q} quantile; without the
 entry the evaluation uses its default of 1 mm/day.
 \code{obs_period} restricts the observations for both generation and evaluation.
+\code{parallel} and \code{n_cores} also apply to both.
 With \verb{save_plots = FALSE, return_plots = TRUE}, generation diagnostics are in
 \code{gen_output$plots} and evaluation diagnostics are in \code{evaluation}, ready for
 \code{\link[=export_weather_plot]{export_weather_plot()}}. Presentation controls are not scientific parameters.
