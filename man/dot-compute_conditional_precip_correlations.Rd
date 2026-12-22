@@ -11,12 +11,11 @@
   wet_def = c("gt0", "monthly_quantile"),
   use_anom = TRUE,
   use_log_precip_on_wet = TRUE,
-  method = "pearson",
   min_pairs = 50
 )
 }
 \arguments{
-\item{data}{Data frame with daily values and \code{date}/\code{id} columns.}
+\item{data}{Data frame with daily values and \code{date}/\code{id}/\code{mon} columns.}
 
 \item{variables}{Character vector of variable names (must include \code{"precip"}).}
 
@@ -27,8 +26,6 @@
 \item{use_anom}{Logical; subtract the monthly means of the regime's days before correlation.}
 
 \item{use_log_precip_on_wet}{Logical; apply \code{log1p} to precip on wet days.}
-
-\item{method}{Correlation method passed to \code{stats::cor}.}
 
 \item{min_pairs}{Minimum number of paired values required to report a correlation.}
 }

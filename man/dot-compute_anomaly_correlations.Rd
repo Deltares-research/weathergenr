@@ -2,19 +2,21 @@
 % Please edit documentation in R/evaluate_generator.R
 \name{.compute_anomaly_correlations}
 \alias{.compute_anomaly_correlations}
-\title{Compute correlation matrix on monthly anomalies}
+\title{Correlate monthly anomalies between grid cells and between variables}
 \usage{
 .compute_anomaly_correlations(data, variables)
 }
 \arguments{
-\item{data}{Data frame with \code{date}, \code{id}, and variables.}
+\item{data}{Data frame with \code{date}, \code{id}, \code{mon} and the variables.}
 
 \item{variables}{Character vector of variable names to correlate.}
 }
 \value{
-Long-format data frame of upper-triangle pairwise correlations.
+Data frame with one row per pair: \code{id1}, \code{variable1}, \code{id2},
+\code{variable2} and \code{value}.
 }
 \description{
-Compute correlation matrix on monthly anomalies
+Computes only the pairs that the evaluation reports: the same variable in two
+grid cells, and two variables in the same grid cell.
 }
 \keyword{internal}

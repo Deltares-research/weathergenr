@@ -1107,7 +1107,6 @@ evaluate_weather_generator <- function(
     wet_def = "monthly_quantile",
     use_anom = TRUE,
     use_log_precip_on_wet = TRUE,
-    method = "pearson",
     min_pairs = 50
   )
 
@@ -1196,40 +1195,121 @@ evaluate_weather_generator <- function(
     )
 }
 
-#' Compute correlation matrix on monthly anomalies
+#' Sort daily data by grid cell and date
 #'
-#' @param data Data frame with `date`, `id`, and variables.
+#' @param data Data frame with columns `id` and `date`.
+#' @return `data` in the order of `id` and `date`; unchanged when already sorted.
+#' @keywords internal
+.sort_days <- function(data) {
+  id <- as.numeric(data$id)
+  date <- as.numeric(data$date)
+  n <- length(id)
+  same <- id[-1] == id[-n]
+  if (all((same & date[-1] >= date[-n]) | id[-1] > id[-n])) return(data)
+  data[order(id, date), , drop = FALSE]
+}
+
+#' Arrange daily values as one matrix per variable
+#'
+#' One row per day and one column per grid cell, so that a column is the series
+#' of a cell and a statistic of all cells takes one matrix operation.
+#'
+#' @param data Data frame with one row per grid cell and day, and columns `id`,
+#'   `date`, `mon` and `variables`. All grid cells share the same dates.
+#' @param variables Character vector of column names.
+#' @return List with `ids`, the grid cells in column order; `mon`, the month of
+#'   each row; and `values`, a list of matrices named by variable.
+#' @keywords internal
+.daily_matrices <- function(data, variables) {
+  data <- .sort_days(data)
+  ids <- unique(data$id)
+  n_days <- nrow(data) / length(ids)
+  if (any(tabulate(match(data$id, ids)) != n_days)) {
+    stop("All grid cells must have the same number of days", call. = FALSE)
+  }
+  list(
+    ids = ids,
+    mon = data$mon[seq_len(n_days)],
+    values = lapply(
+      stats::setNames(variables, variables),
+      function(v) matrix(as.numeric(data[[v]]), nrow = n_days)
+    )
+  )
+}
+
+#' Subtract the monthly mean of each column
+#'
+#' @param x Matrix with one row per day.
+#' @param mon Month of each row.
+#' @return Matrix of departures from the mean of all days of the same month and
+#'   column; missing values are ignored and stay missing.
+#' @keywords internal
+.monthly_anomalies <- function(x, mon) {
+  row <- match(mon, sort(unique(mon)))
+  days <- rowsum(1 * !is.na(x), mon)
+  # The second pass removes the rounding error of the first mean, so that a
+  # constant series gives anomalies of exactly zero.
+  for (pass in 1:2) {
+    x <- x - (rowsum(x, mon, na.rm = TRUE) / days)[row, , drop = FALSE]
+  }
+  x
+}
+
+#' Correlate the columns of a matrix
+#'
+#' @param x Matrix with one row per day.
+#' @return Matrix of Pearson correlations over the days on which both columns
+#'   have a value, `NA` for a constant column.
+#' @keywords internal
+.cor_matrix <- function(x) {
+  # A constant column gives the NA that is wanted here, and a warning.
+  suppressWarnings(
+    stats::cor(x, use = if (anyNA(x)) "pairwise.complete.obs" else "everything")
+  )
+}
+
+#' Correlate monthly anomalies between grid cells and between variables
+#'
+#' Computes only the pairs that the evaluation reports: the same variable in two
+#' grid cells, and two variables in the same grid cell.
+#'
+#' @param data Data frame with `date`, `id`, `mon` and the variables.
 #' @param variables Character vector of variable names to correlate.
-#' @return Long-format data frame of upper-triangle pairwise correlations.
+#' @return Data frame with one row per pair: `id1`, `variable1`, `id2`,
+#'   `variable2` and `value`.
 #' @keywords internal
 .compute_anomaly_correlations <- function(data, variables) {
 
-  dat2 <- data %>%
-    tidyr::pivot_longer(
-      cols = dplyr::all_of(variables),
-      names_to = "variable",
-      values_to = "value"
-    ) %>%
-    dplyr::group_by(.data$id, .data$mon, .data$variable) %>%
-    dplyr::mutate(value = value - mean(value, na.rm = TRUE)) %>%
-    dplyr::ungroup() %>%
-    tidyr::unite("id.variable", "id", "variable", sep = ":") %>%
-    dplyr::select("date", "id.variable", "value") %>%
-    tidyr::pivot_wider(names_from = "id.variable", values_from = "value") %>%
-    dplyr::arrange(.data$date)
+  days <- .daily_matrices(data, variables)
+  anomalies <- lapply(days$values, .monthly_anomalies, mon = days$mon)
+  n_ids <- length(days$ids)
+  n_vars <- length(variables)
 
-  mat <- as.matrix(dat2 %>% dplyr::select(-"date"))
-  cmat <- stats::cor(mat, use = "pairwise.complete.obs", method = "pearson")
+  # Two grid cells, the same variable
+  between_cells <- lapply(seq_len(n_vars), function(k) {
+    r <- .cor_matrix(anomalies[[k]])
+    pair <- which(upper.tri(r), arr.ind = TRUE)
+    data.frame(i1 = pair[, 1L], v1 = rep(k, nrow(pair)), i2 = pair[, 2L], v2 = rep(k, nrow(pair)),
+               value = r[pair], row.names = NULL)
+  })
 
-  tri <- upper.tri(cmat, diag = FALSE)
+  # Two variables, the same grid cell
+  pair <- which(upper.tri(diag(n_vars)), arr.ind = TRUE)
+  between_variables <- lapply(seq_len(n_ids), function(i) {
+    r <- .cor_matrix(vapply(anomalies, function(x) x[, i], numeric(length(days$mon))))
+    data.frame(i1 = rep(i, nrow(pair)), v1 = pair[, 1L], i2 = rep(i, nrow(pair)), v2 = pair[, 2L],
+               value = r[pair], row.names = NULL)
+  })
 
+  out <- do.call(rbind, c(between_cells, between_variables))
+  out <- out[order(out$i2, out$v2, out$i1, out$v1), ]
   dplyr::tibble(
-    id.variable1 = colnames(cmat)[row(cmat)[tri]],
-    id.variable2 = colnames(cmat)[col(cmat)[tri]],
-    value = cmat[tri]
-  ) %>%
-    tidyr::separate("id.variable1", c("id1", "variable1"), sep = ":") %>%
-    tidyr::separate("id.variable2", c("id2", "variable2"), sep = ":")
+    id1 = as.character(days$ids)[out$i1],
+    variable1 = variables[out$v1],
+    id2 = as.character(days$ids)[out$i2],
+    variable2 = variables[out$v2],
+    value = out$value
+  )
 }
 
 #' Conditional precip-X correlations within each grid
@@ -1238,13 +1318,12 @@ evaluate_weather_generator <- function(
 #' are then subtracted within the days of each regime, so a correlation reflects
 #' day-to-day departures and not the seasonal cycle of that regime.
 #'
-#' @param data Data frame with daily values and `date`/`id` columns.
+#' @param data Data frame with daily values and `date`/`id`/`mon` columns.
 #' @param variables Character vector of variable names (must include `"precip"`).
 #' @param mc_thresholds Optional wet-day thresholds (required for `wet_def = "monthly_quantile"`).
 #' @param wet_def Wet-day definition: `"gt0"` or `"monthly_quantile"`.
 #' @param use_anom Logical; subtract the monthly means of the regime's days before correlation.
 #' @param use_log_precip_on_wet Logical; apply `log1p` to precip on wet days.
-#' @param method Correlation method passed to `stats::cor`.
 #' @param min_pairs Minimum number of paired values required to report a correlation.
 #' @return Data frame of conditional correlations by grid, regime, and variable.
 #' @keywords internal
@@ -1254,7 +1333,6 @@ evaluate_weather_generator <- function(
                                                      wet_def = c("gt0", "monthly_quantile"),
                                                      use_anom = TRUE,
                                                      use_log_precip_on_wet = TRUE,
-                                                     method = "pearson",
                                                      min_pairs = 50) {
 
   wet_def <- match.arg(wet_def)
@@ -1271,108 +1349,69 @@ evaluate_weather_generator <- function(
     ))
   }
 
-  # The per-cell block below reads the threshold from df_id$wet.th.
+  days <- .daily_matrices(data, c("precip", targets))
+
+  # As for the day counts: without a usable threshold, a day is wet above 0.
+  limits <- matrix(0, nrow = 12L, ncol = length(days$ids))
   if (wet_def == "monthly_quantile") {
     if (is.null(mc_thresholds)) stop("mc_thresholds required when wet_def='monthly_quantile'", call. = FALSE)
-    data <- data %>% dplyr::left_join(mc_thresholds, by = c("id", "mon"))
+    at <- cbind(mc_thresholds$mon, match(mc_thresholds$id, days$ids))
+    usable <- !is.na(at[, 2L]) & is.finite(mc_thresholds$wet.th) & mc_thresholds$wet.th > 0
+    limits[at[usable, , drop = FALSE]] <- mc_thresholds$wet.th[usable]
   }
 
-  by_id <- split(data, data$id)
-
-  out2 <- lapply(by_id, function(df_id) {
-
-    # As for the day counts: without a usable threshold, a day is wet above 0.
-    threshold <- if (wet_def == "monthly_quantile") {
-      ifelse(is.finite(df_id$wet.th) & df_id$wet.th > 0, df_id$wet.th, 0)
-    } else {
-      0
+  .safe_cor <- function(x, y) {
+    ok <- is.finite(x) & is.finite(y)
+    if (!all(ok)) {
+      x <- x[ok]
+      y <- y[ok]
     }
-    wet_flag <- !is.na(df_id$precip) & df_id$precip > threshold
-    dry_flag <- !wet_flag & !is.na(df_id$precip)
+    # A constant series, such as dry days without any rain, has no correlation.
+    if (length(x) < max(min_pairs, 2L) || all(x == x[1L]) || all(y == y[1L])) return(NA_real_)
+    stats::cor(x, y)
+  }
+  n_pairs <- function(x, y) sum(is.finite(x) & is.finite(y))
 
-    anomaly <- function(x, keep) {
-      x <- x[keep]
-      if (!use_anom) return(x)
-      x - stats::ave(x, df_id$mon[keep], FUN = function(v) mean(v, na.rm = TRUE))
+  results <- lapply(seq_along(days$ids), function(i) {
+    daily <- vapply(days$values, function(x) x[, i], numeric(length(days$mon)))
+    precip <- daily[, "precip"]
+    wet <- precip > limits[days$mon, i]
+    log_daily <- daily
+    if (use_log_precip_on_wet) log_daily[, "precip"] <- log1p(pmax(precip, 0))
+
+    # The rows of a regime, with the monthly means of its days subtracted
+    regime <- function(values, keep) {
+      values <- values[keep, , drop = FALSE]
+      if (use_anom && length(keep) > 0L) .monthly_anomalies(values, days$mon[keep]) else values
     }
-
-    .safe_cor <- function(x, y) {
-      ok <- is.finite(x) & is.finite(y)
-      n <- sum(ok)
-      # A constant series, such as dry days without any rain, has no correlation.
-      if (n < min_pairs || stats::sd(x[ok]) == 0 || stats::sd(y[ok]) == 0) {
-        return(c(value = NA_real_, n = n))
-      }
-      c(value = stats::cor(x[ok], y[ok], method = method), n = n)
-    }
-
-    lapply(targets, function(v) {
-
-      regime_cor <- function(precip, keep) {
-        .safe_cor(anomaly(precip, keep), anomaly(df_id[[v]], keep))
-      }
-      res_all <- regime_cor(df_id$precip, rep(TRUE, nrow(df_id)))
-      p_wet <- if (use_log_precip_on_wet) log1p(pmax(df_id$precip, 0)) else df_id$precip
-      tr_wet <- if (use_log_precip_on_wet) "log1p_precip" else "precip"
-      res_wet <- regime_cor(p_wet, wet_flag)
-      res_dry <- regime_cor(df_id$precip, dry_flag)
-
-      dplyr::tibble(
-        id1 = df_id$id[1],
-        variable1 = "precip",
-        id2 = df_id$id[1],
-        variable2 = v,
-        regime = c("all", "wet", "dry"),
-        transform = c("precip", tr_wet, "precip"),
-        value = c(res_all["value"], res_wet["value"], res_dry["value"]),
-        n = c(as.integer(res_all["n"]), as.integer(res_wet["n"]), as.integer(res_dry["n"]))
-      )
-    }) %>% dplyr::bind_rows()
-
-  }) %>% dplyr::bind_rows()
-
-  out2
-}
-
-
-#' Filter correlations by type (cross-grid or inter-variable)
-#'
-#' @param cor_data Data frame of correlations.
-#' @param same_var Logical; require same-variable pairs.
-#' @param same_id Logical; require same-grid pairs.
-#' @param allowed_pairs Character vector of allowed pair keys.
-#' @param pair_type `"id"` for grid pairs or `"variable"` for variable pairs.
-#' @return Filtered data frame of correlations.
-#' @keywords internal
-.filter_correlation_pairs <- function(cor_data, same_var, same_id, allowed_pairs, pair_type) {
-
-  result <- cor_data %>%
-    dplyr::filter(
-      (.data$variable1 == .data$variable2) == same_var,
-      (.data$id1 == .data$id2) == same_id
+    series <- list(
+      all = regime(daily, seq_along(wet)),
+      wet = regime(log_daily, which(wet)),
+      dry = regime(daily, which(!wet))
     )
+    over <- function(fun, type) {
+      vapply(targets, function(v) {
+        vapply(series, function(x) fun(x[, "precip"], x[, v]), type)
+      }, rep(type, length(series)))
+    }
+    list(value = over(.safe_cor, numeric(1)), n = over(n_pairs, integer(1)))
+  })
 
-  if (pair_type == "id") {
-    result <- result %>%
-      dplyr::mutate(
-        pair = paste(pmin(.data$id1, .data$id2), pmax(.data$id1, .data$id2), sep = ":")
-      ) %>%
-      dplyr::filter(.data$pair %in% allowed_pairs) %>%
-      dplyr::select(-"pair")
-
-  } else if (pair_type == "variable") {
-    result <- result %>%
-      dplyr::mutate(
-        pair = paste(pmin(.data$variable1, .data$variable2),
-                     pmax(.data$variable1, .data$variable2), sep = ":"),
-        variable = .data$pair
-      ) %>%
-      dplyr::filter(.data$pair %in% allowed_pairs) %>%
-      dplyr::select(-"pair")
-  }
-
-  result
+  # Each result has one row per regime and one column per variable.
+  shape <- expand.grid(regime = c("all", "wet", "dry"), variable = targets, id = seq_along(days$ids),
+                       stringsAsFactors = FALSE)
+  dplyr::tibble(
+    id1 = days$ids[shape$id],
+    variable1 = "precip",
+    id2 = days$ids[shape$id],
+    variable2 = shape$variable,
+    regime = shape$regime,
+    transform = ifelse(shape$regime == "wet" & use_log_precip_on_wet, "log1p_precip", "precip"),
+    value = unlist(lapply(results, `[[`, "value"), use.names = FALSE),
+    n = unlist(lapply(results, `[[`, "n"), use.names = FALSE)
+  )
 }
+
 
 #' Build data for plotting
 #'
@@ -1412,64 +1451,14 @@ evaluate_weather_generator <- function(
       suffix = c("_sim", "_obs")
     )
 
-  # ---------------------------------------------------------------------------
-  # Robust ID + variable pairing without assuming ids are 1..n
-  # ---------------------------------------------------------------------------
-
-  # Prefer IDs from the observed long data if available; otherwise infer from correlations
-  ids_from_obs <- NULL
-  if (!is.null(obs_results$data) && "id" %in% names(obs_results$data)) {
-    ids_from_obs <- sort(unique(obs_results$data$id))
-  }
-
-  ids_from_cor <- NULL
-  if (nrow(stats.allcor) > 0) {
-    ids_from_cor <- sort(unique(c(stats.allcor$id1, stats.allcor$id2)))
-  }
-
-  ids <- ids_from_obs
-  if (is.null(ids) || length(ids) == 0) ids <- ids_from_cor
-  if (is.null(ids) || length(ids) < 2) {
-    # no meaningful cross-grid pairs can be formed
-    ids <- unique(ids)
-  }
-
-  # Allowed grid-pair keys (order-invariant)
-  id_pairs_allowed <- character(0)
-  if (!is.null(ids) && length(ids) >= 2) {
-    id_pairs_allowed <- apply(utils::combn(ids, 2), 2, function(x) paste(x[1], x[2], sep = ":"))
-  }
-
-  # Allowed variable-pair keys (order-invariant)
-  vars_use <- unique(as.character(variables))
-  var_pairs_allowed <- character(0)
-  if (length(vars_use) >= 2) {
-    var_pairs_allowed <- apply(utils::combn(sort(vars_use), 2), 2, function(x) paste(x[1], x[2], sep = ":"))
-  }
-
-  # ---------------------------------------------------------------------------
-  # Cross-grid correlations: same variable, different grids
-  # ---------------------------------------------------------------------------
-
-  stats.crosscor <- .filter_correlation_pairs(
-    cor_data = stats.allcor,
-    same_var = TRUE,
-    same_id = FALSE,
-    allowed_pairs = id_pairs_allowed,
-    pair_type = "id"
-  )
-
-  # ---------------------------------------------------------------------------
-  # Inter-variable correlations: same grid, different variables
-  # ---------------------------------------------------------------------------
-
-  stats.intercor <- .filter_correlation_pairs(
-    cor_data = stats.allcor,
-    same_var = FALSE,
-    same_id = TRUE,
-    allowed_pairs = var_pairs_allowed,
-    pair_type = "variable"
-  )
+  # The same variable in two grid cells, and two variables in one grid cell
+  stats.crosscor <- dplyr::filter(stats.allcor, .data$variable1 == .data$variable2)
+  stats.intercor <- stats.allcor %>%
+    dplyr::filter(.data$variable1 != .data$variable2) %>%
+    dplyr::mutate(
+      variable = paste(pmin(.data$variable1, .data$variable2),
+                       pmax(.data$variable1, .data$variable2), sep = ":")
+    )
 
   # ---------------------------------------------------------------------------
   # Wet/dry statistics

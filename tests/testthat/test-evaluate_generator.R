@@ -1069,8 +1069,8 @@ testthat::test_that("evaluate_weather_generator prints no table, whatever verbos
 # .summarize_observed_data(), .summarize_simulated_data(),
 # .ensemble_tables(), .compute_timeseries_stats(),
 # .summarize_grouped_stats(), .compute_anomaly_correlations(),
-# .compute_conditional_precip_correlations(), .filter_correlation_pairs() and
-# .build_plot_data(). Small fixtures keep these checks fast.
+# .compute_conditional_precip_correlations() and .build_plot_data(). Small
+# fixtures keep these checks fast.
 # ==============================================================================
 
 testthat::test_that("simulated data are summarized alike in parallel and in sequence", {
@@ -1403,6 +1403,41 @@ testthat::test_that("wet_threshold sets wet days and spells in both series", {
   testthat::expect_equal(wet_per_year(out), 365 * 2 / 5)
   # The monthly quantile also counts the 0.6 mm days as wet.
   testthat::expect_gte(wet_per_year(run(NULL)), 365 * 3 / 5)
+})
+
+testthat::test_that("correlations cover every pair of cells and of variables", {
+  # Eleven cells, because the text "10" sorts before "2".
+  .set_seed_fixed_kind(21)
+  dates <- generate_noleap_dates("2001-01-01", 2 * 365)
+  mon <- as.integer(format(dates, "%m"))
+  cells <- lapply(1:11, function(i) {
+    data.frame(id = i, date = dates, mon = mon,
+               precip = stats::rexp(length(dates)), temp = mon + stats::rnorm(length(dates)))
+  })
+  cells[[3]]$temp[5:40] <- NA
+  cells[[4]]$precip <- 0
+  out <- testthat::expect_no_warning(
+    .compute_anomaly_correlations(do.call(rbind, cells), c("precip", "temp")))
+
+  same_variable <- out$variable1 == out$variable2
+  testthat::expect_equal(sum(same_variable), 2 * choose(11, 2))
+  testthat::expect_equal(sum(!same_variable), 11)
+  testthat::expect_true(all((out$id1 == out$id2) != same_variable))
+  testthat::expect_false(anyDuplicated(out[c("id1", "variable1", "id2", "variable2")]) > 0)
+
+  anomaly <- function(x) x - stats::ave(x, mon, FUN = function(v) mean(v, na.rm = TRUE))
+  value <- function(i, j, a, b) {
+    out$value[out$id1 == i & out$id2 == j & out$variable1 == a & out$variable2 == b]
+  }
+  expected <- function(i, j, a, b) {
+    stats::cor(anomaly(cells[[i]][[a]]), anomaly(cells[[j]][[b]]), use = "complete.obs")
+  }
+  testthat::expect_equal(value(2, 10, "temp", "temp"), expected(2, 10, "temp", "temp"))
+  testthat::expect_equal(value(3, 11, "temp", "temp"), expected(3, 11, "temp", "temp"))
+  testthat::expect_equal(value(3, 3, "precip", "temp"), expected(3, 3, "precip", "temp"))
+  # A cell without precipitation has no correlation.
+  testthat::expect_true(is.na(value(4, 4, "precip", "temp")))
+  testthat::expect_true(all(is.na(out$value[out$id1 == "4" & out$variable2 == "precip"])))
 })
 
 testthat::test_that("conditional correlations split days on precipitation, not on its anomaly", {
