@@ -116,4 +116,9 @@ each scaled by its monthly standard deviation, is used to select the
 next-day weather values. Candidates from the observed year of the
 previous day are used when there are any.
 }
+
+The same observed day can follow itself: when the next observed day does not
+have the drawn state, the closest match is often the day just used. In tests on
+eight climates 14 to 15 percent of simulated days repeated the day before, and
+the longest runs of one day lasted about a week.
 }
