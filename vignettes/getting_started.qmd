@@ -109,16 +109,16 @@ The generator draws every simulated day from the observed record, so the record 
 The generator follows the semiparametric approach of [Steinschneider and Brown (2013)](https://doi.org/10.1002/wrcr.20528), adapted to gridded data, and works at two time scales.
 
 **Annual scale.**
-A wavelet autoregressive model (WARM) simulates basin-average annual precipitation.
+The generator summarizes annual precipitation of all grid cells in a few principal components, three by default (`n_components`).
+The first component is close to the basin average; the others describe differences between parts of the basin.
+A wavelet autoregressive model (WARM) simulates each component.
 It reproduces year-to-year and multi-year variability, so runs of wet or dry years can occur in a realization in a way they would not if each year were drawn independently.
-The generator simulates a large pool of candidate annual series and keeps those that match the observed annual mean, standard deviation, both tails and wavelet spectrum.
+For each component, the generator simulates a large pool of candidate annual series and keeps those that match the observed mean, standard deviation, both tails and wavelet spectrum.
 
 **Daily scale.**
-For each simulated year, the generator selects the observed years whose annual precipitation is closest to the simulated value, and gives the closest years the most weight.
+For each simulated year, the generator selects the observed years whose components are closest to the simulated ones, and gives the closest years the most weight.
 It then builds the year day by day.
-On 60 percent of days the simulation continues with the day that followed the previous one in the observed record, which carries observed day-to-day persistence into the simulation.
-On the other days it jumps to another part of the record.
-A three-state Markov chain (dry, wet, extreme), fitted by month to the selected years, sets the state of the new day.
+A three-state Markov chain (dry, wet, extreme), fitted by month to the selected years, sets the state of each new day.
 A nearest-neighbour step then picks, from days near the same calendar date in those years, an observed day that makes the same state transition and whose preceding day resembles the previous simulated day in basin-average precipitation and temperature.
 
 The output of this step is not a set of new weather values.

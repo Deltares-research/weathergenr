@@ -519,42 +519,25 @@ testthat::test_that("resampled days come only from the nearest observed years", 
   testthat::expect_true(all(format(out[1:365], "%Y") %in% nearest))
 })
 
-testthat::test_that("most simulated days continue with the next observed day", {
+testthat::test_that("a one-column matrix of annual targets equals a vector", {
   inputs <- .toy_resample_inputs()
-  pos <- match(do.call(resample_weather_dates, inputs), inputs$obs_dates_df$date)
-  step <- diff(pos)[-365]
+  ref <- do.call(resample_weather_dates, inputs)
+  inputs$sim_annual_precip <- cbind(inputs$sim_annual_precip)
+  inputs$obs_annual_precip <- cbind(inputs$obs_annual_precip)
 
-  # 60 percent by rule, plus jumps that land on the next observed day
-  testthat::expect_gt(mean(step == 1), 0.60)
-  testthat::expect_lt(mean(step == 1), 0.90)
-  # A day is repeated only when no other day offers the drawn transition
-  testthat::expect_lt(mean(step == 0), 0.02)
+  testthat::expect_identical(do.call(resample_weather_dates, inputs), ref)
 })
 
-testthat::test_that(".coupled_state turns observed transitions into the adjusted probabilities", {
-  p <- c(0.6, 0.3, 0.1)
-  q <- c(0.8, 0.15, 0.05)
-  u <- (seq_len(400) - 0.5) / 400
-  grid <- expand.grid(keep = u, draw = u[c(TRUE, rep(FALSE, 9))])
+testthat::test_that("analogue years are nearest over all annual components", {
+  inputs <- .toy_resample_inputs()
+  # The first column does not separate the years; the second points at 2001-2004
+  inputs$obs_annual_precip <- cbind(rep(0, 10), 1:10)
+  inputs$sim_annual_precip <- cbind(c(0, 0), c(1, 1))
+  out <- do.call(resample_weather_dates, inputs)
+  testthat::expect_true(all(format(out, "%Y") %in% 2001:2004))
 
-  # Share of each final state, for observed states occurring with probability p
-  final <- rowSums(vapply(0:2, function(s) {
-    new <- mapply(.coupled_state, u_keep = grid$keep, u_draw = grid$draw,
-                  MoreArgs = list(state = s, p = p, q = q))
-    new[is.na(new)] <- s
-    p[s + 1L] * tabulate(new + 1L, 3L) / length(new)
-  }, numeric(3)))
-
-  testthat::expect_equal(final, q, tolerance = 0.01)
-  testthat::expect_identical(.coupled_state(1L, p, p, 0.999, 0.5), NA_integer_)
-})
-
-testthat::test_that("candidate weights scale the rank probabilities", {
-  cand <- cbind(1:3, 0)
-  draw <- function(u) .knn_draw_one_rank(cand, c(1, 0), 3L, c(1, 1), u, candidate_weight = c(0, 2, 3))
-
-  # Rank probabilities 1, 1/2, 1/3 times the weights give 0, 1, 1
-  testthat::expect_identical(vapply(c(0.25, 0.49, 0.51, 0.99), draw, integer(1)), c(2L, 2L, 3L, 3L))
+  inputs$sim_annual_precip <- c(1, 1)
+  testthat::expect_error(do.call(resample_weather_dates, inputs), "same number of columns")
 })
 
 testthat::test_that("weighted statistics match repeating the observations", {
