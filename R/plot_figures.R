@@ -152,7 +152,7 @@
           widths = spec$widths, guides = "collect",
           heights = grid::unit(c(spec$legend_height, spec$heights),
                                c("mm", rep("null", length(spec$heights)))))
-        figure <- figure & theme(legend.position = "top", legend.justification = "left",
+        figure <- figure & theme(legend.position = "top", legend.justification = "right",
                                  legend.margin = margin(0, 0, 0, 0))
       }
     }
