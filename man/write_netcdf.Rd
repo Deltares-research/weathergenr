@@ -72,3 +72,23 @@ Invisibly returns the written file path.
 Writes gridded climate/weather time series to a NetCDF file using a template NetCDF
 as the schema source (dimensions, spatial reference variable, and global attributes).
 }
+\examples{
+nc_file <- system.file("extdata", "ntoum_era5_data.nc", package = "weathergenr")
+obs <- read_netcdf(nc_file, var = c("precip", "temp"))
+path <- write_netcdf(
+  data = lapply(obs$data, as.list),
+  grid = obs$grid,
+  out_dir = tempdir(),
+  origin_date = obs$date[1],
+  dates = obs$date,
+  calendar = "standard",
+  template_path = nc_file,
+  file_prefix = "example"
+)
+basename(path)
+
+}
+\seealso{
+\code{\link{read_netcdf}}, and \code{\link{prepare_evaluation_data}}
+for the daily values of a realization.
+}

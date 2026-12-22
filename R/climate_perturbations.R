@@ -142,7 +142,22 @@
 #'
 #' Otherwise, the list of per-grid data.frames is returned directly.
 #'
-#' @seealso [adjust_precipitation_qm()], [calculate_monthly_pet()]
+#' @seealso [run_climate_perturbations()] for several scenarios over an ensemble,
+#'   [adjust_precipitation_qm()], [calculate_monthly_pet()]
+#'
+#' @examples
+#' nc_file <- system.file("extdata", "ntoum_era5_data.nc", package = "weathergenr")
+#' obs <- read_netcdf(nc_file, var = c("precip", "temp", "temp_min", "temp_max"),
+#'                    keep_leap_day = FALSE)
+#'
+#' # 20 percent less rain on wet days and 2 degrees warmer, for two grid cells
+#' future <- apply_climate_perturbations(
+#'   data = obs$data[1:2], grid = obs$grid[1:2, ], date = obs$date,
+#'   precip_mean_factor = rep(0.8, 12), precip_var_factor = rep(1, 12),
+#'   temp_delta = rep(2, 12), seed = 1, verbose = FALSE
+#' )
+#' colMeans(obs$data[[1]])
+#' colMeans(future$data[[1]])
 #'
 #' @export
 apply_climate_perturbations <- function(
@@ -661,6 +676,26 @@ apply_climate_perturbations <- function(
 #' @return A list with `data` (named perturbed ensembles) and `plots` (the
 #'   comparison figures).
 #' @seealso [plot_perturbation_ensemble()], [run_weather_generator()]
+#'
+#' @examples
+#' \donttest{
+#' nc_file <- system.file("extdata", "ntoum_era5_data.nc", package = "weathergenr")
+#' obs <- read_netcdf(nc_file, var = c("precip", "temp", "temp_min", "temp_max"),
+#'                    keep_leap_day = FALSE)
+#'
+#' # The observed record stands in for an ensemble; use `sim_data` of
+#' # prepare_evaluation_data() to perturb generated weather
+#' out <- run_climate_perturbations(
+#'   baseline = list(obs$data[1:2]), grid = obs$grid[1:2, ], date = obs$date,
+#'   scenarios = list(
+#'     "Warm and dry" = list(precip_mean_factor = rep(0.85, 12), temp_delta = rep(2, 12)),
+#'     "Hot and wet" = list(precip_mean_factor = rep(1.15, 12), temp_delta = rep(4, 12))
+#'   ),
+#'   save_plots = FALSE
+#' )
+#' names(out$data)
+#' export_weather_plot(out$plots$perturbation_seasonal_cycle, tempfile(fileext = ".png"))
+#' }
 #' @export
 run_climate_perturbations <- function(baseline, grid, date, scenarios, out_dir = NULL,
                                      realization = NULL, save_plots = TRUE,

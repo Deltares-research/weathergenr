@@ -82,8 +82,8 @@
 #'
 #' Significance is therefore \emph{not} used to select components, for two
 #' reasons. There is no residual term to relegate a non-significant band to, so
-#' dropping one would discard variance rather than reclassify it -- on the
-#' packaged example \code{D1} carries 23 percent of the total. And on records of
+#' dropping one would discard variance rather than reclassify it -- in the area
+#' average of the packaged example \code{D1} carries about a fifth of the total. And on records of
 #' this length the CWT global-power test against a red-noise background detects
 #' nothing at any conventional level, so a selection rule would either never
 #' fire or would collapse the model to a single ARMA on the whole series,
@@ -91,7 +91,7 @@
 #'
 #' Note that MODWT MRA components are additive but not orthogonal, so their
 #' variances do not sum to the total; on the packaged example the cross-covariance
-#' accounts for 18 percent. \code{\link{simulate_warm}} corrects for this when
+#' accounts for about a fifth. \code{\link{simulate_warm}} corrects for this when
 #' recombining simulated components.
 #'
 #' Daily disaggregation currently requires \code{vars} to include
@@ -177,7 +177,7 @@
 #'   Note these are not independent of wet-day frequency: in a Markov chain,
 #'   time spent dry and time spent wet must trade off, so lengthening dry spells
 #'   alone lowers the wet-day fraction (on the packaged example, a
-#'   \code{dry_spell_factor} of 2 lowers it by about 10 percent), and with it
+#'   \code{dry_spell_factor} of 2 lowers it by about 14 percent), and with it
 #'   mean precipitation. That is a property of the chain rather than an artefact,
 #'   and nothing later in the generator corrects it. Adjust both factors together
 #'   to lengthen spells while holding the wet-day fraction roughly fixed.
@@ -190,7 +190,8 @@
 #' @param seed Optional integer seed for reproducibility. Used to initialize
 #'   RNG streams for annual (WARM) and daily resampling components.
 #' @param parallel Logical; if \code{TRUE}, run the daily disaggregation across
-#'   realizations in parallel using a PSOCK cluster.
+#'   realizations in parallel using a PSOCK cluster, and the wavelet spectra of
+#'   the WARM candidates as well.
 #' @param n_cores Optional integer number of cores for parallel execution. If
 #'   \code{NULL} and \code{parallel = TRUE}, defaults to
 #'   \code{max(1, parallel::detectCores() - 1)}.
@@ -225,9 +226,6 @@
 #'   Steinschneider & Brown (2013).
 #' @param plot_dpi Numeric; raster resolution for the diagnostic plots this
 #'   function writes (default 300). Ignored when \code{save_plots = FALSE}.
-#'   Matches the argument of the same name on
-#'   \code{\link{evaluate_weather_generator}}; before it existed here, the four
-#'   figures written by this function ignored the setting entirely.
 #' @param plot_device Optional graphics device passed to
 #'   \code{\link[ggplot2]{ggsave}}. \code{NULL} (the default) lets \code{ggsave()}
 #'   infer it from the file extension. Supplying a faster device, for example
@@ -241,33 +239,47 @@
 #'     analogues for each simulated day. Column names are \code{rlz_1}, \code{rlz_2}, ...}
 #'   \item{dates}{Vector of class \code{Date} giving the simulated daily time axis
 #'     (Feb 29 excluded).}
+#'   \item{plots}{Only with \code{return_plots = TRUE}: the named list of figures
+#'     described under that argument.}
+#' }
+#' The output holds dates, not weather values. \code{\link{prepare_evaluation_data}}
+#' turns them into daily values per grid cell.
+#'
+#' @section Saved files:
+#' The function writes these files to \code{out_dir}:
+#' \describe{
+#'   \item{\code{resampled_dates.csv}}{\code{resampled}, the observed date behind
+#'     each simulated day, with one column per realization.}
+#'   \item{\code{sim_dates.csv}}{\code{dates}, the simulated date of each row.}
+#'   \item{\code{*.png} and \code{figure_captions.md}}{Only with
+#'     \code{save_plots = TRUE}: the figures named under \code{return_plots} and
+#'     their captions.}
 #' }
 #'
+#' @seealso \code{\link{run_weather_generator}} to generate and evaluate in one
+#'   call, \code{\link{prepare_evaluation_data}} for daily values, and
+#'   \code{\link{evaluate_weather_generator}}.
+#'
 #' @examples
-#' \dontrun{
-#' # obs_data: list of grid-cell data.frames with columns precip/temp
-#' # obs_grid: data.frame with xind/yind/x/y
-#' # obs_dates: Date vector aligned with rows of each obs_data[[i]]
+#' \donttest{
+#' nc_file <- system.file("extdata", "ntoum_era5_data.nc", package = "weathergenr")
+#' obs <- read_netcdf(nc_file)
+#'
+#' # A small candidate pool keeps the example quick; use the default or more
 #' out <- generate_weather(
-#'   obs_data = obs_data,
-#'   obs_grid = obs_grid,
-#'   obs_dates = obs_dates,
+#'   obs_data = obs$data,
+#'   obs_grid = obs$grid,
+#'   obs_dates = obs$date,
 #'   vars = c("precip", "temp"),
+#'   n_years = 20,
 #'   start_year = 2020,
-#'   n_years = 30,
-#'   year_start_month = 10,
-#'   n_realizations = 20,
-#'   warm_var = "precip",
-#'   warm_signif = 0.90,
-#'   warm_pool_size = 5000,
-#'   wet_q = 0.20,
-#'   extreme_q = 0.80,
+#'   n_realizations = 2,
+#'   warm_pool_size = 500,
 #'   out_dir = tempdir(),
-#'   seed = 123,
-#'   parallel = TRUE,
-#'   n_cores = 4,
-#'   verbose = TRUE
+#'   save_plots = FALSE,
+#'   seed = 123
 #' )
+#' head(out$resampled)
 #' }
 #'
 #' @export
@@ -792,27 +804,10 @@ generate_weather <- function(
 #' @param obs_grid Observed grid metadata (e.g. \code{ncdata$grid}).
 #' @param obs_dates Observed dates (e.g. \code{ncdata$date}).
 #' @param out_dir Character. Output directory.
-#' @param config List. Full simulation/evaluation configuration. Entries are
-#'   forwarded to [generate_weather()] and [evaluate_weather_generator()] under
-#'   the same names, including `warm_filter_bounds`, `relax_order`,
-#'   `variable_labels`, `plot_dpi`, `plot_device`, `plot_style`, `plot_caption`,
-#'   `return_plots`, and `heat_var`, `cold_var`, `hot_q` and `cold_q` for the
-#'   heat waves and cold spells of the ensemble check.
-#'   `wet_threshold` applies to the evaluation only; generation always uses `wet_q`.
-#'   `list(wet_threshold = NULL)` evaluates with the `wet_q` quantile; without the
-#'   entry the evaluation uses its default of 1 mm/day.
-#'   `obs_period` restricts the observations for both generation and evaluation.
-#'   `parallel` and `n_cores` also apply to both.
-#'   With `save_plots = FALSE, return_plots = TRUE`, generation diagnostics are in
-#'   `gen_output$plots` and evaluation diagnostics are in `evaluation`, ready for
-#'   [export_weather_plot()]. Presentation controls are not scientific parameters.
-#'   `config$relax_priority` is
-#'   the superseded spelling of `config$relax_order` and still works, with a
-#'   warning. An entry that is absent
-#'   (`NULL`) is not forwarded at all, so it falls back to the receiving
-#'   function's default -- only `vars` and `n_realizations` are required. A
-#'   config therefore needs to name only what it wants to change.
-#' @param eval_max_grids Integer. Maximum number of grids to evaluate.
+#' @param config List of settings. Only `vars` and `n_realizations` are required.
+#'   See the Settings section.
+#' @param eval_max_grids Integer. Maximum number of grid cells to evaluate. With
+#'   more cells, a random sample of this size is used.
 #' @param log_messages Logical. If TRUE, save console output to
 #'   \code{log_YYYYMMDD_HHMMSS.txt} in \code{out_dir}.
 #'
@@ -832,6 +827,63 @@ generate_weather <- function(
 #' (`outside_ci`) and the difference of each realization from the observed value
 #' in the given `unit`. The returned tables have the full numbers and more
 #' columns.
+#'
+#' @section Settings:
+#' The entries of `config` have the names of the arguments of
+#' [generate_weather()] and [evaluate_weather_generator()], where each is
+#' described. An entry that is absent or `NULL` takes the default of that
+#' function, so a config needs to name only what it changes.
+#'
+#' * Generation and evaluation: `vars`, `n_realizations`, `year_start_month`,
+#'   `obs_period`, `wet_q`, `extreme_q`, `seed`, `parallel`, `n_cores` and
+#'   `verbose`.
+#' * Generation only: `n_years`, `start_year`, `warm_var`, `n_components`,
+#'   `warm_signif`, `warm_pool_size`, `warm_filter_bounds`, `relax_order`,
+#'   `dry_spell_factor` and `wet_spell_factor`.
+#' * Evaluation only: `variable_labels`, `wet_threshold`, `heat_var`, `cold_var`,
+#'   `hot_q` and `cold_q`. Generation always uses `wet_q` for its wet days.
+#'   `list(wet_threshold = NULL)` evaluates with the `wet_q` quantile; without
+#'   the entry the evaluation uses its default of 1 mm/day.
+#' * Figures: `save_plots`, `return_plots`, `plot_dpi`, `plot_device`,
+#'   `plot_style` and `plot_caption`. Set `save_plots` to `TRUE` or `FALSE`:
+#'   without the entry only the figures of the annual model are saved. The
+#'   evaluation figures are always in `evaluation`; `return_plots = TRUE` adds
+#'   those of the annual model as `gen_output$plots`.
+#'
+#' `relax_priority`, the former name of `relax_order`, still works with a
+#' warning. `annual_knn_n` is ignored, with a warning.
+#'
+#' @seealso [generate_weather()], [evaluate_weather_generator()],
+#'   [prepare_evaluation_data()] for the daily values of the realizations, and
+#'   [run_climate_perturbations()] for climate change scenarios.
+#'
+#' @examples
+#' \donttest{
+#' nc_file <- system.file("extdata", "ntoum_era5_data.nc", package = "weathergenr")
+#' obs <- read_netcdf(nc_file)
+#'
+#' # A small candidate pool and few cells keep the example quick
+#' config <- list(
+#'   vars = c("precip", "temp"),
+#'   n_realizations = 3,
+#'   n_years = 20,
+#'   warm_pool_size = 500,
+#'   seed = 123,
+#'   save_plots = FALSE
+#' )
+#' result <- run_weather_generator(
+#'   obs_data = obs$data, obs_grid = obs$grid, obs_dates = obs$date,
+#'   out_dir = tempdir(), config = config, eval_max_grids = 2
+#' )
+#'
+#' # The observed date behind each simulated day
+#' head(result$gen_output$resampled)
+#' # Observed statistics beside the range of the realizations
+#' check <- attr(result$evaluation, "ensemble_check")
+#' check[1:3, c("label", "observed", "min", "median", "max")]
+#' # Save one of the figures
+#' export_weather_plot(result$evaluation$monthly_cycle, tempfile(fileext = ".png"))
+#' }
 #'
 #' @export
 run_weather_generator <- function(

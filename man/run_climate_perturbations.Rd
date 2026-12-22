@@ -51,6 +51,26 @@ annual-series and return-level comparisons are saved by default under
 with a line and the range across all realizations as a band for the baseline
 and each scenario. See \code{\link[=plot_perturbation_ensemble]{plot_perturbation_ensemble()}} for what the lines show.
 }
+\examples{
+\donttest{
+nc_file <- system.file("extdata", "ntoum_era5_data.nc", package = "weathergenr")
+obs <- read_netcdf(nc_file, var = c("precip", "temp", "temp_min", "temp_max"),
+                   keep_leap_day = FALSE)
+
+# The observed record stands in for an ensemble; use `sim_data` of
+# prepare_evaluation_data() to perturb generated weather
+out <- run_climate_perturbations(
+  baseline = list(obs$data[1:2]), grid = obs$grid[1:2, ], date = obs$date,
+  scenarios = list(
+    "Warm and dry" = list(precip_mean_factor = rep(0.85, 12), temp_delta = rep(2, 12)),
+    "Hot and wet" = list(precip_mean_factor = rep(1.15, 12), temp_delta = rep(4, 12))
+  ),
+  save_plots = FALSE
+)
+names(out$data)
+export_weather_plot(out$plots$perturbation_seasonal_cycle, tempfile(fileext = ".png"))
+}
+}
 \seealso{
 \code{\link[=plot_perturbation_ensemble]{plot_perturbation_ensemble()}}, \code{\link[=run_weather_generator]{run_weather_generator()}}
 }

@@ -74,13 +74,14 @@ See the Saved diagnostics section of \code{\link[=export_weather_plot]{export_we
 \item{show_title}{Logical. Whether to add a title above each figure
 (default = \code{FALSE}).}
 
-\item{verbose}{Logical. Whether to emit console messages and the ensemble check.}
+\item{verbose}{Logical. Whether to report the steps in the console. The two
+tables are returned and not printed.}
 
 \item{parallel}{Logical. Whether to parallelize per-realization summaries
 (default = \code{FALSE}).}
 
 \item{n_cores}{Optional integer. Number of cores to use when \code{parallel = TRUE}.
-Defaults to available physical cores and is capped at \code{n_realizations}.}
+Each core holds the data of its own realizations. Defaults to available physical cores and is capped at \code{n_realizations}.}
 
 \item{eval_max_grids}{Integer. Maximum number of grid cells to evaluate (default = 25).
 If more grids are provided, a random subsample is used to control memory.}
@@ -158,8 +159,8 @@ performance.
 After leap-day removal, the function uses the longest contiguous block of
 complete years in each series. This retains the full conditioning period for
 observations and allows the observed and simulated periods to differ in length.
-The annual precipitation plot shows both periods from their respective first
-years on a serial-year axis. The function optionally subsamples grid cells to
+The annual precipitation plot shows each series in its own panel, with years
+counted from the start of the series. The function optionally subsamples grid cells to
 manage memory and returns diagnostic plots alongside two tables. Missing values
 are ignored in summary statistics (\code{na.rm = TRUE}), and correlations use
 pairwise complete observations. If \code{parallel = TRUE}, per-realization summaries

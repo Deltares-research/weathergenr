@@ -188,22 +188,20 @@
 }
 
 
-#' Read NetCDF variables into tidy data frames
+#' Read gridded daily weather from a NetCDF file
 #'
-#' Reads one or more variables from a NetCDF file and returns a named list of
-#' data.frames (one per variable). Each data.frame contains the coordinate
-#' columns (e.g., lon/lat/time) plus a single value column (optionally renamed).
-#'
-#' Robust to common NetCDF conventions and avoids the
-#' "replacement has N rows, data has 0" failure by always building the
-#' coordinate table at the correct length before assigning values.
+#' Reads one or more variables from a NetCDF file with two spatial dimensions
+#' and time, and returns one data frame per grid cell. The elements `data`,
+#' `grid` and `date` are the inputs of [run_weather_generator()] and
+#' [generate_weather()].
 #'
 #' @param nc_path Character. Path to NetCDF file.
 #' @param var Character vector or NULL. Variables to read. If NULL, reads all
 #'   non-coordinate variables (and excludes `spatial_ref` if present).
 #' @param var_name NULL, or named character vector.
 #'   - If named: names are original variable names and values are new names.
-#'   Renaming applies to output list names and the value-column name.
+#'   Renaming applies to the columns of the data frames. The generator needs
+#'   the names `precip` and `temp`.
 #' @param keep_leap_day Logical. If FALSE and time is convertible to Date, removes Feb 29 rows.
 #' @param drop_all_na Logical. If TRUE, drop variables whose values are all NA
 #'   after applying _FillValue/missing_value handling.
@@ -213,7 +211,25 @@
 #'   signif(x, signif_digits).
 #' @param verbose Logical. If TRUE, prints basic progress messages.
 #'
-#' @return Named list of data.frames.
+#' @return A list with:
+#' \describe{
+#'   \item{data}{List with one data frame per grid cell, in the order of the rows
+#'     of `grid`. It has one row per date and one column per variable.}
+#'   \item{grid}{Data frame with one row per grid cell: `id`, the position
+#'     `xind` and `yind` in the file, and the coordinates `x` and `y`.}
+#'   \item{date}{`Date` vector, one entry per row of the data frames.}
+#'   \item{dimensions}{List with the coordinate values of the file.}
+#'   \item{attributes}{List with the `global` and `variables` attributes.}
+#' }
+#'
+#' @seealso [write_netcdf()], [run_weather_generator()]
+#'
+#' @examples
+#' nc_file <- system.file("extdata", "ntoum_era5_data.nc", package = "weathergenr")
+#' obs <- read_netcdf(nc_file, var = c("precip", "temp"))
+#' head(obs$data[[1]])
+#' obs$grid
+#' range(obs$date)
 #'
 #' @importFrom ncdf4 nc_open nc_close ncvar_get ncatt_get
 #' @export
@@ -590,6 +606,24 @@ read_netcdf <- function(
 #' @param verbose Logical. If TRUE, emit progress logs via \code{.log()}.
 #'
 #' @return Invisibly returns the written file path.
+#'
+#' @seealso \code{\link{read_netcdf}}, and \code{\link{prepare_evaluation_data}}
+#'   for the daily values of a realization.
+#'
+#' @examples
+#' nc_file <- system.file("extdata", "ntoum_era5_data.nc", package = "weathergenr")
+#' obs <- read_netcdf(nc_file, var = c("precip", "temp"))
+#' path <- write_netcdf(
+#'   data = lapply(obs$data, as.list),
+#'   grid = obs$grid,
+#'   out_dir = tempdir(),
+#'   origin_date = obs$date[1],
+#'   dates = obs$date,
+#'   calendar = "standard",
+#'   template_path = nc_file,
+#'   file_prefix = "example"
+#' )
+#' basename(path)
 #'
 #' @export
 write_netcdf <- function(

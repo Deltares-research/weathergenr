@@ -118,4 +118,9 @@ relaxation. Default 0.00.}
 \item{relax_max_iter}{Maximum number of relaxation iterations. Default 20.}
 }
 }
-\keyword{internal}
+\examples{
+str(filter_warm_bounds_defaults())
+}
+\seealso{
+\code{\link[=filter_warm_pool]{filter_warm_pool()}}
+}

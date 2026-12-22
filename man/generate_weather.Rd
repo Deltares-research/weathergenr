@@ -126,7 +126,7 @@ length, where a wet spell is an unbroken run of wet or extreme days.
 Note these are not independent of wet-day frequency: in a Markov chain,
 time spent dry and time spent wet must trade off, so lengthening dry spells
 alone lowers the wet-day fraction (on the packaged example, a
-\code{dry_spell_factor} of 2 lowers it by about 10 percent), and with it
+\code{dry_spell_factor} of 2 lowers it by about 14 percent), and with it
 mean precipitation. That is a property of the chain rather than an artefact,
 and nothing later in the generator corrects it. Adjust both factors together
 to lengthen spells while holding the wet-day fraction roughly fixed.
@@ -142,7 +142,8 @@ directory is created if it does not exist.}
 RNG streams for annual (WARM) and daily resampling components.}
 
 \item{parallel}{Logical; if \code{TRUE}, run the daily disaggregation across
-realizations in parallel using a PSOCK cluster.}
+realizations in parallel using a PSOCK cluster, and the wavelet spectra of
+the WARM candidates as well.}
 
 \item{n_cores}{Optional integer number of cores for parallel execution. If
 \code{NULL} and \code{parallel = TRUE}, defaults to
@@ -155,10 +156,7 @@ See the Saved diagnostics section of
 \code{\link{export_weather_plot}}.}
 
 \item{plot_dpi}{Numeric; raster resolution for the diagnostic plots this
-function writes (default 300). Ignored when \code{save_plots = FALSE}.
-Matches the argument of the same name on
-\code{\link{evaluate_weather_generator}}; before it existed here, the four
-figures written by this function ignored the setting entirely.}
+function writes (default 300). Ignored when \code{save_plots = FALSE}.}
 
 \item{plot_device}{Optional graphics device passed to
 \code{\link[ggplot2]{ggsave}}. \code{NULL} (the default) lets \code{ggsave()}
@@ -204,7 +202,11 @@ column contains historical observation dates (\code{dateo}) selected as
 analogues for each simulated day. Column names are \code{rlz_1}, \code{rlz_2}, ...}
 \item{dates}{Vector of class \code{Date} giving the simulated daily time axis
 (Feb 29 excluded).}
+\item{plots}{Only with \code{return_plots = TRUE}: the named list of figures
+described under that argument.}
 }
+The output holds dates, not weather values. \code{\link{prepare_evaluation_data}}
+turns them into daily values per grid cell.
 }
 \description{
 Generates stochastic gridded daily weather by coupling an annual-scale
@@ -288,8 +290,8 @@ no band plays that role.
 
 Significance is therefore \emph{not} used to select components, for two
 reasons. There is no residual term to relegate a non-significant band to, so
-dropping one would discard variance rather than reclassify it -- on the
-packaged example \code{D1} carries 23 percent of the total. And on records of
+dropping one would discard variance rather than reclassify it -- in the area
+average of the packaged example \code{D1} carries about a fifth of the total. And on records of
 this length the CWT global-power test against a red-noise background detects
 nothing at any conventional level, so a selection rule would either never
 fire or would collapse the model to a single ARMA on the whole series,
@@ -297,38 +299,46 @@ discarding the scale structure the method exists to represent.
 
 Note that MODWT MRA components are additive but not orthogonal, so their
 variances do not sum to the total; on the packaged example the cross-covariance
-accounts for 18 percent. \code{\link{simulate_warm}} corrects for this when
+accounts for about a fifth. \code{\link{simulate_warm}} corrects for this when
 recombining simulated components.
 
 Daily disaggregation currently requires \code{vars} to include
 \code{"precip"} and \code{"temp"}, which are used as precipitation and
 temperature drivers in KNN + Markov resampling.
 }
+\section{Saved files}{
+
+The function writes these files to \code{out_dir}:
+\describe{
+\item{\code{resampled_dates.csv}}{\code{resampled}, the observed date behind
+each simulated day, with one column per realization.}
+\item{\code{sim_dates.csv}}{\code{dates}, the simulated date of each row.}
+\item{\code{*.png} and \code{figure_captions.md}}{Only with
+\code{save_plots = TRUE}: the figures named under \code{return_plots} and
+their captions.}
+}
+}
+
 \examples{
-\dontrun{
-# obs_data: list of grid-cell data.frames with columns precip/temp
-# obs_grid: data.frame with xind/yind/x/y
-# obs_dates: Date vector aligned with rows of each obs_data[[i]]
+\donttest{
+nc_file <- system.file("extdata", "ntoum_era5_data.nc", package = "weathergenr")
+obs <- read_netcdf(nc_file)
+
+# A small candidate pool keeps the example quick; use the default or more
 out <- generate_weather(
-  obs_data = obs_data,
-  obs_grid = obs_grid,
-  obs_dates = obs_dates,
+  obs_data = obs$data,
+  obs_grid = obs$grid,
+  obs_dates = obs$date,
   vars = c("precip", "temp"),
+  n_years = 20,
   start_year = 2020,
-  n_years = 30,
-  year_start_month = 10,
-  n_realizations = 20,
-  warm_var = "precip",
-  warm_signif = 0.90,
-  warm_pool_size = 5000,
-  wet_q = 0.20,
-  extreme_q = 0.80,
+  n_realizations = 2,
+  warm_pool_size = 500,
   out_dir = tempdir(),
-  seed = 123,
-  parallel = TRUE,
-  n_cores = 4,
-  verbose = TRUE
+  save_plots = FALSE,
+  seed = 123
 )
+head(out$resampled)
 }
 
 }
@@ -342,4 +352,9 @@ Steinschneider, S., & Brown, C. (2013). A semiparametric multivariate,
 multisite weather generator with low-frequency variability for use in climate
 risk assessments. \emph{Water Resources Research}, 49(11), 7205-7220.
 \doi{10.1002/wrcr.20528}
+}
+\seealso{
+\code{\link{run_weather_generator}} to generate and evaluate in one
+call, \code{\link{prepare_evaluation_data}} for daily values, and
+\code{\link{evaluate_weather_generator}}.
 }

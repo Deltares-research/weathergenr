@@ -207,6 +207,22 @@ flag to \code{FALSE} and let the matrix be applied year by year. A matrix whose
 rows are all identical is equivalent to a vector and remains accepted.
 }
 
+\examples{
+nc_file <- system.file("extdata", "ntoum_era5_data.nc", package = "weathergenr")
+obs <- read_netcdf(nc_file, var = c("precip", "temp", "temp_min", "temp_max"),
+                   keep_leap_day = FALSE)
+
+# 20 percent less rain on wet days and 2 degrees warmer, for two grid cells
+future <- apply_climate_perturbations(
+  data = obs$data[1:2], grid = obs$grid[1:2, ], date = obs$date,
+  precip_mean_factor = rep(0.8, 12), precip_var_factor = rep(1, 12),
+  temp_delta = rep(2, 12), seed = 1, verbose = FALSE
+)
+colMeans(obs$data[[1]])
+colMeans(future$data[[1]])
+
+}
 \seealso{
+\code{\link[=run_climate_perturbations]{run_climate_perturbations()}} for several scenarios over an ensemble,
 \code{\link[=adjust_precipitation_qm]{adjust_precipitation_qm()}}, \code{\link[=calculate_monthly_pet]{calculate_monthly_pet()}}
 }

@@ -2,7 +2,7 @@
 % Please edit documentation in R/io_netcdf.R
 \name{read_netcdf}
 \alias{read_netcdf}
-\title{Read NetCDF variables into tidy data frames}
+\title{Read gridded daily weather from a NetCDF file}
 \usage{
 read_netcdf(
   nc_path,
@@ -24,7 +24,8 @@ non-coordinate variables (and excludes \code{spatial_ref} if present).}
 \item{var_name}{NULL, or named character vector.
 \itemize{
 \item If named: names are original variable names and values are new names.
-Renaming applies to output list names and the value-column name.
+Renaming applies to the columns of the data frames. The generator needs
+the names \code{precip} and \code{temp}.
 }}
 
 \item{keep_leap_day}{Logical. If FALSE and time is convertible to Date, removes Feb 29 rows.}
@@ -41,15 +42,31 @@ signif(x, signif_digits).}
 \item{verbose}{Logical. If TRUE, prints basic progress messages.}
 }
 \value{
-Named list of data.frames.
+A list with:
+\describe{
+\item{data}{List with one data frame per grid cell, in the order of the rows
+of \code{grid}. It has one row per date and one column per variable.}
+\item{grid}{Data frame with one row per grid cell: \code{id}, the position
+\code{xind} and \code{yind} in the file, and the coordinates \code{x} and \code{y}.}
+\item{date}{\code{Date} vector, one entry per row of the data frames.}
+\item{dimensions}{List with the coordinate values of the file.}
+\item{attributes}{List with the \code{global} and \code{variables} attributes.}
+}
 }
 \description{
-Reads one or more variables from a NetCDF file and returns a named list of
-data.frames (one per variable). Each data.frame contains the coordinate
-columns (e.g., lon/lat/time) plus a single value column (optionally renamed).
+Reads one or more variables from a NetCDF file with two spatial dimensions
+and time, and returns one data frame per grid cell. The elements \code{data},
+\code{grid} and \code{date} are the inputs of \code{\link[=run_weather_generator]{run_weather_generator()}} and
+\code{\link[=generate_weather]{generate_weather()}}.
 }
-\details{
-Robust to common NetCDF conventions and avoids the
-"replacement has N rows, data has 0" failure by always building the
-coordinate table at the correct length before assigning values.
+\examples{
+nc_file <- system.file("extdata", "ntoum_era5_data.nc", package = "weathergenr")
+obs <- read_netcdf(nc_file, var = c("precip", "temp"))
+head(obs$data[[1]])
+obs$grid
+range(obs$date)
+
+}
+\seealso{
+\code{\link[=write_netcdf]{write_netcdf()}}, \code{\link[=run_weather_generator]{run_weather_generator()}}
 }

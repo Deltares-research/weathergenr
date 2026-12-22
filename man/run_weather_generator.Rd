@@ -23,28 +23,11 @@ run_weather_generator(
 
 \item{out_dir}{Character. Output directory.}
 
-\item{config}{List. Full simulation/evaluation configuration. Entries are
-forwarded to \code{\link[=generate_weather]{generate_weather()}} and \code{\link[=evaluate_weather_generator]{evaluate_weather_generator()}} under
-the same names, including \code{warm_filter_bounds}, \code{relax_order},
-\code{variable_labels}, \code{plot_dpi}, \code{plot_device}, \code{plot_style}, \code{plot_caption},
-\code{return_plots}, and \code{heat_var}, \code{cold_var}, \code{hot_q} and \code{cold_q} for the
-heat waves and cold spells of the ensemble check.
-\code{wet_threshold} applies to the evaluation only; generation always uses \code{wet_q}.
-\code{list(wet_threshold = NULL)} evaluates with the \code{wet_q} quantile; without the
-entry the evaluation uses its default of 1 mm/day.
-\code{obs_period} restricts the observations for both generation and evaluation.
-\code{parallel} and \code{n_cores} also apply to both.
-With \verb{save_plots = FALSE, return_plots = TRUE}, generation diagnostics are in
-\code{gen_output$plots} and evaluation diagnostics are in \code{evaluation}, ready for
-\code{\link[=export_weather_plot]{export_weather_plot()}}. Presentation controls are not scientific parameters.
-\code{config$relax_priority} is
-the superseded spelling of \code{config$relax_order} and still works, with a
-warning. An entry that is absent
-(\code{NULL}) is not forwarded at all, so it falls back to the receiving
-function's default -- only \code{vars} and \code{n_realizations} are required. A
-config therefore needs to name only what it wants to change.}
+\item{config}{List of settings. Only \code{vars} and \code{n_realizations} are required.
+See the Settings section.}
 
-\item{eval_max_grids}{Integer. Maximum number of grids to evaluate.}
+\item{eval_max_grids}{Integer. Maximum number of grid cells to evaluate. With
+more cells, a random sample of this size is used.}
 
 \item{log_messages}{Logical. If TRUE, save console output to
 \code{log_YYYYMMDD_HHMMSS.txt} in \code{out_dir}.}
@@ -76,4 +59,66 @@ Top-level convenience wrapper that runs:
 All execution and evaluation settings are taken from \code{config}.
 Optional logging writes console output to a timestamped file in \code{out_dir}
 while continuing to display output on the console.
+}
+\section{Settings}{
+
+The entries of \code{config} have the names of the arguments of
+\code{\link[=generate_weather]{generate_weather()}} and \code{\link[=evaluate_weather_generator]{evaluate_weather_generator()}}, where each is
+described. An entry that is absent or \code{NULL} takes the default of that
+function, so a config needs to name only what it changes.
+\itemize{
+\item Generation and evaluation: \code{vars}, \code{n_realizations}, \code{year_start_month},
+\code{obs_period}, \code{wet_q}, \code{extreme_q}, \code{seed}, \code{parallel}, \code{n_cores} and
+\code{verbose}.
+\item Generation only: \code{n_years}, \code{start_year}, \code{warm_var}, \code{n_components},
+\code{warm_signif}, \code{warm_pool_size}, \code{warm_filter_bounds}, \code{relax_order},
+\code{dry_spell_factor} and \code{wet_spell_factor}.
+\item Evaluation only: \code{variable_labels}, \code{wet_threshold}, \code{heat_var}, \code{cold_var},
+\code{hot_q} and \code{cold_q}. Generation always uses \code{wet_q} for its wet days.
+\code{list(wet_threshold = NULL)} evaluates with the \code{wet_q} quantile; without
+the entry the evaluation uses its default of 1 mm/day.
+\item Figures: \code{save_plots}, \code{return_plots}, \code{plot_dpi}, \code{plot_device},
+\code{plot_style} and \code{plot_caption}. Set \code{save_plots} to \code{TRUE} or \code{FALSE}:
+without the entry only the figures of the annual model are saved. The
+evaluation figures are always in \code{evaluation}; \code{return_plots = TRUE} adds
+those of the annual model as \code{gen_output$plots}.
+}
+
+\code{relax_priority}, the former name of \code{relax_order}, still works with a
+warning. \code{annual_knn_n} is ignored, with a warning.
+}
+
+\examples{
+\donttest{
+nc_file <- system.file("extdata", "ntoum_era5_data.nc", package = "weathergenr")
+obs <- read_netcdf(nc_file)
+
+# A small candidate pool and few cells keep the example quick
+config <- list(
+  vars = c("precip", "temp"),
+  n_realizations = 3,
+  n_years = 20,
+  warm_pool_size = 500,
+  seed = 123,
+  save_plots = FALSE
+)
+result <- run_weather_generator(
+  obs_data = obs$data, obs_grid = obs$grid, obs_dates = obs$date,
+  out_dir = tempdir(), config = config, eval_max_grids = 2
+)
+
+# The observed date behind each simulated day
+head(result$gen_output$resampled)
+# Observed statistics beside the range of the realizations
+check <- attr(result$evaluation, "ensemble_check")
+check[1:3, c("label", "observed", "min", "median", "max")]
+# Save one of the figures
+export_weather_plot(result$evaluation$monthly_cycle, tempfile(fileext = ".png"))
+}
+
+}
+\seealso{
+\code{\link[=generate_weather]{generate_weather()}}, \code{\link[=evaluate_weather_generator]{evaluate_weather_generator()}},
+\code{\link[=prepare_evaluation_data]{prepare_evaluation_data()}} for the daily values of the realizations, and
+\code{\link[=run_climate_perturbations]{run_climate_perturbations()}} for climate change scenarios.
 }

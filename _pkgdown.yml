@@ -25,6 +25,61 @@ articles:
       - perturbation_parameters
 
 reference:
-  - title: Package functions
+  - title: Read and write data
     contents:
-      - matches(".*")
+      - read_netcdf
+      - write_netcdf
+  - title: Generate weather
+    contents:
+      - run_weather_generator
+      - generate_weather
+      - prepare_evaluation_data
+  - title: Evaluate an ensemble
+    contents:
+      - evaluate_weather_generator
+      - create_all_diagnostic_plots
+  - title: Climate change scenarios
+    contents:
+      - run_climate_perturbations
+      - apply_climate_perturbations
+      - plot_perturbation_ensemble
+      - adjust_precipitation_qm
+      - diagnose_precip_qm
+      - validate_quantile_mapping
+      - print.precip_qm_diagnostics
+      - summary.precip_qm_diagnostics
+      - calculate_monthly_pet
+  - title: Figures
+    contents:
+      - export_weather_plot
+      - style_weather_plot
+      - arrange_weather_panels
+      - figure_captions
+      - theme_weathergenr
+  - title: Annual model
+    desc: The steps of the wavelet autoregressive model (WARM) inside generate_weather().
+    contents:
+      - simulate_warm
+      - filter_warm_pool
+      - filter_warm_bounds_defaults
+      - analyze_wavelet_additive
+      - print.wavelet_additive
+      - analyze_wavelet_spectrum
+      - modwt_mra
+      - plot_wavelet_power
+      - plot_wavelet_global_spectrum
+  - title: Daily resampling
+    desc: The steps of the Markov chain and nearest-neighbour resampling inside generate_weather().
+    contents:
+      - resample_weather_dates
+      - estimate_monthly_markov_probs
+      - markov_next_state
+      - knn_sample
+      - compute_area_averages
+  - title: Calendar
+    contents:
+      - normalize_calendar
+      - generate_noleap_dates
+      - find_leap_day_indices
+      - build_historical_dates
+      - compute_water_year

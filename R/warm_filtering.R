@@ -15,7 +15,8 @@
 #' active filter is relaxed, defined as the filter with the lowest pass rate
 #' among the active filters. This is constrained by the relaxation order given
 #' in \code{relax_order}, which sets which filters are eligible to be relaxed
-#' and how wavelet relaxation is parameterized.
+#' and how wavelet relaxation is parameterized. The wavelet criterion is
+#' switched off when it still admits too few series at its loosest bounds.
 #'
 #' If the pool is still smaller than \code{n_select} after relaxation, a
 #' deterministic fallback selects the \code{n_select} realizations with the
@@ -629,7 +630,9 @@ filter_warm_pool <- function(
 #' }
 #'
 #' @return Named list of default bounds using snake case keys.
-#' @keywords internal
+#' @seealso [filter_warm_pool()]
+#' @examples
+#' str(filter_warm_bounds_defaults())
 #' @export
 filter_warm_bounds_defaults <- function() {
   list(
