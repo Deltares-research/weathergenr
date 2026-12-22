@@ -57,7 +57,8 @@ A list with components:
 }
 The function also saves \code{ensemble_check.csv} and \code{fit_summary.csv}, the tables
 described in \code{\link[=evaluate_weather_generator]{evaluate_weather_generator()}}, in \code{out_dir}, next to the files
-of \code{\link[=generate_weather]{generate_weather()}}.
+of \code{\link[=generate_weather]{generate_weather()}}. The numbers in \code{fit_summary.csv} are rounded; the
+returned table keeps them in full.
 }
 \description{
 Top-level convenience wrapper that runs:

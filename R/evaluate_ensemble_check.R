@@ -390,6 +390,24 @@
   )
 }
 
+#' Round the realization summary for its CSV file
+#'
+#' Observed values keep three significant digits, or whole numbers when larger.
+#' Differences keep one decimal in percent and two in the unit of the statistic.
+#' @param fit Data frame `fit_summary` returned by `.ensemble_tables()`.
+#' @return `fit` with rounded numbers.
+#' @keywords internal
+#' @noRd
+.round_fit_summary <- function(fit) {
+  size <- floor(log10(pmax(abs(fit$observed), 1e-12)))
+  fit$observed <- round(fit$observed, pmax(0, 2 - size))
+  decimals <- ifelse(fit$difference == "percent", 1, 2)
+  for (name in grep("^rlz_[0-9]+$", names(fit), value = TRUE)) {
+    fit[[name]] <- round(fit[[name]], decimals)
+  }
+  fit
+}
+
 #' Print the ensemble check
 #'
 #' Gives the observed value with the 95 percent confidence interval of the

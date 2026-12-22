@@ -286,3 +286,16 @@ test_that("heat waves follow the chosen variable and quantile", {
   # Half of all days are hot, so runs of three or more are common.
   expect_gt(chosen$observed[chosen$statistic == "heat_waves"], 5)
 })
+
+test_that(".round_fit_summary rounds by size and by unit", {
+  fit <- data.frame(statistic = letters[1:4], observed = c(2112.34, 477.4169, 10.0307, -0.016970),
+                    difference = c("percent", "percent", "absolute", "absolute"),
+                    rlz_1 = c(-2.73066, NA, -0.5036, 0.0582), rlz_12 = c(0.04, 12.96, 1.995, 0),
+                    outside_range = "")
+  out <- .round_fit_summary(fit)
+  expect_equal(out$observed, c(2112, 477, 10.0, -0.0170))
+  expect_equal(out$rlz_1, c(-2.7, NA, -0.50, 0.06))
+  expect_equal(out$rlz_12, c(0, 13, 2, 0), tolerance = 0.01)
+  expect_identical(out[c("statistic", "difference", "outside_range")],
+                   fit[c("statistic", "difference", "outside_range")])
+})
