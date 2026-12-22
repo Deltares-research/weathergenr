@@ -1,6 +1,7 @@
 # weathergenr (development version)
 
 * The log of `generate_weather()` reports the significant periods of the area average and of every annual component.
+* `filter_warm_pool()` now switches off the wavelet criterion when relaxing it is not enough, as intended. The step had no effect, so the filter ran to its iteration limit and then chose the series with the closest mean, whatever their standard deviation and extremes. Selected series change only when that point was reached.
 * The simulated series in the figure `warm_annual_precip` are more transparent, so the observed series stands out.
 * The log of `filter_warm_pool()` is two or three lines instead of a table for every relaxation step: how many candidates pass, the pass rate of each criterion, and which bounds were relaxed. The single steps are in `diagnostics$relax_log`.
 * The first log line of `generate_weather()` names the package version and build, for example `Starting weathergenr v2.2.2 (build 2026-12-22 14:04 UTC) in sequential mode`. The build is the commit for an installation from GitHub, and otherwise the time the package was built.

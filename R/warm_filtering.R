@@ -308,11 +308,14 @@ filter_warm_pool <- function(
     which(ok)
   }
 
+  # Relaxing the wavelet criterion can end with switching it off, which has to
+  # happen here and not in the frame of the helper.
+  filter_env <- environment()
   .relax_one <- function(filter_name) {
     relax_bounds_one_filter(
       filter_name = filter_name,
       bounds_env = b,
-      wavelet_active_env = environment(),
+      wavelet_active_env = filter_env,
       recompute_tailmass_fn = .recompute_tailmass
     )
   }
@@ -453,7 +456,8 @@ filter_warm_pool <- function(
       passes = passes, pool_size = length(pool_idx), n_total = n_rlz,
       n_selected = length(idx_select), start = b_list, end = as.list(b),
       n_relaxed = length(relax_log), fallback = selection_mode == "closest_mean_fallback",
-      no_peak = isTRUE(spectral_diag$n_sig_peaks_found == 0L)
+      no_peak = isTRUE(spectral_diag$n_sig_peaks_found == 0L),
+      wavelet_off = !isTRUE(wavelet_active)
     )
   }
 
@@ -1837,20 +1841,22 @@ relax_bounds_one_filter <- function(filter_name, bounds_env, wavelet_active_env,
 #' @param n_relaxed Number of relaxation steps.
 #' @param fallback Whether too few candidates passed.
 #' @param no_peak Whether the observed spectrum has no peak to test.
+#' @param wavelet_off Whether the wavelet criterion was switched off.
 #' @keywords internal
 #' @noRd
 .log_filter_summary <- function(passes, pool_size, n_total, n_selected, start, end,
-                                n_relaxed, fallback, no_peak) {
+                                n_relaxed, fallback, no_peak, wavelet_off = FALSE) {
   count <- function(n) format(n, big.mark = ",", scientific = FALSE, trim = TRUE)
   .log(paste0(
     "Selected ", count(n_selected), " of ", count(n_total), " candidate series; ",
     if (fallback) "too few pass all criteria, so those with the closest mean were used"
     else paste(count(pool_size), "pass all criteria")), tag = "FILTER")
 
+  if (wavelet_off) passes$wavelet <- NULL
   rates <- vapply(passes, function(v) 100 * mean(v), numeric(1))
   .log(paste0(
     "Pass rates: ", paste0(names(rates), " ", trimws(formatC(rates, format = "fg", digits = 2)), "%", collapse = ", "),
-    if (no_peak) " (no testable spectral peak)"), tag = "FILTER")
+    if (wavelet_off) " (wavelet off)" else if (no_peak) " (no testable spectral peak)"), tag = "FILTER")
 
   bounds <- c(mean = "mean", sd = "sd", tail_tol_log = "tail tolerance", tail_low_p = "lower tail quantile",
               tail_high_p = "upper tail quantile", spectral_cor_min = "spectral correlation",
@@ -1861,6 +1867,7 @@ relax_bounds_one_filter <- function(filter_name, bounds_env, wavelet_active_env,
       paste(signif(start[[b]], 2), "to", signif(end[[b]], 2))
     }, ""))
     if (isTRUE(start$peak_match_enabled) && !isTRUE(end$peak_match_enabled)) steps <- c(steps, "peak matching off")
+    if (wavelet_off) steps <- c(steps, "wavelet criterion off")
     .log(paste0("Relaxed in ", n_relaxed, if (n_relaxed == 1L) " step: " else " steps: ",
                 paste(steps, collapse = ", ")), tag = "FILTER")
   }

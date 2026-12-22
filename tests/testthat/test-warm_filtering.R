@@ -220,10 +220,10 @@ testthat::test_that("the filter logs a short summary of the outcome", {
   testthat::expect_match(easy[2], "Pass rates: mean 100%, sd [0-9.]+%, tail_low .*wavelet [0-9.]+%")
   testthat::expect_length(easy, 2)
 
-  # White noise cannot match the 7-year cycle
-  hard <- log_of(matrix(10 + rnorm(45 * 100, sd = sd(obs)), 45), 60)
+  # Too few candidates near the observed standard deviation
+  hard <- log_of(matrix(10 + rnorm(45 * 100, sd = 3 * sd(obs)), 45), 60)
   testthat::expect_match(hard[1], "Selected 60 of 100 candidate series; too few pass all criteria")
-  testthat::expect_match(hard[3], "Relaxed in 20 steps: .*spectral correlation 0.6 to 0.3")
+  testthat::expect_match(hard[3], "Relaxed in [0-9]+ steps: sd 0.03 to 0.25")
   testthat::expect_length(hard, 3)
 })
 
@@ -511,4 +511,23 @@ testthat::test_that("compute_tailmass_metrics normalises each side by its own le
 
   # The observed side is unaffected by the simulated length.
   testthat::expect_equal(m2$M_obs_low, m1$M_obs_low)
+})
+
+testthat::test_that("a wavelet criterion nothing passes is switched off, not looped on", {
+  # White noise with the mean, sd and tails of the record, but not its 7-year cycle
+  set.seed(3)
+  obs <- 10 + 2 * sin(2 * pi * (1:45) / 7) + rnorm(45, sd = 0.6)
+  sim <- matrix(rnorm(45 * 2000), 45)
+  sim <- 10 + scale(sim) * sd(obs)
+  out <- filter_warm_pool(obs_series = obs, sim_series = sim, n_select = 5, seed = 1)
+
+  log <- out$diagnostics$relax_log
+  testthat::expect_length(grep("wavelet filter disabled", log), 1)
+  testthat::expect_identical(out$summary$selection_mode[1], "ranked_wavelet_priority")
+  # The remaining criteria still apply
+  sds <- apply(out$selected, 2, sd)
+  testthat::expect_lt(max(abs(sds / sd(obs) - 1)), 0.03)
+  testthat::expect_message(
+    filter_warm_pool(obs_series = obs, sim_series = sim, n_select = 5, seed = 1, verbose = TRUE),
+    "wavelet criterion off")
 })
