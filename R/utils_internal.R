@@ -622,3 +622,25 @@ format_elapsed <- function(start_time) {
     call. = FALSE
   )
 }
+
+
+#' Version and build of the package, for the log
+#'
+#' An R package has no build number. The commit identifies a build installed
+#' from GitHub; a build installed from a local folder records only its time.
+#' A package loaded with `devtools::load_all()` has neither.
+#' @param desc Package description, as from `utils::packageDescription()`.
+#' @return A string such as `"weathergenr v2.2.2 (build 2026-12-22 14:04 UTC)"`.
+#' @keywords internal
+#' @noRd
+.package_build <- function(desc = utils::packageDescription("weathergenr")) {
+  build <- if (!is.null(desc$RemoteSha) && grepl("^[0-9a-f]{40}$", desc$RemoteSha)) {
+    paste("build", substr(desc$RemoteSha, 1L, 7L))
+  } else if (!is.null(desc$Built)) {
+    # "R 4.6.1; ; 2026-12-22 14:04:22 UTC; windows"
+    paste("build", sub(":[0-9]{2} UTC$", " UTC", trimws(strsplit(desc$Built, ";")[[1]][3])))
+  } else {
+    "not installed, loaded from source"
+  }
+  paste0("weathergenr v", desc$Version, " (", build, ")")
+}

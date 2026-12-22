@@ -425,10 +425,10 @@ generate_weather <- function(
     # there are typically several). Holding a registered cluster across that
     # call put 2 * n_cores worker processes on the machine, half of them idle,
     # each paying Windows PSOCK startup for nothing.
-    .log("Starting in parallel mode", tag = "INIT", verbose = verbose)
+    .log("Starting {.package_build()} in parallel mode", tag = "INIT", verbose = verbose)
     .log("Number of cores: {n_cores}", tag = "INIT", verbose = verbose)
   } else {
-    .log("Starting in sequential mode", tag = "INIT", verbose = verbose)
+    .log("Starting {.package_build()} in sequential mode", tag = "INIT", verbose = verbose)
   }
 
   # ---------------------------------------------------------------------------

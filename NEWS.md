@@ -1,5 +1,6 @@
 # weathergenr (development version)
 
+* The first log line of `generate_weather()` names the package version and build, for example `Starting weathergenr v2.2.2 (build 2026-12-22 14:04 UTC) in sequential mode`. The build is the commit for an installation from GitHub, and otherwise the time the package was built.
 * `generate_weather()` now simulates several principal components of annual precipitation (or `warm_var`) over the grid cells instead of one area average, each with its own WARM simulation, and picks the observed years closest over all components. Years that are wet in different parts of the domain are kept apart, so year-to-year variability of the area average and differences between cells are closer to the observed record on large grids. The new argument `n_components`, also `config$n_components` in `run_weather_generator()`, sets the number of components and defaults to 3; a single grid cell uses one. The WARM figures show the area average implied by the components. Generated series change for the same seed.
 * `resample_weather_dates()` accepts matrices for `sim_annual_precip` and `obs_annual_precip`, with one row per year and one column per component. Vectors still work.
 * `run_weather_generator()` now saves the ensemble check and the realization summary in `out_dir`, as `ensemble_check.csv` and `fit_summary.csv`.

@@ -157,3 +157,17 @@ testthat::test_that(".seed_offset wraps instead of overflowing to NA", {
   testthat::expect_true(all(is.finite(wrapped)))
   testthat::expect_true(is.integer(wrapped))
 })
+
+testthat::test_that(".package_build names the commit, the build time or a source load", {
+  built <- "R 4.6.1; ; 2026-12-22 14:04:22 UTC; windows"
+  sha <- strrep("a1b2c3d4", 5)
+  testthat::expect_identical(.package_build(list(Version = "3.0.0", Built = built)),
+                             "weathergenr v3.0.0 (build 2026-12-22 14:04 UTC)")
+  testthat::expect_identical(.package_build(list(Version = "3.0.0", Built = built, RemoteSha = sha)),
+                             "weathergenr v3.0.0 (build a1b2c3d)")
+  # A CRAN-like repository stores the version in RemoteSha
+  testthat::expect_identical(.package_build(list(Version = "3.0.0", Built = built, RemoteSha = "3.0.0")),
+                             "weathergenr v3.0.0 (build 2026-12-22 14:04 UTC)")
+  testthat::expect_identical(.package_build(list(Version = "3.0.0")),
+                             "weathergenr v3.0.0 (not installed, loaded from source)")
+})

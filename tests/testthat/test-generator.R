@@ -786,3 +786,10 @@ testthat::test_that("generate_weather() uses and validates n_components", {
   testthat::expect_identical(run(n_components = 4), run(n_components = 9))
   testthat::expect_error(run(n_components = 0), "n_components must be a positive integer")
 })
+
+testthat::test_that("the log of generate_weather() starts with the package version", {
+  log <- testthat::capture_messages(suppressWarnings(do.call(generate_weather, c(make_generator_inputs(), list(
+    n_years = 16, n_realizations = 1, warm_pool_size = 10, seed = 42,
+    out_dir = tempfile("wgr-log-"), save_plots = FALSE, verbose = TRUE)))))
+  testthat::expect_match(log[1], "init - Starting weathergenr v[0-9.]+ \\(.+\\) in sequential mode")
+})
