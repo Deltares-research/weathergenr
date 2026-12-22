@@ -1,6 +1,6 @@
 # Handoff: daily spells and the component-based annual model (t018)
 
-Written 2026-12-21 for a fresh session. Read this first, then the task note for the full tables. Everything here is prototype work: `R/` has not been changed for t018.
+Updated 2026-12-22 for a fresh session. Read this first, then the task note for the full tables. The new baseline is in the package on local `main`: 3 principal components of annual rain, exact rank weights for the nearest years, and a Markov chain that draws every day. What remains is to improve the spells.
 
 ## Goal
 
@@ -53,10 +53,11 @@ Earlier candidate, which did not beat the constant: the fewest components that t
 2. Done 2026-12-22: the trace state helps slightly on 2x2 grids and makes 15x15 grids worse. Dropped.
 3. Done 2026-12-22: going back to `b502f68` costs 1 to 2 points of temperature persistence and gains 2 to 4 points on spells (task note, "Trace state, persistence and spell factors").
 4. Done 2026-12-22 for the daily step: cells get part of the requested change, and mean rain moves by 7 to 15 percent. Check the rain in complete runs, and the chain's own spells.
-5. Test complete `generate_weather()` runs, records of 15 to 20 years, and grids between 2x2 and 15x15.
-6. Bring the owner the comparison and options before changing the package. Then implement on a session branch with tests, NEWS, help text, method wording and the baseline gate.
+5. Done 2026-12-22: complete runs on 2x2 to 15x15 grids, 45 and 20 years (task note, "Complete runs: repeated days"). `obs_period` needs at least 16 years, so 15 years can't be run.
+6. Done 2026-12-22: implemented, tested, merged into local `main`, baseline re-recorded.
+7. Open, when the owner takes it up: improve the spells. Dry and wet spells are 4 to 6 percent too short, and 14 to 15 percent of simulated days repeat the day before; without repeats spells are 12 to 17 percent too short. Report repeated days, copied weeks and spells together, because each can be improved at the cost of the others. Tried and not adopted: continuing on 60 or 40 percent of days, one repeat at most, no repeats, the next day in place of a repeat, a trace state.
 
-Continue with step 5.
+Complete runs of an installed build: `compare-builds.R`, summarized by `compare-builds-table.R`; usage is in their headers.
 
 ## Running the prototypes
 
@@ -78,6 +79,6 @@ Rscript dev/tasks/t018/prototype-ncomp.R "$LARGE" inst/extdata/climates         
 
 - Local `main` is far ahead of `origin/main`. Nothing may be pushed without the owner's explicit approval.
 - `.Rbuildignore` and `inst/extcode/wegen_pipeline.R` hold the owner's uncommitted lines. Keep them, and never commit them.
-- Session 1 is parked and free. No branch exists for t018.
+- Session 1 is parked and free; `feat/t018` is merged.
 - t017 (figures) is finished and merged, but its folder is held open by another program, so `todoboard done t017` fails. Retry it when the folder is free.
 - 3.0.0 is planned in t016 and waits for the owner to call the scope complete. Do not change the version, tag or publish.

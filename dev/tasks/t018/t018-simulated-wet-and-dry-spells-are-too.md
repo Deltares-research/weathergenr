@@ -5,7 +5,7 @@ sequence: 18
 status: backlog
 area: 
 waiting_on: owner
-waiting_for: choose the daily step, now that repeated days are measured
+waiting_for: say when to continue with the spells
 queue:
 created: 2026-12-21
 updated: 2026-12-21
@@ -22,13 +22,14 @@ updated: 2026-12-21
 
 ## Progress
 
-Next: The owner chooses the daily step (see "Complete runs" below). The component model is on branch `feat/t018` (commit `61edac0`), with the `b502f68` step. Then: full tests, package check, baseline delta, landing.
+Next: Improve the spells on the new baseline, when the owner takes this up: reduce days that repeat the day before without shortening spells (see "Complete runs: repeated days"). The component model and the chain-driven daily step are merged into local `main` and the numeric baseline is re-recorded.
 
 - [x] S1 Measure and prototype across the eight climates
 - [x] S2 Decide with the owner whether jumps follow the most similar day
-- [ ] S3 Implement, including the spell factors
-- [ ] S4 Compare full runs before and after on eight climates and both grid sizes
-- [ ] S5 Run the baseline gate, re-record, update NEWS and help
+- [x] S3 Implement, including the spell factors
+- [x] S4 Compare full runs before and after on eight climates and both grid sizes
+- [x] S5 Run the baseline gate, re-record, update NEWS and help
+- [ ] S6 Improve the spells on the new baseline: fewer repeated days, spells within the targets
 
 ## Decision
 
@@ -41,6 +42,8 @@ Next: The owner chooses the daily step (see "Complete runs" below). The componen
 2026-12-22, owner: a fixed default of 3 components, limited by the number of cells, with `n_components` as the user setting. This replaces the wish for a number that depends on the data.
 
 2026-12-22, owner: approved the differences from 2.2.2 as the design for 3.0.0, including the return to the daily step of `b502f68`. Built on a session branch, so that the remaining tests use complete `generate_weather()` runs. Landing and re-recording the baseline wait for the results.
+
+2026-12-22, owner, with the repeated days known: the new baseline is (1) the original daily step in which the Markov chain draws every day, (2) observed years weighted exactly by rank instead of 100 random draws, (3) principal components of annual rain. Improve the spells later.
 
 ## Evidence
 
