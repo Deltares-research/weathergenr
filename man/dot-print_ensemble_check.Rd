@@ -13,6 +13,8 @@
 Invisibly returns \code{check}.
 }
 \description{
-Print the ensemble check
+Gives the observed value with the 95 percent confidence interval of the
+record, and the range, median and bias of the realizations. It draws no
+conclusion: what counts as a good match depends on the study.
 }
 \keyword{internal}

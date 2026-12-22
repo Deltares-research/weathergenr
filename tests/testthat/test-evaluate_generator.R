@@ -119,7 +119,7 @@ make_test_grid_df <- function(dates, id_shift = 0) {
     list(
       ensemble_check = data.frame(
         statistic = "precip_annual_mean", label = "Annual precipitation, mean",
-        observed = 1, median = 1, min = 1, max = 1, n_above = 0L, n_realizations = 1L,
+        observed = 1, median = 1, min = 1, max = 1, bias = 0, n_above = 0L, n_realizations = 1L,
         record_low = NA_real_, record_high = NA_real_, n_outside = NA_integer_,
         difference = "percent", comparable = TRUE
       ),
@@ -1005,7 +1005,7 @@ testthat::test_that(".print_ensemble_check prints every statistic and marks miss
     statistic = c("precip_annual_mean", "dry_spell_longest"),
     label = c("Annual precipitation, mean", "Dry spell, longest (days)"),
     observed = c(1234.5, 40), median = c(1200, 38), min = c(1100, 30), max = c(1300, 45),
-    n_above = c(2L, NA), n_realizations = 5L,
+    bias = c(-2.79, NA), n_above = c(2L, NA), n_realizations = 5L,
     record_low = c(1150, NA), record_high = c(1320, NA), n_outside = c(1L, NA),
     difference = "percent", comparable = c(TRUE, FALSE)
   )
@@ -1013,12 +1013,22 @@ testthat::test_that(".print_ensemble_check prints every statistic and marks miss
   txt <- paste(out, collapse = "\n")
 
   testthat::expect_identical(res, check)
-  testthat::expect_match(txt, "against 5 realizations", fixed = TRUE)
+  testthat::expect_match(txt, "observed record and 5 realizations", fixed = TRUE)
   testthat::expect_match(txt, "Annual precipitation, mean", fixed = TRUE)
   testthat::expect_match(txt, "1,100 to 1,300", fixed = TRUE)
-  testthat::expect_match(txt, "2 of 5", fixed = TRUE)
-  # No count where the series differ in length, and no range for that row.
-  testthat::expect_match(txt, "30 to 45 +- +-")
+  # Observed value and interval, then range, median and bias of the realizations
+  testthat::expect_match(txt, "1,230 +1,150 to 1,320 +1,100 to 1,300 +1,200 +-2.8%")
+  # No interval for an extreme, and no bias where the series differ in length.
+  testthat::expect_match(txt, "40.0 +- +30.0 to 45.0 +38.0 +-\n")
+  # Headings stand above the first column of their group
+  at <- function(word) min(unlist(lapply(gregexpr(word, out, fixed = TRUE), function(x) x[x > 0])))
+  testthat::expect_lt(at(" Observed "), at(" Simulated "))
+  testthat::expect_lt(at(" Simulated "), at("Median "))
+
+  absolute <- transform(check, difference = "absolute", bias = c(0.504, -0.0165))
+  txt <- paste(capture.output(weathergenr:::.print_ensemble_check(absolute)), collapse = "\n")
+  testthat::expect_match(txt, "1,200 +\\+0.50\n")
+  testthat::expect_match(txt, "38.0 +-0.01[67]\n")
 })
 
 testthat::test_that("evaluate_weather_generator prints the ensemble check when verbose = TRUE", {

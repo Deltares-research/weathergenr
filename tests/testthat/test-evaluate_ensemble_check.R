@@ -153,6 +153,7 @@ test_that(".ensemble_tables places the record among the realizations", {
   expect_equal(at("precip_annual_mean")$min, mean(precip))
   expect_equal(at("precip_annual_mean")$max, 1.5 * mean(precip))
   expect_equal(at("precip_annual_mean")$n_above, 1)
+  expect_equal(at("precip_annual_mean")$bias, 25)
   expect_equal(unique(check$n_realizations), 2L)
 
   # The first realization is the record; the second is half as much again.
@@ -196,6 +197,7 @@ test_that(".ensemble_tables does not compare length-dependent statistics of uneq
   expect_false(any(check$comparable[by_length]))
   expect_true(all(check$comparable[!by_length]))
   expect_true(all(is.na(check$n_above[by_length])))
+  expect_true(all(is.na(check$bias[by_length])))
   # The values are still reported.
   expect_equal(check$median[check$statistic == "wettest_1yr"], max(precip[1:6]) * 2)
   fit <- out$fit_summary

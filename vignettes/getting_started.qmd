@@ -414,13 +414,14 @@ For a run-of-river supply that fails in short dry periods, dry-spell length and 
 For a carryover reservoir, the sequence of dry years and the cumulative deficit over the storage horizon matter more than any daily statistic.
 
 @tbl-ensemble-check puts numbers on the figures above.
-`attr(result$evaluation, "ensemble_check")` holds one row per statistic of a series as a whole and places the observed value among the nine realizations.
+`attr(result$evaluation, "ensemble_check")` holds one row per statistic of a series as a whole and compares the observed value with the nine realizations.
 When the generator represents the climate of the record, the realizations scatter around the observed value: it lies inside their range, with some realizations above it and some below.
-A statistic for which every realization lies on the same side of the observed value points to a bias.
+The bias is the median of the realizations minus the observed value. Read it against the 95% confidence interval, which shows how precisely a record of this length determines the statistic: a median outside that interval differs by more than chance alone explains.
+How much bias is acceptable depends on your study.
 
 ```{r}
 #| label: tbl-ensemble-check
-#| tbl-cap: "Where does the observed record sit among the realizations? Observed value of each statistic, the median and range of the nine realizations, and the number of realizations above the observed value. Precipitation statistics are in mm, temperature statistics in \u00b0C."
+#| tbl-cap: "How do the realizations compare with the observed record? Observed value of each statistic with its 95% confidence interval, and the range and median of the nine realizations. Bias is the median minus the observed value, in percent or, without a percent sign, in the unit of the statistic. Precipitation statistics are in mm, temperature statistics in \u00b0C."
 check <- attr(result$evaluation, "ensemble_check")
 shown <- c(
   "precip_annual_mean", "precip_annual_sd", "wet_days", "very_wet_days",
@@ -431,12 +432,13 @@ check <- check[check$statistic %in% shown, ]
 number <- function(x) vapply(x, function(v) format(signif(v, 3), big.mark = ","), character(1))
 knitr::kable(
   data.frame(
-    check$label, number(check$observed), number(check$median),
-    paste(number(check$min), "to", number(check$max)),
-    paste(check$n_above, "of", check$n_realizations)
+    check$label, number(check$observed),
+    paste(number(check$record_low), "to", number(check$record_high)),
+    paste(number(check$min), "to", number(check$max)), number(check$median),
+    ifelse(check$difference == "percent", sprintf("%+.1f%%", check$bias), sprintf("%+.2f", check$bias))
   ),
-  col.names = c("Statistic", "Observed", "Median", "Range", "Above observed"),
-  align = "lrrrr", row.names = FALSE
+  col.names = c("Statistic", "Observed", "95% CI", "Simulated range", "Simulated median", "Bias"),
+  align = "lrrrrr", row.names = FALSE
 )
 ```
 
@@ -444,7 +446,7 @@ The table leaves out the longest spells, the wettest day of the series and the d
 These depend on the length of a series, and this run simulates 20 years against a longer record, so the check reports them without comparing them (`comparable` is `FALSE`).
 To compare them, leave `n_years` out so that each realization is as long as the record.
 
-The columns `record_low` and `record_high` give the sampling range of the record: how far a statistic of a series of this length can differ from the record by chance, found by drawing the observed years with replacement.
+The confidence interval is in the columns `record_low` and `record_high`. It shows how far a statistic of a series of this length can differ from the record by chance, found by drawing the observed years with replacement.
 A realization outside that range differs from the record by more than chance alone explains.
 
 `attr(result$evaluation, "fit_summary")` has the same rows and one column per realization: its difference from the record, in percent or in the unit of the statistic. The column `outside_range` names the realizations outside the sampling range of the record.

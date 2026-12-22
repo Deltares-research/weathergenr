@@ -351,6 +351,7 @@
     median = apply(simulated, 1L, function(x) if (all(is.na(x))) NA_real_ else stats::median(x, na.rm = TRUE)),
     min = apply(simulated, 1L, .min_or_na),
     max = apply(simulated, 1L, .max_or_na),
+    bias = NA_real_,
     n_above = ifelse(comparable & !is.na(observed), rowSums(simulated > observed, na.rm = TRUE), NA),
     n_realizations = ncol(simulated),
     record_low = unname(low),
@@ -367,6 +368,10 @@
   differences[percent, ] <- 100 * differences[percent, , drop = FALSE] /
     ifelse(observed[percent] == 0, NA, observed[percent])
   differences[!comparable, ] <- NA
+
+  bias <- check$median - check$observed
+  bias[percent] <- 100 * bias[percent] / ifelse(observed[percent] == 0, NA, observed[percent])
+  check$bias <- ifelse(comparable, bias, NA)
 
   realizations <- paste0("rlz_", seq_len(ncol(simulated)))
   colnames(differences) <- realizations
@@ -387,26 +392,54 @@
 
 #' Print the ensemble check
 #'
+#' Gives the observed value with the 95 percent confidence interval of the
+#' record, and the range, median and bias of the realizations. It draws no
+#' conclusion: what counts as a good match depends on the study.
 #' @param check Data frame `ensemble_check` returned by `.ensemble_tables()`.
 #' @return Invisibly returns `check`.
 #' @keywords internal
 .print_ensemble_check <- function(check) {
-  number <- function(x) ifelse(is.na(x), "-", format(signif(x, 3), big.mark = ",", trim = TRUE))
-  shown <- data.frame(
-    Statistic = check$label,
-    Observed = vapply(check$observed, number, character(1)),
-    Median = vapply(check$median, number, character(1)),
-    Range = paste(vapply(check$min, number, character(1)), "to", vapply(check$max, number, character(1))),
-    Above = ifelse(is.na(check$n_above), "-", paste(check$n_above, "of", check$n_realizations)),
-    Outside = ifelse(is.na(check$n_outside), "-", as.character(check$n_outside))
+  # `digits` significant digits, keeping trailing zeros
+  number <- function(x, digits = 3L, sign = FALSE) {
+    vapply(x, function(v) {
+      if (is.na(v)) return("-")
+      v <- signif(v, digits)
+      decimals <- if (v == 0) 0 else max(0, digits - 1 - floor(log10(abs(v))))
+      paste0(if (sign && v > 0) "+", formatC(v, format = "f", digits = decimals, big.mark = ","))
+    }, character(1), USE.NAMES = FALSE)
+  }
+  span <- function(low, high) ifelse(is.na(low) | is.na(high), "-", paste(number(low), "to", number(high)))
+  bias <- ifelse(is.na(check$bias), "-",
+                 ifelse(check$difference == "percent", sprintf("%+.1f%%", check$bias), number(check$bias, 2L, sign = TRUE)))
+
+  columns <- list(
+    c("", "Statistic", check$label),
+    c("", "Value", number(check$observed)),
+    c("", "95% CI", span(check$record_low, check$record_high)),
+    c("", "Range", span(check$min, check$max)),
+    c("", "Median", number(check$median)),
+    c("", "Bias", bias)
   )
-  # One block of columns: a wrapped table cannot be read across.
-  old <- options(width = max(getOption("width"), 160L))
-  on.exit(options(old), add = TRUE)
-  cat("\n Ensemble check: observed record against", check$n_realizations[1L], "realizations\n\n")
-  print(shown, row.names = FALSE, right = FALSE)
-  cat("\n Median and Range: across realizations. Above: realizations above the observed value.\n",
-      "Outside: realizations outside the record's 95 % sampling range.\n\n")
+  widths <- vapply(columns, function(x) max(nchar(x)), integer(1))
+  gap <- c("", "  ", "   ", "    ", "   ", "   ")
+  # A group heading spans the columns of its group
+  over <- function(label, j) {
+    fill <- sum(widths[j], nchar(gap)[j[-1L]]) - nchar(label) - 2L
+    paste0(strrep("-", fill %/% 2L), " ", label, " ", strrep("-", fill - fill %/% 2L))
+  }
+  heading <- paste0(strrep(" ", widths[1L]), gap[2L], over("Observed", 2:3), gap[4L], over("Simulated", 4:6))
+  rows <- lapply(seq_along(columns), function(j) {
+    paste0(gap[[j]], formatC(columns[[j]][-1L], width = widths[[j]], flag = if (j == 1L) "-" else ""))
+  })
+  rows <- do.call(paste0, rows)
+
+  cat("\n Ensemble check: observed record and", check$n_realizations[1L], "realizations\n\n")
+  cat(paste0(" ", c(heading, rows[1L], strrep("-", nchar(rows[1L])), rows[-1L]), "\n"), sep = "")
+  cat("\n 95% CI: confidence interval of the observed value, from resampling the observed years;",
+      "\n   - where the statistic depends on the order of the years or is an extreme of the record.",
+      "\n Range, Median: lowest to highest realization, and their median.",
+      "\n Bias: simulated median minus observed value, in % of the observed value or, without %,",
+      "\n   in the unit of the statistic.\n\n")
   invisible(check)
 }
 

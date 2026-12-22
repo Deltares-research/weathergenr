@@ -222,10 +222,14 @@ the two ends and so lengthens the observed runs.
 }
 The columns are \code{statistic}, its \code{label}, the \code{observed}
 value, the \code{median}, \code{min} and \code{max} across realizations,
+\code{bias}, the median minus the observed value,
 \code{n_above}, the number of realizations above the observed value out of
 \code{n_realizations}, \code{record_low} and \code{record_high}, the
 sampling range of the record, \code{n_outside}, the number of realizations
-outside that range, \code{difference} and \code{comparable}.
+outside that range, \code{difference} and \code{comparable}. With
+\code{verbose = TRUE} the table is printed with the observed value and the
+sampling range as its 95\\% confidence interval, and the range, median and bias
+of the realizations.
 
 The sampling range of the record is the central 95 percent of a statistic
 over 1000 series, each as long as a realization and made of observed years
@@ -237,13 +241,13 @@ of the years, and for records of at least 10 years.
 The longest spells and events, the wettest day of the series and the
 multi-year means depend on the length of a series. When the observed and
 simulated series differ in length, their rows have \code{comparable = FALSE}
-and no \code{n_above}.
+and no \code{n_above} or \code{bias}.
 
 \code{attr(out, "fit_summary")} has the same rows: \code{statistic},
 \code{label}, the \code{observed} value, one column per realization
 (\code{rlz_1}, \code{rlz_2}, ...) with its difference from the observed
 value, and \code{outside_range}, the realizations that lie outside the
-sampling range of the record. A difference is in percent of the observed
+sampling range of the record. A difference or bias is in percent of the observed
 value, or in the units of the statistic where \code{difference} is
 \code{"absolute"}: lengths in days, annual means of the other variables and
 the lag-1 correlation. It is missing where the check does not compare the
@@ -349,6 +353,6 @@ annual[annual$stat == "mean" & annual$variable == "precip", ]
 
 # Where the observed record sits among the realizations
 check <- attr(out, "ensemble_check")
-check[, c("label", "observed", "median", "n_above", "n_realizations")]
+check[, c("label", "observed", "record_low", "record_high", "median", "bias")]
 
 }
