@@ -167,10 +167,9 @@
 #' \code{n_above}, the number of realizations above the observed value out of
 #' \code{n_realizations}, \code{record_low} and \code{record_high}, the
 #' sampling range of the record, \code{n_outside}, the number of realizations
-#' outside that range, \code{difference} and \code{comparable}. With
-#' \code{verbose = TRUE} the table is printed with the observed value and the
-#' sampling range as its 95\% confidence interval, and the range, median and bias
-#' of the realizations.
+#' outside that range, \code{difference} and \code{comparable}.
+#' [run_weather_generator()] saves a shorter version, with the sampling range as
+#' the 95\% confidence interval of the observed value.
 #'
 #' The sampling range of the record is the central 95 percent of a statistic
 #' over 1000 series, each as long as a realization and made of observed years
@@ -591,10 +590,6 @@ evaluate_weather_generator <- function(
     cold_var = event_vars$cold,
     seed = seed
   )
-
-  if (isTRUE(verbose)) {
-    .print_ensemble_check(tables$ensemble_check)
-  }
 
   .log("Completed in {format_elapsed(eval_start)}{out_note}",
        verbose = verbose, tag = "EVAL")

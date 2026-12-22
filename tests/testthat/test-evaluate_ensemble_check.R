@@ -309,3 +309,24 @@ test_that(".fit_summary_csv adds the interval, count and unit, and rounds", {
   expect_equal(out$rlz_1, c(-2.7, NA, 0.06, -0.50, 0))
   expect_equal(out$rlz_12, c(0, 2, 0, 0, 0))
 })
+
+test_that(".ensemble_check_csv gives the observed interval and the simulated range, median and bias", {
+  check <- data.frame(
+    statistic = c("precip_annual_mean", "dry_spell_longest", "wet_spell_mean"), label = LETTERS[1:3],
+    observed = c(1234.5, 40, 2.30939), median = c(1200, 38, 2.22732),
+    min = c(1100, 30, 2.17255), max = c(1300, 45, 2.26703), bias = c(-2.794, NA, -0.08207),
+    n_above = c(2L, NA, 0L), n_realizations = 5L, record_low = c(1150, NA, 2.23756),
+    record_high = c(1320, NA, 2.37485), n_outside = c(1L, NA, 3L),
+    difference = c("percent", "absolute", "absolute"), comparable = c(TRUE, FALSE, TRUE)
+  )
+  out <- .ensemble_check_csv(check)
+
+  expect_named(out, c("statistic", "label", "observed", "ci_95", "sim_range", "sim_median", "bias", "unit"))
+  expect_equal(out$observed, c(1234, 40, 2.31))
+  # No interval for an extreme, and no bias where the series differ in length
+  expect_identical(out$ci_95, c("1150 to 1320", "-", "2.24 to 2.37"))
+  expect_identical(out$sim_range, c("1100 to 1300", "30.0 to 45.0", "2.17 to 2.27"))
+  expect_equal(out$sim_median, c(1200, 38, 2.23))
+  expect_equal(out$bias, c(-2.8, NA, -0.08))
+  expect_identical(out$unit, c("%", "days", "days"))
+})

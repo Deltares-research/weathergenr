@@ -997,41 +997,10 @@ testthat::test_that("prepare_evaluation_data applies water years when year_start
 })
 
 # ==============================================================================
-# The ensemble check is printed on the verbose path only
+# The ensemble check is returned, not printed
 # ==============================================================================
 
-testthat::test_that(".print_ensemble_check prints every statistic and marks missing values", {
-  check <- data.frame(
-    statistic = c("precip_annual_mean", "dry_spell_longest"),
-    label = c("Annual precipitation, mean", "Dry spell, longest (days)"),
-    observed = c(1234.5, 40), median = c(1200, 38), min = c(1100, 30), max = c(1300, 45),
-    bias = c(-2.79, NA), n_above = c(2L, NA), n_realizations = 5L,
-    record_low = c(1150, NA), record_high = c(1320, NA), n_outside = c(1L, NA),
-    difference = "percent", comparable = c(TRUE, FALSE)
-  )
-  out <- capture.output(res <- weathergenr:::.print_ensemble_check(check))
-  txt <- paste(out, collapse = "\n")
-
-  testthat::expect_identical(res, check)
-  testthat::expect_match(txt, "observed record and 5 realizations", fixed = TRUE)
-  testthat::expect_match(txt, "Annual precipitation, mean", fixed = TRUE)
-  testthat::expect_match(txt, "1,100 to 1,300", fixed = TRUE)
-  # Observed value and interval, then range, median and bias of the realizations
-  testthat::expect_match(txt, "1,230 +1,150 to 1,320 +1,100 to 1,300 +1,200 +-2.8%")
-  # No interval for an extreme, and no bias where the series differ in length.
-  testthat::expect_match(txt, "40.0 +- +30.0 to 45.0 +38.0 +-\n")
-  # Headings stand above the first column of their group
-  at <- function(word) min(unlist(lapply(gregexpr(word, out, fixed = TRUE), function(x) x[x > 0])))
-  testthat::expect_lt(at(" Observed "), at(" Simulated "))
-  testthat::expect_lt(at(" Simulated "), at("Median "))
-
-  absolute <- transform(check, difference = "absolute", bias = c(0.504, -0.0165))
-  txt <- paste(capture.output(weathergenr:::.print_ensemble_check(absolute)), collapse = "\n")
-  testthat::expect_match(txt, "1,200 +\\+0.50\n")
-  testthat::expect_match(txt, "38.0 +-0.01[67]\n")
-})
-
-testthat::test_that("evaluate_weather_generator prints the ensemble check when verbose = TRUE", {
+testthat::test_that("evaluate_weather_generator prints no table, whatever verbose is", {
 
   # The verbose path draws to the active graphics device. With none open, base
   # R opens one itself and leaves an Rplots.pdf behind in tests/testthat/, so
@@ -1063,7 +1032,7 @@ testthat::test_that("evaluate_weather_generator prints the ensemble check when v
 
     run <- function(verbose) {
       capture.output(
-        suppressMessages(
+        out <- suppressMessages(
           evaluate_weather_generator(
             daily_sim = daily_sim,
             daily_obs = daily_obs,
@@ -1081,12 +1050,9 @@ testthat::test_that("evaluate_weather_generator prints the ensemble check when v
       )
     }
 
-    loud <- paste(run(TRUE), collapse = "\n")
-    quiet <- paste(run(FALSE), collapse = "\n")
-
-    # the table is emitted only on the verbose path
-    testthat::expect_match(loud, "Ensemble check", fixed = TRUE)
-    testthat::expect_false(grepl("Ensemble check", quiet, fixed = TRUE))
+    # Progress goes through messages, which run() drops
+    testthat::expect_identical(run(TRUE), character(0))
+    testthat::expect_identical(run(FALSE), character(0))
   })
 })
 

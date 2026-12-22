@@ -451,7 +451,7 @@ A realization outside that range differs from the record by more than chance alo
 
 `attr(result$evaluation, "fit_summary")` has the same rows and one column per realization: its difference from the record, in percent or in the unit of the statistic. The column `outside_range` names the realizations outside the sampling range of the record.
 `run_weather_generator()` saves both tables in `out_dir`, as `ensemble_check.csv` and `fit_summary.csv`.
-The second file is laid out for reading: its numbers are rounded, and it gives the confidence interval and the number of realizations outside it instead of their names.
+The files are laid out for reading: their numbers are rounded, they give the confidence interval as one column, and `fit_summary.csv` counts the realizations outside it instead of naming them.
 Use it to choose realizations for a purpose, for example a dry, a middle and a wet sequence for a stress test.
 A hand-picked subset no longer shows the spread of the ensemble, so present its results as scenarios and not as frequencies.
 The realizations are not ranked.

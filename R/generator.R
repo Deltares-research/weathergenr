@@ -850,12 +850,14 @@ generate_weather <- function(
 #' }
 #' The function also saves `ensemble_check.csv` and `fit_summary.csv`, the tables
 #' described in [evaluate_weather_generator()], in `out_dir`, next to the files
-#' of [generate_weather()]. `fit_summary.csv` is laid out for reading: the
-#' observed value with its 95 percent confidence interval (`ci_95`), the number of
-#' realizations outside that interval (`outside_ci`), and the difference of each
-#' realization from the observed value in the given `unit`, all rounded. The
-#' returned table has the full numbers and names the realizations outside the
-#' interval.
+#' of [generate_weather()]. The files are laid out for reading, with rounded
+#' numbers. Both give the observed value with its 95 percent confidence interval
+#' (`ci_95`). `ensemble_check.csv` adds the range and median of the realizations
+#' and the bias, which is the median minus the observed value, in the given
+#' `unit`. `fit_summary.csv` adds the number of realizations outside the interval
+#' (`outside_ci`) and the difference of each realization from the observed value
+#' in the given `unit`. The returned tables have the full numbers and more
+#' columns.
 #'
 #' @export
 run_weather_generator <- function(
@@ -1112,7 +1114,11 @@ run_weather_generator <- function(
     for (name in c("ensemble_check", "fit_summary")) {
       table <- attr(evaluation, name)
       if (is.null(table)) next
-      if (name == "fit_summary") table <- .fit_summary_csv(table, attr(evaluation, "ensemble_check"))
+      table <- if (name == "fit_summary") {
+        .fit_summary_csv(table, attr(evaluation, "ensemble_check"))
+      } else {
+        .ensemble_check_csv(table)
+      }
       # The tables are also in the result, so a locked file must not end the run.
       tryCatch(
         utils::write.csv(table, file.path(out_dir, paste0(name, ".csv")), row.names = FALSE),

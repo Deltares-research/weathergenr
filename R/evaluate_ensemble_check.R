@@ -390,6 +390,45 @@
   )
 }
 
+# Decimals that leave three significant digits, or whole numbers when larger.
+.signif_decimals <- function(x) {
+  size <- abs(signif(x, 3))
+  pmax(0, 2 - floor(log10(ifelse(is.na(size) | size == 0, 1, size))))
+}
+
+# "low to high" with those digits, or "-" where a limit is missing.
+.format_interval <- function(low, high) {
+  text <- function(x) {
+    mapply(function(v, d) formatC(v, format = "f", digits = d), x, .signif_decimals(x))
+  }
+  ifelse(is.na(low) | is.na(high), "-", paste(text(low), "to", text(high)))
+}
+
+#' Lay out the ensemble check for its CSV file
+#'
+#' Gives the observed value with the 95 percent confidence interval of the
+#' record, and the range, median and bias of the realizations, all rounded as in
+#' `.fit_summary_csv()`. It draws no conclusion: what counts as a good match
+#' depends on the study.
+#' @param check Data frame `ensemble_check` returned by `.ensemble_tables()`.
+#' @return Data frame with the columns `statistic`, `label`, `observed`,
+#'   `ci_95`, `sim_range`, `sim_median`, `bias` and `unit`, the unit of the bias.
+#' @keywords internal
+#' @noRd
+.ensemble_check_csv <- function(check) {
+  percent <- check$difference == "percent"
+  data.frame(
+    statistic = check$statistic,
+    label = check$label,
+    observed = round(check$observed, .signif_decimals(check$observed)),
+    ci_95 = .format_interval(check$record_low, check$record_high),
+    sim_range = .format_interval(check$min, check$max),
+    sim_median = round(check$median, .signif_decimals(check$median)),
+    bias = round(check$bias, ifelse(percent, 1, 2)),
+    unit = ifelse(percent, "%", vapply(check$statistic, .statistic_unit, character(1)))
+  )
+}
+
 #' Lay out the realization summary for its CSV file
 #'
 #' Puts the confidence interval of the record and the number of realizations
@@ -404,18 +443,13 @@
 #' @noRd
 .fit_summary_csv <- function(fit, check) {
   check <- check[match(fit$statistic, check$statistic), , drop = FALSE]
-  decimals <- function(x) {
-    size <- abs(signif(x, 3))
-    pmax(0, 2 - floor(log10(ifelse(is.na(size) | size == 0, 1, size))))
-  }
-  text <- function(x) mapply(function(v, d) formatC(v, format = "f", digits = d), x, decimals(x))
   percent <- fit$difference == "percent"
 
   out <- data.frame(
     statistic = fit$statistic,
     label = fit$label,
-    observed = round(fit$observed, decimals(fit$observed)),
-    ci_95 = ifelse(is.na(check$record_low), "-", paste(text(check$record_low), "to", text(check$record_high))),
+    observed = round(fit$observed, .signif_decimals(fit$observed)),
+    ci_95 = .format_interval(check$record_low, check$record_high),
     outside_ci = ifelse(is.na(check$n_outside), "-", paste(check$n_outside, "of", check$n_realizations)),
     unit = ifelse(percent, "%", vapply(fit$statistic, .statistic_unit, character(1)))
   )
@@ -433,59 +467,6 @@
   if (grepl("^(dry_spell|wet_spell|heat_wave|cold_spell)_(mean|longest)$", statistic)) return("days")
   known <- .VARIABLE_NAMES[[sub("_annual_mean$", "", statistic)]]
   if (is.null(known)) "data unit" else sub("\u00b0", "deg", known[["unit"]], fixed = TRUE)
-}
-
-#' Print the ensemble check
-#'
-#' Gives the observed value with the 95 percent confidence interval of the
-#' record, and the range, median and bias of the realizations. It draws no
-#' conclusion: what counts as a good match depends on the study.
-#' @param check Data frame `ensemble_check` returned by `.ensemble_tables()`.
-#' @return Invisibly returns `check`.
-#' @keywords internal
-.print_ensemble_check <- function(check) {
-  # `digits` significant digits, keeping trailing zeros
-  number <- function(x, digits = 3L, sign = FALSE) {
-    vapply(x, function(v) {
-      if (is.na(v)) return("-")
-      v <- signif(v, digits)
-      decimals <- if (v == 0) 0 else max(0, digits - 1 - floor(log10(abs(v))))
-      paste0(if (sign && v > 0) "+", formatC(v, format = "f", digits = decimals, big.mark = ","))
-    }, character(1), USE.NAMES = FALSE)
-  }
-  span <- function(low, high) ifelse(is.na(low) | is.na(high), "-", paste(number(low), "to", number(high)))
-  bias <- ifelse(is.na(check$bias), "-",
-                 ifelse(check$difference == "percent", sprintf("%+.1f%%", check$bias), number(check$bias, 2L, sign = TRUE)))
-
-  columns <- list(
-    c("", "Statistic", check$label),
-    c("", "Value", number(check$observed)),
-    c("", "95% CI", span(check$record_low, check$record_high)),
-    c("", "Range", span(check$min, check$max)),
-    c("", "Median", number(check$median)),
-    c("", "Bias", bias)
-  )
-  widths <- vapply(columns, function(x) max(nchar(x)), integer(1))
-  gap <- c("", "  ", "   ", "    ", "   ", "   ")
-  # A group heading spans the columns of its group
-  over <- function(label, j) {
-    fill <- sum(widths[j], nchar(gap)[j[-1L]]) - nchar(label) - 2L
-    paste0(strrep("-", fill %/% 2L), " ", label, " ", strrep("-", fill - fill %/% 2L))
-  }
-  heading <- paste0(strrep(" ", widths[1L]), gap[2L], over("Observed", 2:3), gap[4L], over("Simulated", 4:6))
-  rows <- lapply(seq_along(columns), function(j) {
-    paste0(gap[[j]], formatC(columns[[j]][-1L], width = widths[[j]], flag = if (j == 1L) "-" else ""))
-  })
-  rows <- do.call(paste0, rows)
-
-  cat("\n Ensemble check: observed record and", check$n_realizations[1L], "realizations\n\n")
-  cat(paste0(" ", c(heading, rows[1L], strrep("-", nchar(rows[1L])), rows[-1L]), "\n"), sep = "")
-  cat("\n 95% CI: confidence interval of the observed value, from resampling the observed years;",
-      "\n   - where the statistic depends on the order of the years or is an extreme of the record.",
-      "\n Range, Median: lowest to highest realization, and their median.",
-      "\n Bias: simulated median minus observed value, in % of the observed value or, without %,",
-      "\n   in the unit of the statistic.\n\n")
-  invisible(check)
 }
 
 #' Choose the variables that define hot and cold days
