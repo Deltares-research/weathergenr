@@ -5,8 +5,9 @@
 #' low-frequency generator with daily-scale resampling and persistence logic.
 #' The workflow combines:
 #' \itemize{
-#'   \item Wavelet Autoregressive Modeling (WARM) on an annual aggregate of
-#'     \code{warm_var} to simulate low-frequency variability,
+#'   \item principal components of annual \code{warm_var} over the grid cells,
+#'     and Wavelet Autoregressive Modeling (WARM) of each leading component to
+#'     simulate low-frequency variability,
 #'   \item annual K-nearest-neighbor (KNN) matching to select historical analogue years,
 #'   \item a three-state (dry, wet, extreme) daily Markov chain to control spell persistence,
 #'   \item daily KNN resampling of precipitation and temperature anomalies.
@@ -30,16 +31,30 @@
 #'   \item \strong{Historical preprocessing:} Enforce a 365-day calendar, compute
 #'     calendar/water-year indices, and build a historical dates table used for
 #'     KNN matching and Markov chain sequencing.
-#'   \item \strong{Annual WARM simulation:} Aggregate historical daily data to annual
-#'     means (by water year if applicable), run wavelet analysis on the annual
-#'     series, simulate candidate annual traces via \code{\link{simulate_warm}},
-#'     and subset traces using \code{\link{filter_warm_pool}}.
+#'   \item \strong{Annual WARM simulation:} Aggregate \code{warm_var} to annual
+#'     means per grid cell (by water year if applicable), standardize each cell,
+#'     and take the leading \code{n_components} principal components. For each
+#'     component, run the wavelet analysis, simulate candidate annual traces via
+#'     \code{\link{simulate_warm}}, and subset traces using
+#'     \code{\link{filter_warm_pool}}. The components are simulated independently.
+#'   \item \strong{Analogue years:} For each simulated year, select the observed
+#'     years whose component scores are closest over all components. Components
+#'     keep their variance, so the leading ones count most.
 #'   \item \strong{Daily disaggregation:} For each realization, call
 #'     \code{\link{resample_weather_dates}} to generate a simulated sequence of
 #'     historical analogue dates (in the internal 365-day calendar).
 #'   \item \strong{Output construction:} Map resampled internal dates back to
 #'     historical observation dates (\code{dateo}) and return simulated dates.
 #' }
+#'
+#' \strong{Principal components of the annual field:}
+#' Steinschneider & Brown (2013) simulate one annual series, the area average.
+#' It can't tell a year that is wet in one part of the domain from a year that is
+#' wet in another. Several components keep such differences. The first component is
+#' close to the area average; on a domain of a few neighbouring cells it explains
+#' nearly all variance, and further components change little there. Three
+#' components are the default: tests on eight climates and grids of 5 x 5 to
+#' 15 x 15 cells needed at least two, and more than three gave no further gain.
 #'
 #' \strong{WARM, and how it relates to Steinschneider & Brown (2013):}
 #' The annual generator follows the wavelet autoregressive model (WARM) of
@@ -162,9 +177,14 @@
 #'   Note these are not independent of wet-day frequency: in a Markov chain,
 #'   time spent dry and time spent wet must trade off, so lengthening dry spells
 #'   alone lowers the wet-day fraction (on the packaged example, a
-#'   \code{dry_spell_factor} of 2 lowers it by about 10 percent). That is a
-#'   property of the chain rather than an artefact. Adjust both factors together
+#'   \code{dry_spell_factor} of 2 lowers it by about 10 percent), and with it
+#'   mean precipitation. That is a property of the chain rather than an artefact,
+#'   and nothing later in the generator corrects it. Adjust both factors together
 #'   to lengthen spells while holding the wet-day fraction roughly fixed.
+#'
+#'   Both factors act on the spells of the area average, as classified by
+#'   \code{wet_q}. Spells in single grid cells change by less, and by less again
+#'   on larger domains.
 #' @param out_dir Character directory for diagnostics and CSV outputs. The
 #'   directory is created if it does not exist.
 #' @param seed Optional integer seed for reproducibility. Used to initialize
@@ -196,6 +216,9 @@
 #' @param plot_caption Logical; if TRUE, also draw each caption below its saved
 #'   figure. The captions are always written to \code{figure_captions.md}; see
 #'   \code{\link{figure_captions}}. Default FALSE.
+#' @param n_components Integer. Number of principal components of annual
+#'   \code{warm_var} to simulate; default 3. Fewer are used when the grid cells
+#'   or years support fewer, so a single grid cell always uses one.
 #' @param plot_dpi Numeric; raster resolution for the diagnostic plots this
 #'   function writes (default 300). Ignored when \code{save_plots = FALSE}.
 #'   Matches the argument of the same name on
@@ -281,7 +304,8 @@ generate_weather <- function(
     plot_style = NULL,
     return_plots = FALSE,
     obs_period = NULL,
-    plot_caption = FALSE
+    plot_caption = FALSE,
+    n_components = 3
 ) {
 
 
@@ -343,6 +367,7 @@ generate_weather <- function(
     "warm_var must be in vars" = warm_var %in% vars,
     "obs_grid must have required columns" = all(c("xind", "yind", "x", "y") %in% names(obs_grid)),
     "verbose must be TRUE or FALSE" = is.logical(verbose) && length(verbose) == 1L,
+    "n_components must be a positive integer" = .is_int_scalar(n_components) && n_components >= 1,
     "warm_filter_bounds must be a list" = is.list(warm_filter_bounds),
     "relax_order must be a character vector" = is.character(relax_order),
     # Checked here rather than left to filter_warm_pool, which validates the
@@ -495,7 +520,8 @@ generate_weather <- function(
   warm_series_obs_mean <- mean(warm_series_obs)
   warm_series_obs_anom <- warm_series_obs - warm_series_obs_mean
 
-  # Hybrid analysis: CWT for visualization, MODWT MRA for additive components
+  # Analysis of the area average, for the spectrum figure and the log only. The
+  # simulation runs on the principal components below.
   warm_analysis <- analyze_wavelet_additive(
     series = warm_series_obs_anom,
     signif = warm_signif,
@@ -535,42 +561,78 @@ generate_weather <- function(
     .log("No significant low-frequency periodicities detected", tag = "WARM", verbose = verbose)
   }
 
-  # Log MODWT MRA component information
-  .log("Wavelet (MODWT): {ncol(warm_analysis$components)} components ({paste(warm_analysis$component_names, collapse = ', ')})",
+  # Principal components of the annual field; each is simulated on its own
+  annual_pc <- .annual_components(obs_data, wyear_idx, dates_d$wyear, warm_var, n_components)
+  n_pc <- ncol(annual_pc$scores)
+  .log("Principal components of annual {warm_var}: {n_pc}, explaining {paste0(round(100 * annual_pc$share), '%', collapse = ', ')} of the variance",
        tag = "WARM", verbose = verbose)
 
-  # Use MODWT MRA additive components for WARM simulation
-  sim_annual_anom <- simulate_warm(
-    components = warm_analysis$components,
-    n = n_years,
-    n_sim = warm_pool_size,
-    seed = warm_seed,
-    match_variance = TRUE,
-    verbose = verbose)
+  filter_wavelet_args <- list(signif_level = warm_signif, noise_type = "red",
+                              period_lower_limit = MIN_PERIOD, detrend = DETREND)
+  # Observed ratio of mean to standard deviation of the area average
+  mean_to_sd <- warm_series_obs_mean / stats::sd(warm_series_obs)
+  if (!is.finite(mean_to_sd)) mean_to_sd <- 0
 
-  # Add the mean back to get absolute annual precipitation
-  sim_annual <- sim_annual_anom + warm_series_obs_mean
+  # One years x components matrix per realization
+  sim_scores <- rep(list(matrix(NA_real_, n_years, n_pc)), n_realizations)
 
-  sim_annual_sub <- filter_warm_pool(
-    obs_series = warm_series_obs,
-    sim_series = sim_annual,
-    n_select = n_realizations,
-    seed = .seed_offset(warm_seed, 1L),
-    filter_bounds = warm_filter_bounds,
-    relax_order = relax_order,
-    make_plots = save_plots || return_plots,
-    plot_style = plot_style,
-    wavelet_args = list(
-      signif_level = warm_signif,
-      noise_type = "red",
-      period_lower_limit = 2,
-      detrend = DETREND),
-    verbose = verbose,
-    parallel = parallel,
-    n_cores  = n_cores)
+  for (q in seq_len(n_pc)) {
+    score <- annual_pc$scores[, q]
+    # simulate_warm() offsets its seed by 1000 per wavelet component
+    pc_seed <- .seed_offset(warm_seed, (q - 1L) * 100000L)
+
+    # Use MODWT MRA additive components for WARM simulation
+    pc_analysis <- analyze_wavelet_additive(
+      series = score, signif = warm_signif, noise = "red", min_period = MIN_PERIOD,
+      detrend = DETREND, filter = WARM_FILTER, n_levels = NULL, include_smooth = TRUE,
+      cwt_mode = "complete", diagnostics = FALSE
+    )
+    .log("Component {q}, wavelet (MODWT): {paste(pc_analysis$component_names, collapse = ', ')}",
+         tag = "WARM", verbose = verbose)
+
+    sim_score <- simulate_warm(
+      components = pc_analysis$components, n = n_years, n_sim = warm_pool_size,
+      seed = pc_seed, match_variance = TRUE, verbose = verbose)
+
+    # Scores average zero, where the relative tolerance on the mean has no
+    # meaning. Shifted by this constant, they have the mean-to-sd ratio of the
+    # area average, so the tolerance limits a drift as it would for the area average.
+    shift <- mean_to_sd * stats::sd(score)
+    filtered <- filter_warm_pool(
+      obs_series = score + shift,
+      sim_series = sim_score + shift,
+      n_select = n_realizations,
+      seed = .seed_offset(pc_seed, 1L),
+      filter_bounds = warm_filter_bounds,
+      relax_order = relax_order,
+      wavelet_args = filter_wavelet_args,
+      verbose = verbose,
+      parallel = parallel,
+      n_cores  = n_cores)
+
+    if (filtered$summary$selection_mode[1L] == "closest_mean_fallback") {
+      .log("Component {q}: too few candidates pass the filter; using those with the closest mean",
+           level = "warn", tag = "WARM", verbose = verbose)
+    }
+    for (n in seq_len(n_realizations)) sim_scores[[n]][, q] <- filtered$selected[, n] - shift
+  }
 
   if (save_plots || return_plots) {
-    filter_plots <- sim_annual_sub$plots
+    # The figures show the area average implied by the simulated components.
+    # Every series is shown, so the filter must not drop or relax anything.
+    sim_area <- vapply(sim_scores, function(s) {
+      annual_pc$area_mean + as.numeric(s %*% annual_pc$area_weights)
+    }, numeric(n_years))
+    filter_plots <- filter_warm_pool(
+      obs_series = warm_series_obs,
+      sim_series = matrix(sim_area, nrow = n_years),
+      n_select = n_realizations,
+      seed = .seed_offset(warm_seed, 1L),
+      filter_bounds = utils::modifyList(warm_filter_bounds, list(relax_max_iter = 0L)),
+      relax_order = relax_order,
+      make_plots = TRUE,
+      plot_style = plot_style,
+      wavelet_args = filter_wavelet_args)$plots
     if (!is.null(filter_plots)) {
       # Show the observed and the filter spectra over the same periods.
       filter_plots$wavelet_gws <- .align_wavelet_axes(p, filter_plots$wavelet_gws, plot_style)
@@ -624,8 +686,8 @@ generate_weather <- function(
     # so the start and completion lines are the only signal here.
     resampled_ini <- foreach::foreach(n = seq_len(n_realizations)) %dopar% {
       resample_weather_dates(
-        sim_annual_precip = sim_annual_sub$selected[, n],
-        obs_annual_precip = warm_series_obs,
+        sim_annual_precip = sim_scores[[n]],
+        obs_annual_precip = annual_pc$scores,
         obs_daily_precip  = climate_d_aavg$precip,
         obs_daily_temp  = climate_d_aavg$temp,
         year_start  = start_year,
@@ -653,8 +715,8 @@ generate_weather <- function(
     for (n in seq_len(n_realizations)) {
 
       resampled_ini[[n]] <-  resample_weather_dates(
-        sim_annual_precip = sim_annual_sub$selected[, n],
-        obs_annual_precip = warm_series_obs,
+        sim_annual_precip = sim_scores[[n]],
+        obs_annual_precip = annual_pc$scores,
         obs_daily_precip  = climate_d_aavg$precip,
         obs_daily_temp  = climate_d_aavg$temp,
         year_start  = start_year,
@@ -947,6 +1009,7 @@ run_weather_generator <- function(
       year_start_month   = config$year_start_month,
       n_realizations     = config$n_realizations,
       warm_var           = config$warm_var,
+      n_components       = config$n_components,
       warm_signif        = config$warm_signif,
       warm_pool_size     = config$warm_pool_size,
       warm_filter_bounds = config$warm_filter_bounds,

@@ -35,7 +35,8 @@ generate_weather(
   plot_style = NULL,
   return_plots = FALSE,
   obs_period = NULL,
-  plot_caption = FALSE
+  plot_caption = FALSE,
+  n_components = 3
 )
 }
 \arguments{
@@ -125,9 +126,14 @@ length, where a wet spell is an unbroken run of wet or extreme days.
 Note these are not independent of wet-day frequency: in a Markov chain,
 time spent dry and time spent wet must trade off, so lengthening dry spells
 alone lowers the wet-day fraction (on the packaged example, a
-\code{dry_spell_factor} of 2 lowers it by about 10 percent). That is a
-property of the chain rather than an artefact. Adjust both factors together
-to lengthen spells while holding the wet-day fraction roughly fixed.}
+\code{dry_spell_factor} of 2 lowers it by about 10 percent), and with it
+mean precipitation. That is a property of the chain rather than an artefact,
+and nothing later in the generator corrects it. Adjust both factors together
+to lengthen spells while holding the wet-day fraction roughly fixed.
+
+Both factors act on the spells of the area average, as classified by
+\code{wet_q}. Spells in single grid cells change by less, and by less again
+on larger domains.}
 
 \item{out_dir}{Character directory for diagnostics and CSV outputs. The
 directory is created if it does not exist.}
@@ -181,6 +187,10 @@ and the range must span at least 16 years.
 \item{plot_caption}{Logical; if TRUE, also draw each caption below its saved
 figure. The captions are always written to \code{figure_captions.md}; see
 \code{\link{figure_captions}}. Default FALSE.}
+
+\item{n_components}{Integer. Number of principal components of annual
+\code{warm_var} to simulate; default 3. Fewer are used when the grid cells
+or years support fewer, so a single grid cell always uses one.}
 }
 \value{
 A list with:
@@ -197,8 +207,9 @@ Generates stochastic gridded daily weather by coupling an annual-scale
 low-frequency generator with daily-scale resampling and persistence logic.
 The workflow combines:
 \itemize{
-\item Wavelet Autoregressive Modeling (WARM) on an annual aggregate of
-\code{warm_var} to simulate low-frequency variability,
+\item principal components of annual \code{warm_var} over the grid cells,
+and Wavelet Autoregressive Modeling (WARM) of each leading component to
+simulate low-frequency variability,
 \item annual K-nearest-neighbor (KNN) matching to select historical analogue years,
 \item a three-state (dry, wet, extreme) daily Markov chain to control spell persistence,
 \item daily KNN resampling of precipitation and temperature anomalies.
@@ -222,16 +233,30 @@ All downstream processing and outputs therefore use a 365-day calendar.
 \item \strong{Historical preprocessing:} Enforce a 365-day calendar, compute
 calendar/water-year indices, and build a historical dates table used for
 KNN matching and Markov chain sequencing.
-\item \strong{Annual WARM simulation:} Aggregate historical daily data to annual
-means (by water year if applicable), run wavelet analysis on the annual
-series, simulate candidate annual traces via \code{\link{simulate_warm}},
-and subset traces using \code{\link{filter_warm_pool}}.
+\item \strong{Annual WARM simulation:} Aggregate \code{warm_var} to annual
+means per grid cell (by water year if applicable), standardize each cell,
+and take the leading \code{n_components} principal components. For each
+component, run the wavelet analysis, simulate candidate annual traces via
+\code{\link{simulate_warm}}, and subset traces using
+\code{\link{filter_warm_pool}}. The components are simulated independently.
+\item \strong{Analogue years:} For each simulated year, select the observed
+years whose component scores are closest over all components. Components
+keep their variance, so the leading ones count most.
 \item \strong{Daily disaggregation:} For each realization, call
 \code{\link{resample_weather_dates}} to generate a simulated sequence of
 historical analogue dates (in the internal 365-day calendar).
 \item \strong{Output construction:} Map resampled internal dates back to
 historical observation dates (\code{dateo}) and return simulated dates.
 }
+
+\strong{Principal components of the annual field:}
+Steinschneider & Brown (2013) simulate one annual series, the area average.
+It can't tell a year that is wet in one part of the domain from a year that is
+wet in another. Several components keep such differences. The first component is
+close to the area average; on a domain of a few neighbouring cells it explains
+nearly all variance, and further components change little there. Three
+components are the default: tests on eight climates and grids of 5 x 5 to
+15 x 15 cells needed at least two, and more than three gave no further gain.
 
 \strong{WARM, and how it relates to Steinschneider & Brown (2013):}
 The annual generator follows the wavelet autoregressive model (WARM) of

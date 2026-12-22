@@ -349,7 +349,7 @@ testthat::test_that("run_weather_generator omits absent config entries rather th
   )
 
   omitted <- c("dry_spell_factor", "wet_spell_factor", "wet_q", "extreme_q",
-               "warm_var", "warm_signif", "warm_pool_size", "annual_knn_n",
+               "warm_var", "warm_signif", "warm_pool_size", "annual_knn_n", "n_components",
                "start_year", "year_start_month", "relax_order",
                "warm_filter_bounds", "n_years", "seed")
   for (nm in omitted) {
@@ -731,4 +731,58 @@ testthat::test_that("run_weather_generator() generates and evaluates on the same
 
   run(.run_config())
   testthat::expect_identical(calls$prepare$obs_dates, inputs$obs_dates)
+})
+
+.toy_annual_cells <- function() {
+  set.seed(7)
+  wyear <- rep(2001:2020, each = 10)
+  year_signal <- matrix(rnorm(20 * 4), 20)[wyear - 2000, ]
+  lapply(1:4, function(k) data.frame(precip = 5 + k * year_signal[, k] + year_signal[, 1]))
+}
+
+testthat::test_that(".annual_components returns scores that rebuild the area average", {
+  cells <- .toy_annual_cells()
+  wyear <- rep(2001:2020, each = 10)
+  pc <- .annual_components(cells, seq_along(wyear), wyear, "precip", 10)
+
+  annual <- sapply(cells, function(x) tapply(x$precip, wyear, mean))
+  testthat::expect_equal(dim(pc$scores), c(20L, 4L))
+  testthat::expect_equal(as.numeric(pc$area_mean + pc$scores %*% pc$area_weights), unname(rowMeans(annual)))
+  testthat::expect_equal(sum(pc$share), 1)
+  testthat::expect_equal(abs(pc$scores), abs(stats::prcomp(annual, scale. = TRUE)$x), ignore_attr = TRUE)
+})
+
+testthat::test_that(".annual_components drops what carries no variance", {
+  cells <- .toy_annual_cells()
+  wyear <- rep(2001:2020, each = 10)
+  days <- seq_along(wyear)
+  n_pc <- function(x, n = 3) ncol(.annual_components(x, days, wyear, "precip", n)$scores)
+
+  testthat::expect_identical(n_pc(cells), 3L)
+  testthat::expect_identical(n_pc(cells[1]), 1L)
+  testthat::expect_identical(n_pc(cells[c(1, 1, 1)]), 1L)
+
+  dry <- data.frame(precip = rep(0, length(wyear)))
+  with_dry <- .annual_components(c(cells, list(dry)), days, wyear, "precip", 4)
+  testthat::expect_equal(with_dry$scores, .annual_components(cells, days, wyear, "precip", 4)$scores)
+  testthat::expect_error(.annual_components(list(dry), days, wyear, "precip", 3), "no variability to simulate")
+})
+
+testthat::test_that("generate_weather() uses and validates n_components", {
+  inputs <- make_generator_inputs()
+  cell <- inputs$obs_data[[1]]
+  set.seed(8)
+  year <- as.integer(format(inputs$obs_dates, "%Y")) - 1999L
+  other <- function() transform(cell, precip = precip + rnorm(16)[year])
+  inputs$obs_data <- list(cell, other(), other(), other())
+  inputs$obs_grid <- data.frame(xind = 1:4, yind = 1, x = 1:4, y = 0)
+  run <- function(...) suppressWarnings(do.call(generate_weather, c(inputs, list(
+    n_years = 16, n_realizations = 2, warm_pool_size = 50, seed = 42,
+    out_dir = tempfile("wgr-pc-"), save_plots = FALSE, ...))))
+
+  default <- run()
+  testthat::expect_identical(run(n_components = 3), default)
+  testthat::expect_false(identical(run(n_components = 1), default))
+  testthat::expect_identical(run(n_components = 4), run(n_components = 9))
+  testthat::expect_error(run(n_components = 0), "n_components must be a positive integer")
 })

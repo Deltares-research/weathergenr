@@ -201,6 +201,63 @@ compute_area_averages <- function(obs_data, wyear_idx, wyear, vars) {
   )
 }
 
+#' Principal components of an annual variable over the grid cells
+#'
+#' @description
+#' Computes the annual mean of `var` per grid cell, standardizes each cell, and
+#' returns its leading principal components. Cells without year-to-year
+#' variation carry no information and are left out of the decomposition.
+#'
+#' Each component is oriented so that its largest loading is positive. The sign
+#' of an eigenvector is arbitrary and can differ between linear algebra
+#' libraries, which would change seeded results.
+#'
+#' @param obs_data List of data frames, one per grid cell.
+#' @param wyear_idx Integer vector of the daily rows to use.
+#' @param wyear Integer vector of the water year of each of these rows.
+#' @param var Character name of the variable.
+#' @param n_components Integer. Number of components wanted; fewer are returned
+#'   when the cells or years support fewer.
+#' @return A list with `scores` (years x components, years in increasing order),
+#'   `share` (share of the standardized variance explained by each component),
+#'   and `area_mean` and `area_weights`, which turn scores into the area average:
+#'   `area_mean + scores %*% area_weights`.
+#' @keywords internal
+#' @noRd
+.annual_components <- function(obs_data, wyear_idx, wyear, var, n_components) {
+
+  days <- as.numeric(table(wyear))
+  annual <- vapply(obs_data, function(cell) {
+    as.numeric(rowsum(cell[[var]][wyear_idx], wyear)) / days
+  }, numeric(length(days)))
+  annual <- matrix(annual, nrow = length(days))
+
+  center <- colMeans(annual)
+  scale <- apply(annual, 2, stats::sd)
+  varies <- which(is.finite(scale) & scale > 1e-8 * pmax(1, abs(center)))
+  if (!length(varies)) {
+    stop("Annual '", var, "' is the same in every year; there is no variability to simulate.",
+         call. = FALSE)
+  }
+
+  z <- sweep(sweep(annual[, varies, drop = FALSE], 2, center[varies]), 2, scale[varies], "/")
+  decomposition <- svd(z)
+  # Identical or proportional cells give components without variance
+  rank <- sum(decomposition$d > 1e-6 * decomposition$d[1L])
+  keep <- seq_len(min(n_components, rank))
+
+  loadings <- decomposition$v[, keep, drop = FALSE]
+  orientation <- apply(loadings, 2, function(v) sign(v[which(abs(v) >= max(abs(v)) - 1e-8)[1L]]))
+  loadings <- sweep(loadings, 2, orientation, "*")
+
+  list(
+    scores = z %*% loadings,
+    share = decomposition$d[keep]^2 / sum(decomposition$d^2),
+    area_mean = mean(center),
+    area_weights = colSums(loadings * scale[varies]) / ncol(annual)
+  )
+}
+
 # ==============================================================================
 # UTILS: MISC
 # ==============================================================================
