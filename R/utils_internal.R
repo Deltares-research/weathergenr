@@ -468,6 +468,8 @@ compute_area_averages <- function(obs_data, wyear_idx, wyear, vars) {
 #' @param verbose Logical. If FALSE, suppress output.
 #' @param tag Optional character scalar. Component tag (e.g. "WARM", "KNN"),
 #'   emitted lower-cased.
+#' @param detail Logical. If TRUE, the line describes an internal step and is left
+#'   out while `.with_log_label()` is running.
 #'
 #' @return Invisibly returns NULL.
 #'
@@ -475,9 +477,11 @@ compute_area_averages <- function(obs_data, wyear_idx, wyear, vars) {
 .log <- function(msg,
                  level = c("info", "warn", "error"),
                  verbose = TRUE,
-                 tag = NULL) {
+                 tag = NULL,
+                 detail = FALSE) {
 
-  if (!isTRUE(verbose)) {
+  label <- .log_state$label
+  if (!isTRUE(verbose) || (detail && !is.null(label))) {
     return(invisible(NULL))
   }
 
@@ -521,6 +525,7 @@ compute_area_averages <- function(obs_data, wyear_idx, wyear, vars) {
     prefix <- paste0(timestamp, " - ")
   }
 
+  if (!is.null(label) && nzchar(label)) prefix <- paste0(prefix, label, " - ")
   rendered <- paste0(prefix, rendered)
 
   switch(
@@ -531,6 +536,27 @@ compute_area_averages <- function(obs_data, wyear_idx, wyear, vars) {
   )
 
   invisible(NULL)
+}
+
+# Label of the step that is running, see .with_log_label()
+.log_state <- new.env(parent = emptyenv())
+
+#' Label the log lines of one step of a repeated process
+#'
+#' Every `.log()` line written while `code` runs starts with `label`, also in the
+#' functions it calls, so that the lines of "PC 1/3" and "PC 2/3" can be told
+#' apart. Lines with `detail = TRUE` are left out: they describe internal steps
+#' and are of use only when such a function is called on its own.
+#' @param label Character. An empty string leaves out details without a label.
+#' @param code Expression to run in the calling frame.
+#' @return The value of `code`.
+#' @keywords internal
+#' @noRd
+.with_log_label <- function(label, code) {
+  previous <- .log_state$label
+  .log_state$label <- label
+  on.exit(.log_state$label <- previous, add = TRUE)
+  code
 }
 
 

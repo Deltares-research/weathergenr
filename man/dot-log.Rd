@@ -4,7 +4,13 @@
 \alias{.log}
 \title{Package-wide internal logger}
 \usage{
-.log(msg, level = c("info", "warn", "error"), verbose = TRUE, tag = NULL)
+.log(
+  msg,
+  level = c("info", "warn", "error"),
+  verbose = TRUE,
+  tag = NULL,
+  detail = FALSE
+)
 }
 \arguments{
 \item{msg}{Character scalar. Log message template with \code{{variable}} syntax.}
@@ -15,6 +21,9 @@
 
 \item{tag}{Optional character scalar. Component tag (e.g. "WARM", "KNN"),
 emitted lower-cased.}
+
+\item{detail}{Logical. If TRUE, the line describes an internal step and is left
+out while \code{.with_log_label()} is running.}
 }
 \value{
 Invisibly returns NULL.

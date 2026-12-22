@@ -64,9 +64,9 @@ parallel execution. If NULL, an internal default is used.}
 \item{cache_gws}{Logical scalar. If TRUE, cache simulated global wavelet
 spectra for diagnostics; this can increase memory use.}
 
-\item{verbose}{Logical scalar. If TRUE, logs a short summary: how many
-candidates pass, the pass rate of each criterion, and the bounds that were
-relaxed. The single relaxation steps are in \code{diagnostics$relax_log}.}
+\item{verbose}{Logical scalar. If TRUE, logs a short summary: the bounds
+that were relaxed, the pass rate of each criterion, and how many candidates
+pass. The single relaxation steps are in \code{diagnostics$relax_log}.}
 
 \item{plot_style}{Optional presentation list; see the Plot styles section of
 \code{\link{export_weather_plot}}. Default NULL uses the package's design.}

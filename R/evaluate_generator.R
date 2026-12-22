@@ -396,25 +396,6 @@ evaluate_weather_generator <- function(
 
   eval_start <- Sys.time()  # nolint: object_usage_linter. used in a .log() glue string
 
-  .log(
-    paste0(
-      "Evaluation Started: Variables = {paste(vars, collapse = ',')}"
-    ),
-    verbose = verbose,
-    tag = "EVAL"
-  )
-  wet_note <- if (is.null(wet_threshold)) {  # nolint: object_usage_linter. used in a .log() glue string
-    paste0("wet.q = ", wet_q)
-  } else {
-    paste0("wet.threshold = ", wet_threshold)
-  }
-  .log(
-    "Parameters: {wet_note} | extreme.q = {extreme_q}",
-    verbose = verbose,
-    tag = "EVAL"
-  )
-
-
   figure_labels <- .resolve_variable_labels(variable_labels, vars)
   variable_labels <- if (is.null(figure_labels)) vars else unname(figure_labels)
 
@@ -426,9 +407,6 @@ evaluate_weather_generator <- function(
     save_plots <- FALSE
   }
 
-  # save_plots is forced FALSE just above when out_dir is NULL, so this note is
-  # non-empty only when a directory was actually written to.
-  out_note <- if (isTRUE(save_plots)) paste0(" | Saved to: ", out_dir) else ""  # nolint: object_usage_linter. used in a .log() glue string
 
   options(dplyr.summarise.inform = FALSE, tidyverse.quiet = TRUE)
 
@@ -453,7 +431,7 @@ evaluate_weather_generator <- function(
   # ============================================================================
 
   grid_count <- length(daily_obs)
-  grid_count_original <- grid_count  # nolint: object_usage_linter. used in a .log() glue string
+  grid_note <- paste(format(grid_count, big.mark = ","), "grid cells")  # nolint: object_usage_linter. used in a .log() glue string
 
   if (grid_count > eval_max_grids) {
 
@@ -462,14 +440,14 @@ evaluate_weather_generator <- function(
     daily_sim <- lapply(daily_sim, function(rlz) rlz[sel.grids])
     grid_count <- length(daily_obs)
 
-    .log("Grid count reduced from {format(grid_count_original, big.mark = ',')} to {format(grid_count, big.mark = ',')} for memory control.", tag = "EVAL", verbose = verbose)
+    grid_note <- paste(format(grid_count, big.mark = ","), "of", grid_note, "drawn at random")
   }
+  .log("Evaluating {paste(vars, collapse = ', ')} at {grid_note}",
+       tag = "EVAL", verbose = verbose)
 
   # ============================================================================
   # STANDARDIZE PERIODS TO COMPLETE YEARS
   # ============================================================================
-
-  .log("Standardizing observed and simulated periods to full years", verbose = verbose, tag = "EVAL")
 
   std <- .standardize_eval_periods(
     daily_obs = daily_obs,
@@ -481,17 +459,16 @@ evaluate_weather_generator <- function(
   daily_obs <- std$daily_obs
   daily_sim <- std$daily_sim
 
-  .log(paste0(
-    "Standardized period | ",
-    "Obs = ", std$obs_year_start, "-", std$obs_year_end, " | ",
-    "Sim = ", std$sim_year_start, "-", std$sim_year_end),
-    verbose = verbose, tag = "EVAL")
+  .log("Years compared: {std$obs_year_start}-{std$obs_year_end} observed, {std$sim_year_start}-{std$sim_year_end} simulated",
+       verbose = verbose, tag = "EVAL")
+  wet_note <- if (is.null(wet_threshold)) paste("wet_q =", wet_q) else paste("wet_threshold =", wet_threshold)  # nolint: object_usage_linter. used in a .log() glue string
+  .log("Settings: {wet_note}, extreme_q = {extreme_q}", verbose = verbose, tag = "EVAL")
 
   # ============================================================================
   # PROCESS OBSERVED DATA
   # ============================================================================
 
-  .log("Processing observed data", verbose = verbose, tag = "EVAL")
+  .log("Summarizing observed data", verbose = verbose, tag = "EVAL")
 
   obs_results <- .summarize_observed_data(
     daily_obs = daily_obs,
@@ -510,7 +487,7 @@ evaluate_weather_generator <- function(
   # PROCESS SIMULATED DATA
   # ============================================================================
 
-  .log("Processing simulated data ({format(n_realizations, big.mark = ',')} realizations)", verbose = verbose, tag = "EVAL")
+  .log("Summarizing simulated data", verbose = verbose, tag = "EVAL")
 
   sim_results <- .summarize_simulated_data(
     daily_sim = daily_sim,
@@ -538,7 +515,7 @@ evaluate_weather_generator <- function(
   # GENERATE DIAGNOSTIC PLOTS
   # ============================================================================
 
-  .log("Generating diagnostic plots", verbose = verbose, tag = "EVAL")
+  .log("Building figures and tables", verbose = verbose, tag = "EVAL")
 
   plots <- create_all_diagnostic_plots(
     plot_data = plot_data,
@@ -579,8 +556,6 @@ evaluate_weather_generator <- function(
   # ENSEMBLE CHECK AND REALIZATION SUMMARY
   # ============================================================================
 
-  .log("Comparing the observed record with the realizations", verbose = verbose, tag = "EVAL")
-
   tables <- .ensemble_tables(
     obs = obs_results$summary,
     sims = sim_results$summary,
@@ -591,7 +566,7 @@ evaluate_weather_generator <- function(
     seed = seed
   )
 
-  .log("Completed in {format_elapsed(eval_start)}{out_note}",
+  .log("Evaluation completed in {format_elapsed(eval_start)}",
        verbose = verbose, tag = "EVAL")
 
   structure(
@@ -1682,8 +1657,6 @@ prepare_evaluation_data <- function(gen_output,
   # ---------------------------------------------------------------------------
   # Extract dimensions
   # ---------------------------------------------------------------------------
-  .log("Preparing evaluation data", tag = "EVAL", verbose = verbose)
-
   n_realizations <- ncol(gen_output$resampled)
   sim_dates      <- gen_output$dates
 
@@ -1692,19 +1665,10 @@ prepare_evaluation_data <- function(gen_output,
   }
 
   n_grids <- length(grid_ids)  # nolint: object_usage_linter. used in a .log() glue string
-  n_vars  <- length(variables)  # nolint: object_usage_linter. used in a .log() glue string
-
-  .log(
-    "Configuration: {n_realizations} realizations, {n_grids} grids, {n_vars} variables",
-    tag = "EVAL",
-    verbose = verbose
-  )
 
   # ---------------------------------------------------------------------------
   # Build resampling index matrix
   # ---------------------------------------------------------------------------
-  .log("Building resampling index matrix", tag = "EVAL", verbose = verbose)
-
   # Maps each simulated day to its corresponding row in obs_data
   day_order <- vapply(
     seq_len(n_realizations),
@@ -1722,8 +1686,6 @@ prepare_evaluation_data <- function(gen_output,
   # ---------------------------------------------------------------------------
   # Identify complete years (water-year-aware when year_start_month > 1)
   # ---------------------------------------------------------------------------
-  .log("Identifying complete years (min {min_days_per_year} days)", tag = "EVAL", verbose = verbose)
-
   if (year_start_month == 1L) {
     sim_years <- .date_parts(sim_dates)$year
   } else {
@@ -1738,9 +1700,11 @@ prepare_evaluation_data <- function(gen_output,
   }
 
   complete_year_idx <- which(sim_years %in% complete_years)
+  n_partial <- length(year_counts) - length(complete_years)
 
   .log(
-    "Found {length(complete_years)} complete years: {min(complete_years)}-{max(complete_years)}",
+    paste0("Extracting daily series: {n_realizations} realizations, {n_grids} grid cells",
+           if (n_partial > 0L) "; incomplete years left out: {n_partial}"),
     tag = "EVAL",
     verbose = verbose
   )
@@ -1748,8 +1712,6 @@ prepare_evaluation_data <- function(gen_output,
   # ---------------------------------------------------------------------------
   # Extract simulated data
   # ---------------------------------------------------------------------------
-  .log("Extracting simulated data for {n_realizations} realizations", tag = "EVAL", verbose = verbose)
-
   sim_data <- vector("list", n_realizations)
 
   for (n in seq_len(n_realizations)) {
@@ -1770,8 +1732,6 @@ prepare_evaluation_data <- function(gen_output,
   # ---------------------------------------------------------------------------
   # Extract observed data
   # ---------------------------------------------------------------------------
-  .log("Extracting observed data for {n_grids} grid cells", tag = "EVAL", verbose = verbose)
-
   obs_data_eval <- lapply(obs_data[grid_ids], function(grid_df) {
     out <- grid_df[, variables, drop = FALSE]
     out$date <- obs_dates
@@ -1783,8 +1743,6 @@ prepare_evaluation_data <- function(gen_output,
   # ---------------------------------------------------------------------------
   # Return formatted output
   # ---------------------------------------------------------------------------
-  .log("Evaluation data preparation complete", tag = "EVAL", verbose = verbose)
-
   list(
     sim_data = sim_data,
     obs_data = obs_data_eval

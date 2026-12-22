@@ -429,8 +429,7 @@ generate_weather <- function(
     # there are typically several). Holding a registered cluster across that
     # call put 2 * n_cores worker processes on the machine, half of them idle,
     # each paying Windows PSOCK startup for nothing.
-    .log("Starting {.package_build()} in parallel mode", tag = "INIT", verbose = verbose)
-    .log("Number of cores: {n_cores}", tag = "INIT", verbose = verbose)
+    .log("Starting {.package_build()} in parallel mode ({n_cores} cores)", tag = "INIT", verbose = verbose)
   } else {
     .log("Starting {.package_build()} in sequential mode", tag = "INIT", verbose = verbose)
   }
@@ -439,27 +438,11 @@ generate_weather <- function(
   # Initial Logging
   # ---------------------------------------------------------------------------
 
-  n_grids <- length(obs_data)  # nolint: object_usage_linter. used in a .log() glue string
-
-  # General info
-  .log("Historical period: {obs_dates[1]} to {obs_dates[length(obs_dates)]}", tag = "INIT", verbose = verbose)
-  .log(paste0("Variables: ", paste(as.character(vars), collapse = ", ")), tag = "INIT", verbose = verbose)
-  .log("Grid cells: {n_grids}", tag = "INIT", verbose = verbose)
-
-  # Calendar / water-year logic
-  .log("Year logic: {if (as.integer(year_start_month) == 1L) 'calendar year (Jan-Dec)' else paste0('water year (start month = ', as.integer(year_start_month), ')')}",
+  .log("Output folder: {normalizePath(out_dir, winslash = '/', mustWork = FALSE)}",
        tag = "INIT", verbose = verbose)
-
-  # Output directory
-  .log("Output directory: {normalizePath(out_dir, winslash = '/', mustWork = FALSE)}",
+  .log(paste0("Observations: {obs_dates[1]} to {obs_dates[length(obs_dates)]}, ",
+              "{length(obs_data)} grid cells, {length(vars)} variables ({paste(vars, collapse = ', ')})"),
        tag = "INIT", verbose = verbose)
-
-  # Seed information
-  if (!is.null(seed)) {
-    .log("Seed: {seed}", tag = "INIT", verbose = verbose)
-  } else {
-    .log("Seed: not set (non-reproducible)", tag = "INIT", verbose = verbose)
-  }
 
   # ---------------------------------------------------------------------------
   # Preprocessing
@@ -485,6 +468,8 @@ generate_weather <- function(
   # ---------------------------------------------------------------------------
   if (is.null(n_years)) n_years <- length(unique(dates_d$wyear))
   n_years <- as.integer(n_years)
+  .log("Simulation: {n_realizations} realizations of {n_years} years; {if (is.null(seed)) 'no seed, so not reproducible' else paste('seed', seed)}",
+       tag = "INIT", verbose = verbose)
 
   sim_year_end   <- start_year + n_years
   sim_date_start <- as.Date(sprintf("%04d-%02d-01", start_year, year_start_month))
@@ -562,7 +547,7 @@ generate_weather <- function(
     paste(paste(round(analysis$cwt_signif_periods, 2), collapse = ", "), "years")
   }
   if (n_components >= 1) {
-    .log("Area average: significant periods (CWT): {signif_periods(warm_analysis)}", tag = "WARM", verbose = verbose)
+    .log("Area average - Significant periods (CWT): {signif_periods(warm_analysis)}", tag = "WARM", verbose = verbose)
   }
 
   # Principal components of the annual field; each is simulated on its own
@@ -575,13 +560,14 @@ generate_weather <- function(
   }
   n_pc <- ncol(annual_pc$scores)
   if (use_pc) {
-    .log("Principal components of annual {warm_var}: {n_pc}, explaining {paste0(round(100 * annual_pc$share), '%', collapse = ', ')} of the variance",
+    shares <- paste0(round(100 * annual_pc$share), "%", collapse = ", ")  # nolint: object_usage_linter. used in a .log() glue string
+    .log("Principal components (PCs) of annual {warm_var}: {n_pc}, explaining {round(100 * sum(annual_pc$share))}% of the variance{if (n_pc > 1L) paste0(' (', shares, ')') else ''}",
          tag = "WARM", verbose = verbose)
   } else {
-    .log("Principal components: not used (n_components = 0); simulating the area average of annual {warm_var}",
+    .log("Annual model: area average of annual {warm_var}, without principal components",
          tag = "WARM", verbose = verbose)
   }
-  pc_label <- if (use_pc) paste("Component", seq_len(n_pc), "of", n_pc) else "Area average"  # nolint: object_usage_linter. used in a .log() glue string
+  pc_label <- if (use_pc) paste0("PC ", seq_len(n_pc), "/", n_pc) else ""
 
   filter_wavelet_args <- list(signif_level = warm_signif, noise_type = "red",
                               period_lower_limit = MIN_PERIOD, detrend = DETREND)
@@ -592,8 +578,8 @@ generate_weather <- function(
   # One years x components matrix per realization
   sim_scores <- rep(list(matrix(NA_real_, n_years, n_pc)), n_realizations)
 
-  .log("Running annual WARM simulation{if (n_pc > 1L) ' for each component' else ''}", tag = "WARM", verbose = verbose)
-  for (q in seq_len(n_pc)) {
+  .log("Running annual WARM simulation: {format(warm_pool_size, big.mark = ',', scientific = FALSE)} candidate series{if (n_pc > 1L) ' per PC' else ''}", tag = "WARM", verbose = verbose)
+  for (q in seq_len(n_pc)) .with_log_label(pc_label[q], {
     score <- annual_pc$scores[, q]
     # simulate_warm() offsets its seed by 1000 per wavelet component
     pc_seed <- .seed_offset(warm_seed, (q - 1L) * 100000L)
@@ -604,7 +590,7 @@ generate_weather <- function(
       detrend = DETREND, filter = WARM_FILTER, n_levels = NULL, include_smooth = TRUE,
       cwt_mode = "complete", diagnostics = FALSE
     )
-    .log("{pc_label[q]}: significant periods (CWT): {signif_periods(pc_analysis)}; wavelet bands (MODWT): {paste(pc_analysis$component_names, collapse = ', ')}",
+    .log("Significant periods (CWT): {signif_periods(pc_analysis)}; bands (MODWT): {paste(pc_analysis$component_names, collapse = ', ')}",
          tag = "WARM", verbose = verbose)
 
     sim_score <- simulate_warm(
@@ -628,11 +614,11 @@ generate_weather <- function(
       n_cores  = n_cores)
 
     if (filtered$summary$selection_mode[1L] == "closest_mean_fallback") {
-      .log("{pc_label[q]}: too few candidates pass the filter; using those with the closest mean",
+      .log("Too few series pass the filter; using those with the closest mean",
            level = "warn", tag = "WARM", verbose = verbose)
     }
     for (n in seq_len(n_realizations)) sim_scores[[n]][, q] <- filtered$selected[, n] - shift
-  }
+  })
 
   if (save_plots || return_plots) {
     # The figures show the area average implied by the simulated components.
@@ -676,8 +662,6 @@ generate_weather <- function(
   # ---------------------------------------------------------------------------
   # Daily disaggregation (KNN + Markov chain) -> resampled historical dates
   # ---------------------------------------------------------------------------
-  .log("Running daily KNN + Markov Chain resampling", tag = "RESAMPLE", verbose = verbose)
-
   # Realizations are the only unit of parallelism here: the daily loop carries
   # state across days (the Markov chain) and across years (the calendar-year
   # transition safeguard), so it cannot be split within a realization without
@@ -687,12 +671,9 @@ generate_weather <- function(
   n_cores_daily <- max(1L, min(as.integer(n_cores), n_realizations))
   use_parallel_daily <- isTRUE(parallel) && n_cores_daily > 1L && n_realizations > 1L
 
-  if (isTRUE(parallel) && n_cores_daily < n_cores) {
-    .log("Using {n_cores_daily} of {n_cores} cores: one per realization",
-         tag = "RESAMPLE", verbose = verbose)
-  }
-
-  .log("Processing {n_realizations} realizations...", tag = "RESAMPLE", verbose = verbose)
+  cores_note <- if (use_parallel_daily) paste0(" on ", n_cores_daily, " cores") else ""  # nolint: object_usage_linter. used in a .log() glue string
+  .log("Resampling daily weather (KNN + Markov chain): {n_realizations} realizations{cores_note}",
+       tag = "RESAMPLE", verbose = verbose)
   resample_start <- Sys.time()  # nolint: object_usage_linter. used in a .log() glue string
 
   if (use_parallel_daily) {
@@ -728,11 +709,10 @@ generate_weather <- function(
 
     # Sequential: plain for loop with milestone progress. Emitting one line per
     # realization is unreadable past a few dozen; a single line assembled after
-    # the loop reports nothing while the work is actually running. Cap the
-    # output at ~10 timestamped lines so the rate is visible at any ensemble
-    # size.
+    # the loop reports nothing while the work is actually running. About four
+    # timestamped lines show the rate at any ensemble size.
     resampled_ini <- vector("list", n_realizations)
-    progress_every <- max(1L, ceiling(n_realizations / 10))
+    progress_every <- max(1L, ceiling(n_realizations / 4))
 
     for (n in seq_len(n_realizations)) {
 
@@ -752,7 +732,7 @@ generate_weather <- function(
         wet_spell_factor = wet_spell_factor,
         seed = .seed_offset(daily_seed, n))
 
-      if (n %% progress_every == 0L || n == n_realizations) {
+      if (n %% progress_every == 0L && n < n_realizations) {
         pct <- round(100 * n / n_realizations)  # nolint: object_usage_linter. used in a .log() glue string
         .log("Realization {n}/{n_realizations} ({pct}%)",
              tag = "RESAMPLE", verbose = verbose)
@@ -760,7 +740,7 @@ generate_weather <- function(
     }
   }
 
-  .log("Resampled {n_realizations} realizations in {format_elapsed(resample_start)}",
+  .log("Resampling completed in {format_elapsed(resample_start)}",
        tag = "RESAMPLE", verbose = verbose)
 
   # ---------------------------------------------------------------------------
@@ -793,8 +773,7 @@ generate_weather <- function(
     }
   )
 
-  .log("Output: `{out_dir}`", tag = "COMPLETE", verbose = verbose)
-  .log("Elapsed time: {format_elapsed(start_time)}", tag = "COMPLETE", verbose = verbose)
+  .log("Generation completed in {format_elapsed(start_time)}", tag = "COMPLETE", verbose = verbose)
 
   result <- list(resampled = resampled_dates, dates = sim_dates_d$dateo)
   if (return_plots) result$plots <- generation_plots
@@ -923,7 +902,6 @@ run_weather_generator <- function(
       c(
         "weathergenr run log",
         paste0("started: ", format(Sys.time(), "%Y-%m-%d %H:%M:%S")),
-        paste0("out_dir: ", normalizePath(out_dir, winslash = "/", mustWork = FALSE)),
         ""
       ),
       con = con,
@@ -936,15 +914,6 @@ run_weather_generator <- function(
 
     # Messages/warnings are captured separately via handlers (Windows limitation)
     msg_con <- file(msg_file, open = "wt", encoding = "UTF-8")
-    writeLines(
-      c(
-        "MESSAGES/WARNINGS (captured separately)",
-        ""
-      ),
-      con = msg_con,
-      useBytes = TRUE
-    )
-    flush(msg_con)
 
     on.exit({
       # Unwind sink stack (regular output only)
@@ -964,7 +933,7 @@ run_weather_generator <- function(
           msgs <- .strip_ansi(msgs)
           msgs <- gsub("\r$", "", msgs)
 
-          out <- c(main, "----- MESSAGES/WARNINGS -----", msgs)
+          out <- c(main, msgs)
           writeLines(out, log_path, useBytes = TRUE)
 
           suppressWarnings(file.remove(msg_file))
@@ -980,6 +949,7 @@ run_weather_generator <- function(
   # ---------------------------------------------------------------------------
 
   run_body <- function() {
+    run_start <- Sys.time()  # nolint: object_usage_linter. used in a .log() glue string
     # -------------------------------------------------------------------------
     # Derive grid IDs
     # -------------------------------------------------------------------------
@@ -1128,6 +1098,8 @@ run_weather_generator <- function(
       )
     }
 
+    .log("Run completed in {format_elapsed(run_start)}", tag = "COMPLETE", verbose = isTRUE(config$verbose))
+
     list(
       gen_output = gen_output,
       evaluation = evaluation
@@ -1151,7 +1123,7 @@ run_weather_generator <- function(
       # Write a clean single line to msg_file
       if (!is.null(msg_con) && isOpen(msg_con)) {
         txt2 <- sub("[\r\n]+$", "", txt)          # remove trailing newline(s) only
-        cat(.strip_ansi(txt2), "\n", file = msg_con)
+        cat(.strip_ansi(txt2), "\n", file = msg_con, sep = "")
         flush(msg_con)
       }
 

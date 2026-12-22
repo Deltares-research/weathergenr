@@ -240,7 +240,7 @@ simulate_warm <- function(
 
     if (is.null(fit)) {
       bl <- .default_block_len(n)
-      if (verbose) .log(paste0("Bypass mode: ARMA fit failed, using block bootstrap (block_len=", bl, ")"), tag = "WARM")
+      if (verbose) .log(paste0("Bypass mode: ARMA fit failed, block bootstrap used (blocks of ", bl, " years)"), tag = "WARM")
       out <- matrix(NA_real_, nrow = n, ncol = n_sim)
       for (j in seq_len(n_sim)) {
         out[, j] <- .block_bootstrap(series_obs, n = n, block_len = bl)
@@ -271,7 +271,7 @@ simulate_warm <- function(
       sim <- .variance_match_matrix(sim, target_sd = target_sd, tol = var_tol)
     }
 
-    if (verbose) .log(paste0("Bypass mode used (n=", n, " < ", bypass_n, ")"), tag = "WARM")
+    if (verbose) .log(paste0("Bypass mode: fewer than ", bypass_n, " years, so one ARMA model for the whole series"), tag = "WARM")
     return(sim)
   }
 
@@ -403,18 +403,18 @@ simulate_warm <- function(
           for (ki in seq_along(var_idx)) comp_list[[var_idx[ki]]] <- Z_mat[, ki]
           use_decorrelation <- TRUE
           if (verbose) .log(paste0(
-            "Symmetric decorrelation active (cond=", round(cond_num, 1), ", nvar=", nvar, ")"
-          ), tag = "WARM")
+            nvar, " bands decorrelated (condition number ", round(cond_num, 1), ")"
+          ), tag = "WARM", detail = TRUE)
         }
       }
 
       if (!use_decorrelation && verbose) .log(paste0(
-        "Decorrelation skipped (cond=",
+        "Bands not decorrelated (condition number ",
         if (is.finite(cond_num)) round(cond_num, 1) else "Inf",
-        "); falling back to per-component variance correction"
+        "); variance corrected per band"
       ), tag = "WARM")
     } else if (verbose) {
-      .log("Cholesky decorrelation skipped: one or more variable components not ARMA-viable", tag = "WARM")
+      .log("Bands not decorrelated: not every band suits an ARMA model", tag = "WARM")
     }
   }
 
@@ -481,9 +481,8 @@ simulate_warm <- function(
       bl <- .default_block_len(n)
       if (verbose) {
         .log(paste0(
-          "Component ", k,
-          if (nzchar(nm)) paste0(" (", nm, ")") else "",
-          ": ARMA fit failed, using block bootstrap (block_len=", bl, ")"
+          "Band ", if (nzchar(nm)) nm else k,
+          ": ARMA fit failed, block bootstrap used (blocks of ", bl, " years)"
         ), tag = "WARM")
       }
       sim_comp <- matrix(NA_real_, nrow = n, ncol = n_sim)
@@ -548,14 +547,14 @@ simulate_warm <- function(
     for (k in const_idx) output <- output + comp_sims[[k]]
     # Re-add original means (sum of all components' means = observed total mean).
     output <- output + sum(comp_means_all)
-    if (verbose) .log("Cholesky re-correlation applied", tag = "WARM")
+    if (verbose) .log("Correlation between bands restored", tag = "WARM", detail = TRUE)
 
   } else {
     # No decorrelation: simple sum; per-component means are stored separately.
     output <- matrix(0, nrow = n, ncol = n_sim)
     for (k in seq_along(comp_sims)) output <- output + comp_sims[[k]] + comp_means_all[k]
     if (verbose && match_variance && isTRUE(variance_corrections)) {
-      .log("Per-component variance correction applied", tag = "WARM")
+      .log("Variance of each band matched to the observations", tag = "WARM", detail = TRUE)
     }
   }
 
@@ -586,7 +585,7 @@ simulate_warm <- function(
       tol       = var_tol
     )
     if (!identical(output2, output)) {
-      if (verbose) .log("Aggregate variance correction applied", tag = "WARM")
+      if (verbose) .log("Total variance matched to the observations", tag = "WARM", detail = TRUE)
     }
     output <- output2
   }

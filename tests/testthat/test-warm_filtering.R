@@ -216,14 +216,14 @@ testthat::test_that("the filter logs a short summary of the outcome", {
 
   # Candidates like the record: nothing to relax
   easy <- log_of(obs + matrix(rnorm(45 * 20, sd = 0.05), 45), 2)
-  testthat::expect_match(easy[1], "Selected 2 of 20 candidate series; [0-9]+ pass all criteria")
-  testthat::expect_match(easy[2], "Pass rates: mean 100%, sd [0-9.]+%, tail_low .*wavelet [0-9.]+%")
+  testthat::expect_match(easy[1], "Pass rates: mean 100%, SD [0-9.]+%, low tail .*wavelet [0-9.]+%")
+  testthat::expect_match(easy[2], "[0-9]+ of 20 series pass; 2 selected\n")
   testthat::expect_length(easy, 2)
 
   # Too few candidates near the observed standard deviation
   hard <- log_of(matrix(10 + rnorm(45 * 100, sd = 3 * sd(obs)), 45), 60)
-  testthat::expect_match(hard[1], "Selected 60 of 100 candidate series; too few pass all criteria")
-  testthat::expect_match(hard[3], "Relaxed in [0-9]+ steps: sd 0.03 to 0.25")
+  testthat::expect_match(hard[1], "Criteria relaxed in [0-9]+ steps: SD 0.03 to 0.25")
+  testthat::expect_match(hard[3], "[0-9]+ of 100 series pass; 60 selected by the closest mean, because too few pass")
   testthat::expect_length(hard, 3)
 })
 
@@ -529,5 +529,5 @@ testthat::test_that("a wavelet criterion nothing passes is switched off, not loo
   testthat::expect_lt(max(abs(sds / sd(obs) - 1)), 0.03)
   testthat::expect_message(
     filter_warm_pool(obs_series = obs, sim_series = sim, n_select = 5, seed = 1, verbose = TRUE),
-    "wavelet criterion off")
+    "Criteria relaxed in .*wavelet off")
 })

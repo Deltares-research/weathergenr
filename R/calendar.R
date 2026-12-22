@@ -187,7 +187,7 @@ normalize_calendar <- function(obs_dates, obs_data, verbose = FALSE) {
   })
 
   .log(
-    "Dropped {length(leap_idx)} leap days (365-day calendar enforced)",
+    "Leap days dropped: {length(leap_idx)} (365-day calendar)",
     tag = "INIT",
     verbose = verbose
   )
@@ -329,8 +329,9 @@ build_historical_dates <- function(obs_dates, year_start_month, verbose = FALSE)
     stop("Internal error: dates_df$dateo did not match obs_dates.", call. = FALSE)
   }
 
+  months <- paste0(month.abb[year_start_month], "-", month.abb[(year_start_month + 10L) %% 12L + 1L])  # nolint: object_usage_linter. used in a .log() glue string
   .log(
-    "Complete years: {length(full_wyears)} ({min(full_wyears)}-{max(full_wyears)})",
+    "Complete years: {length(full_wyears)} ({min(full_wyears)}-{max(full_wyears)}, {months})",
     tag = "INIT",
     verbose = verbose
   )

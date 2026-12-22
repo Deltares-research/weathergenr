@@ -125,6 +125,25 @@ testthat::test_that(".log prefixes lines as 'HH:MM:SS - tag - message'", {
   )
 })
 
+testthat::test_that(".with_log_label labels nested lines, leaves out details and resets", {
+  inner <- function() {
+    .log("step", tag = "WARM")
+    .log("internal step", tag = "WARM", detail = TRUE)
+  }
+  text <- function(code) sub("^[0-9:]+ - ", "", trimws(testthat::capture_messages(code)))
+  testthat::expect_identical(text(.with_log_label("PC 1/3", inner())), "warm - PC 1/3 - step")
+  testthat::expect_identical(text(.with_log_label("", inner())), "warm - step")
+  testthat::expect_error(.with_log_label("PC 2/3", stop("failed")), "failed")
+  testthat::expect_identical(text(inner()), c("warm - step", "warm - internal step"))
+  # The code runs in the calling frame and its value is returned
+  q <- 2
+  testthat::expect_identical(.with_log_label("a", {
+    y <- q
+    y + 1
+  }), 3)
+  testthat::expect_identical(y, 2)
+})
+
 testthat::test_that("format_elapsed returns unit-based strings", {
   out_secs <- weathergenr:::format_elapsed(Sys.time() - 30)
   out_mins <- weathergenr:::format_elapsed(Sys.time() - 90)

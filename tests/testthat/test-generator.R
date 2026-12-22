@@ -560,7 +560,6 @@ testthat::test_that("run_weather_generator writes and merges a log when log_mess
   testthat::expect_true(any(grepl("weathergenr run log", log_lines, fixed = TRUE)))
 
   # messages and warnings are merged in from the separate capture file...
-  testthat::expect_true(any(grepl("MESSAGES/WARNINGS", log_lines, fixed = TRUE)))
   testthat::expect_true(any(grepl("mock-generator-message", log_lines, fixed = TRUE)))
   testthat::expect_true(any(grepl("mock-generator-warning", log_lines, fixed = TRUE)))
 
@@ -820,13 +819,16 @@ testthat::test_that("the log reports every annual component", {
   log <- testthat::capture_messages(suppressWarnings(do.call(generate_weather, c(inputs, list(
     n_years = 16, n_realizations = 1, warm_pool_size = 20, seed = 42,
     out_dir = tempfile("wgr-log-"), save_plots = FALSE, verbose = TRUE)))))
-  testthat::expect_length(grep("Area average: significant periods", log), 1)
+  testthat::expect_length(grep("Area average - Significant periods", log), 1)
   # The components are derived before WARM simulates them
-  steps <- vapply(c("Principal components of annual", "Running annual WARM simulation for each component",
-                    "Component 1 of 3"), function(step) grep(step, log)[1L], integer(1))
+  steps <- vapply(c("Principal components \\(PCs\\) of annual precip: 3, explaining", "WARM simulation: 20 candidate series per PC",
+                    "PC 1/3 - Significant periods"), function(step) grep(step, log)[1L], integer(1))
   testthat::expect_false(is.unsorted(steps, na.rm = FALSE))
-  testthat::expect_length(grep("filter - Selected 1 of 20 candidate series", log), 3)
   for (q in 1:3) {
-    testthat::expect_length(grep(paste0("Component ", q, " of 3: significant periods"), log), 1)
+    testthat::expect_length(grep(paste0("warm - PC ", q, "/3 - Significant periods"), log), 1)
+    testthat::expect_length(grep(paste0("filter - PC ", q, "/3 - .* of 20 series pass; 1 selected"), log), 1)
   }
+  # No internal steps, and nothing is reported twice
+  testthat::expect_length(grep("decorrelated|matched to the observations", log), 0)
+  testthat::expect_false(any(duplicated(sub("^[0-9:]+ - ", "", log))))
 })

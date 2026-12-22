@@ -76,9 +76,9 @@
 #'   parallel execution. If NULL, an internal default is used.
 #' @param cache_gws Logical scalar. If TRUE, cache simulated global wavelet
 #'   spectra for diagnostics; this can increase memory use.
-#' @param verbose Logical scalar. If TRUE, logs a short summary: how many
-#'   candidates pass, the pass rate of each criterion, and the bounds that were
-#'   relaxed. The single relaxation steps are in \code{diagnostics$relax_log}.
+#' @param verbose Logical scalar. If TRUE, logs a short summary: the bounds
+#'   that were relaxed, the pass rate of each criterion, and how many candidates
+#'   pass. The single relaxation steps are in \code{diagnostics$relax_log}.
 #'
 #' @return Named list with the following elements:
 #' \describe{
@@ -290,8 +290,8 @@ filter_warm_pool <- function(
 
   if (isTRUE(wavelet_active) && !is.null(spectral_diag$period_max)) {
     if (isTRUE(spectral_diag$n_sig_peaks_beyond > 0L)) {
-      .log(sprintf("Significant observed peaks not matched, beyond the comparable %.1f years: %d",
-                   spectral_diag$period_max, spectral_diag$n_sig_peaks_beyond),
+      .log(sprintf("Significant periods not tested: %d, beyond the comparable %.1f years",
+                   spectral_diag$n_sig_peaks_beyond, spectral_diag$period_max),
            tag = "FILTER", verbose = verbose)
     }
   }
@@ -453,8 +453,7 @@ filter_warm_pool <- function(
 
   if (verbose) {
     .log_filter_summary(
-      passes = passes, pool_size = length(pool_idx), n_total = n_rlz,
-      n_selected = length(idx_select), start = b_list, end = as.list(b),
+      passes = passes, n_selected = length(idx_select), start = b_list, end = as.list(b),
       n_relaxed = length(relax_log), fallback = selection_mode == "closest_mean_fallback",
       no_peak = isTRUE(spectral_diag$n_sig_peaks_found == 0L),
       wavelet_off = !isTRUE(wavelet_active)
@@ -1832,11 +1831,11 @@ relax_bounds_one_filter <- function(filter_name, bounds_env, wavelet_active_env,
 
 #' Log the outcome of the filter
 #'
-#' One line on the selection, one on the pass rate of each criterion, and one on
-#' the bounds that were relaxed, if any. The steps in between are in
+#' One line on the bounds that were relaxed, if any, one on the pass rate of each
+#' criterion, and one on the selection. The single relaxation steps are in
 #' `diagnostics$relax_log` of [filter_warm_pool()].
 #' @param passes Named list of logical vectors, one per criterion.
-#' @param pool_size,n_total,n_selected Number of candidates passing, tried and selected.
+#' @param n_selected Number of series selected.
 #' @param start,end Lists of bounds before and after relaxation.
 #' @param n_relaxed Number of relaxation steps.
 #' @param fallback Whether too few candidates passed.
@@ -1844,32 +1843,36 @@ relax_bounds_one_filter <- function(filter_name, bounds_env, wavelet_active_env,
 #' @param wavelet_off Whether the wavelet criterion was switched off.
 #' @keywords internal
 #' @noRd
-.log_filter_summary <- function(passes, pool_size, n_total, n_selected, start, end,
+.log_filter_summary <- function(passes, n_selected, start, end,
                                 n_relaxed, fallback, no_peak, wavelet_off = FALSE) {
-  count <- function(n) format(n, big.mark = ",", scientific = FALSE, trim = TRUE)
-  .log(paste0(
-    "Selected ", count(n_selected), " of ", count(n_total), " candidate series; ",
-    if (fallback) "too few pass all criteria, so those with the closest mean were used"
-    else paste(count(pool_size), "pass all criteria")), tag = "FILTER")
-
-  if (wavelet_off) passes$wavelet <- NULL
-  rates <- vapply(passes, function(v) 100 * mean(v), numeric(1))
-  .log(paste0(
-    "Pass rates: ", paste0(names(rates), " ", trimws(formatC(rates, format = "fg", digits = 2)), "%", collapse = ", "),
-    if (wavelet_off) " (wavelet off)" else if (no_peak) " (no testable spectral peak)"), tag = "FILTER")
-
-  bounds <- c(mean = "mean", sd = "sd", tail_tol_log = "tail tolerance", tail_low_p = "lower tail quantile",
-              tail_high_p = "upper tail quantile", spectral_cor_min = "spectral correlation",
-              peak_match_frac_min = "share of peaks matched")
-  changed <- names(bounds)[vapply(names(bounds), function(b) !isTRUE(all.equal(start[[b]], end[[b]])), logical(1))]
   if (n_relaxed > 0L) {
+    bounds <- c(mean = "mean", sd = "SD", tail_tol_log = "tail tolerance", tail_low_p = "low tail quantile",
+                tail_high_p = "high tail quantile", spectral_cor_min = "wavelet correlation",
+                peak_match_frac_min = "wavelet peaks matched")
+    changed <- names(bounds)[vapply(names(bounds), function(b) !isTRUE(all.equal(start[[b]], end[[b]])), logical(1))]
     steps <- paste0(bounds[changed], " ", vapply(changed, function(b) {
       paste(signif(start[[b]], 2), "to", signif(end[[b]], 2))
     }, ""))
-    if (isTRUE(start$peak_match_enabled) && !isTRUE(end$peak_match_enabled)) steps <- c(steps, "peak matching off")
-    if (wavelet_off) steps <- c(steps, "wavelet criterion off")
-    .log(paste0("Relaxed in ", n_relaxed, if (n_relaxed == 1L) " step: " else " steps: ",
+    if (wavelet_off) {
+      steps <- c(steps, "wavelet off")
+    } else if (isTRUE(start$peak_match_enabled) && !isTRUE(end$peak_match_enabled)) {
+      steps <- c(steps, "wavelet peaks off")
+    }
+    .log(paste0("Criteria relaxed in ", n_relaxed, if (n_relaxed == 1L) " step: " else " steps: ",
                 paste(steps, collapse = ", ")), tag = "FILTER")
   }
+
+  if (wavelet_off) passes$wavelet <- NULL
+  labels <- c(mean = "mean", sd = "SD", tail_low = "low tail", tail_high = "high tail", wavelet = "wavelet")
+  rates <- vapply(passes, function(v) 100 * mean(v), numeric(1))
+  .log(paste0(
+    "Pass rates: ", paste0(labels[names(rates)], " ", trimws(formatC(rates, format = "fg", digits = 2)), "%", collapse = ", "),
+    if (no_peak && !wavelet_off) " (correlation only)"), tag = "FILTER")
+
+  count <- function(n) format(n, big.mark = ",", scientific = FALSE, trim = TRUE)
+  all_pass <- Reduce(`&`, passes)
+  .log(paste0(
+    count(sum(all_pass)), " of ", count(length(all_pass)), " series pass; ", count(n_selected), " selected",
+    if (fallback) " by the closest mean, because too few pass"), tag = "FILTER")
   invisible(NULL)
 }
