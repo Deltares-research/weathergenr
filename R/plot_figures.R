@@ -98,7 +98,8 @@
 #   panels   list of single-panel ggplots, or `plot`, one ggplot with facets
 #   type     page type, see .figure_canvas()
 #   columns  panel columns; `rows` is needed for `plot` only
-#   widths   optional relative panel widths
+#   widths   optional relative panel widths; `heights` likewise for the rows
+#   size     optional page size in mm, c(width, height), instead of that of `type`
 #   title, caption  text kept outside the drawing
 # A builder without anything to draw returns list(empty = "reason").
 .build_figure <- function(builder, args, plot_style = NULL, panel_layout = NULL) {
@@ -133,7 +134,8 @@
       # The y title belongs to the first column; other panels keep their tick values.
       inner <- (seq_len(n) - 1L) %% spec$columns != 0L
       panels[inner] <- lapply(panels[inner], function(p) p + labs(y = NULL))
-      figure <- patchwork::wrap_plots(panels, ncol = spec$columns, widths = spec$widths)
+      figure <- patchwork::wrap_plots(panels, ncol = spec$columns, widths = spec$widths,
+                                      heights = spec$heights)
     }
   }
 
@@ -141,7 +143,7 @@
     n <- if (is.null(spec$n_panels)) length(spec$panels) else spec$n_panels
     columns <- if (is.null(spec$columns)) 1L else as.integer(spec$columns)
     rows <- as.integer(ceiling(n / columns))
-    canvas <- .figure_canvas(spec$type, columns, rows)
+    canvas <- if (is.null(spec$size)) .figure_canvas(spec$type, columns, rows) else spec$size
     attr(figure, "weathergenr_geometry") <- list(size = unname(canvas) / 25.4,
                                                 fixed_text = TRUE)
     # Panels of unequal width are one composition, not a grid.

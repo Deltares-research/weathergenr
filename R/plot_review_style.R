@@ -11,7 +11,7 @@
 #' @param panel_layout Optional named arguments for \code{\link{arrange_weather_panels}},
 #'   excluding `plots`, to give the panels a fixed physical size. NULL keeps the
 #'   standard page. It has no effect on figures with one panel, on `annual_precip`,
-#'   on `obs_power_spectra` and on the perturbation comparisons.
+#'   on `obs_power_spectra`, `warm_annual_components` and the perturbation comparisons.
 #' @return A styled ggplot or patchwork with automatic export geometry.
 #' @details
 #' Diagnostics are drawn again from their data, so changes made to the returned
@@ -65,7 +65,7 @@ style_weather_plot <- function(plot, id, plot_style = NULL, panel_layout = NULL)
 
 # Plot IDs style_weather_plot() accepts, besides any `annual_pattern_<variable>`.
 .DIAGNOSTIC_IDS <- c("obs_power_spectra", "warm_annual_precip", "warm_annual_stats",
-  "warm_annual_wavelet", "daily_mean", "daily_sd", "spell_length",
+  "warm_annual_wavelet", "warm_annual_components", "daily_mean", "daily_sd", "spell_length",
   "wetdry_days_count", "crossgrid", "intergrid", "precip_cond_cor",
   "monthly_cycle", "annual_precip", "perturbation_seasonal_cycle",
   "perturbation_annual_series", "perturbation_return_levels")

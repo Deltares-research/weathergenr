@@ -172,7 +172,8 @@ configuration, seeds or generated weather values.}
 
 \item{return_plots}{Logical; if TRUE, add a named \code{plots} list containing
 \code{obs_power_spectra}, \code{warm_annual_precip},
-\code{warm_annual_stats}, and \code{warm_annual_wavelet}. Works independently
+\code{warm_annual_stats}, \code{warm_annual_wavelet}, and
+\code{warm_annual_components} (not with \code{n_components = 0}). Works independently
 of \code{save_plots}; FALSE preserves the original return shape and avoids
 plot construction when saving is also disabled.}
 
@@ -190,7 +191,10 @@ figure. The captions are always written to \code{figure_captions.md}; see
 
 \item{n_components}{Integer. Number of principal components of annual
 \code{warm_var} to simulate; default 3. Fewer are used when the grid cells
-or years support fewer, so a single grid cell always uses one.}
+or years support fewer, so a single grid cell always uses one. Use 0 to
+leave out the principal components: WARM then simulates the area average,
+and analogue years are chosen by the area average alone, as in
+Steinschneider & Brown (2013).}
 }
 \value{
 A list with:

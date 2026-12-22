@@ -200,7 +200,8 @@
 #'   \code{\link{export_weather_plot}}.
 #' @param return_plots Logical; if TRUE, add a named \code{plots} list containing
 #'   \code{obs_power_spectra}, \code{warm_annual_precip},
-#'   \code{warm_annual_stats}, and \code{warm_annual_wavelet}. Works independently
+#'   \code{warm_annual_stats}, \code{warm_annual_wavelet}, and
+#'   \code{warm_annual_components} (not with \code{n_components = 0}). Works independently
 #'   of \code{save_plots}; FALSE preserves the original return shape and avoids
 #'   plot construction when saving is also disabled.
 #' @param obs_period Observed years to use, as \code{c(first, last)}, for example
@@ -218,7 +219,10 @@
 #'   \code{\link{figure_captions}}. Default FALSE.
 #' @param n_components Integer. Number of principal components of annual
 #'   \code{warm_var} to simulate; default 3. Fewer are used when the grid cells
-#'   or years support fewer, so a single grid cell always uses one.
+#'   or years support fewer, so a single grid cell always uses one. Use 0 to
+#'   leave out the principal components: WARM then simulates the area average,
+#'   and analogue years are chosen by the area average alone, as in
+#'   Steinschneider & Brown (2013).
 #' @param plot_dpi Numeric; raster resolution for the diagnostic plots this
 #'   function writes (default 300). Ignored when \code{save_plots = FALSE}.
 #'   Matches the argument of the same name on
@@ -367,7 +371,7 @@ generate_weather <- function(
     "warm_var must be in vars" = warm_var %in% vars,
     "obs_grid must have required columns" = all(c("xind", "yind", "x", "y") %in% names(obs_grid)),
     "verbose must be TRUE or FALSE" = is.logical(verbose) && length(verbose) == 1L,
-    "n_components must be a positive integer" = .is_int_scalar(n_components) && n_components >= 1,
+    "n_components must be 0 or a positive integer" = .is_int_scalar(n_components) && n_components >= 0,
     "warm_filter_bounds must be a list" = is.list(warm_filter_bounds),
     "relax_order must be a character vector" = is.character(relax_order),
     # Checked here rather than left to filter_warm_pool, which validates the
@@ -558,13 +562,27 @@ generate_weather <- function(
     if (!isTRUE(analysis$has_significance)) return("none")
     paste(paste(round(analysis$cwt_signif_periods, 2), collapse = ", "), "years")
   }
-  .log("Area average: significant periods (CWT): {signif_periods(warm_analysis)}", tag = "WARM", verbose = verbose)
+  if (n_components >= 1) {
+    .log("Area average: significant periods (CWT): {signif_periods(warm_analysis)}", tag = "WARM", verbose = verbose)
+  }
 
   # Principal components of the annual field; each is simulated on its own
-  annual_pc <- .annual_components(obs_data, wyear_idx, dates_d$wyear, warm_var, n_components)
+  use_pc <- n_components >= 1
+  annual_pc <- if (use_pc) {
+    .annual_components(obs_data, wyear_idx, dates_d$wyear, warm_var, n_components)
+  } else {
+    # The area average takes the place of a single component
+    list(scores = cbind(warm_series_obs_anom), area_mean = warm_series_obs_mean, area_weights = 1)
+  }
   n_pc <- ncol(annual_pc$scores)
-  .log("Principal components of annual {warm_var}: {n_pc}, explaining {paste0(round(100 * annual_pc$share), '%', collapse = ', ')} of the variance",
-       tag = "WARM", verbose = verbose)
+  if (use_pc) {
+    .log("Principal components of annual {warm_var}: {n_pc}, explaining {paste0(round(100 * annual_pc$share), '%', collapse = ', ')} of the variance",
+         tag = "WARM", verbose = verbose)
+  } else {
+    .log("Principal components: not used (n_components = 0); simulating the area average of annual {warm_var}",
+         tag = "WARM", verbose = verbose)
+  }
+  pc_label <- if (use_pc) paste("Component", seq_len(n_pc), "of", n_pc) else "Area average"
 
   filter_wavelet_args <- list(signif_level = warm_signif, noise_type = "red",
                               period_lower_limit = MIN_PERIOD, detrend = DETREND)
@@ -587,7 +605,7 @@ generate_weather <- function(
       detrend = DETREND, filter = WARM_FILTER, n_levels = NULL, include_smooth = TRUE,
       cwt_mode = "complete", diagnostics = FALSE
     )
-    .log("Component {q} of {n_pc}: significant periods (CWT): {signif_periods(pc_analysis)}; wavelet bands (MODWT): {paste(pc_analysis$component_names, collapse = ', ')}",
+    .log("{pc_label[q]}: significant periods (CWT): {signif_periods(pc_analysis)}; wavelet bands (MODWT): {paste(pc_analysis$component_names, collapse = ', ')}",
          tag = "WARM", verbose = verbose)
 
     sim_score <- simulate_warm(
@@ -612,13 +630,13 @@ generate_weather <- function(
 
     fallback <- filtered$summary$selection_mode[1L] == "closest_mean_fallback"
     if (fallback) {
-      .log("Component {q}: too few candidates pass the filter; using those with the closest mean",
+      .log("{pc_label[q]}: too few candidates pass the filter; using those with the closest mean",
            level = "warn", tag = "WARM", verbose = verbose)
     }
     for (n in seq_len(n_realizations)) sim_scores[[n]][, q] <- filtered$selected[, n] - shift
 
     pc_summary[q] <- paste0(
-      "Component ", q, " of ", n_pc, ": ", round(100 * annual_pc$share[q]), "% of the variance; ",
+      pc_label[q], ": ", if (use_pc) paste0(round(100 * annual_pc$share[q]), "% of the variance; "),
       "significant periods: ", signif_periods(pc_analysis), "; ",
       if (fallback) "too few" else format(length(filtered$diagnostics$pool_idx), big.mark = ","), " of ",
       format(warm_pool_size, big.mark = ",", scientific = FALSE), " candidates passed after ",
@@ -650,9 +668,14 @@ generate_weather <- function(
       # Show the observed and the filter spectra over the same periods.
       filter_plots$wavelet_gws <- .align_wavelet_axes(p, filter_plots$wavelet_gws, plot_style)
     }
+    components_plot <- if (use_pc) .build_figure(".warm_components_figure", list(
+      x = obs_grid$x, y = obs_grid$y, correlation = annual_pc$correlation,
+      year = climate_a_aavg$wyear, scores = annual_pc$scores, share = annual_pc$share
+    ), plot_style)
     figures <- list(obs_power_spectra = p, warm_annual_precip = filter_plots$timeseries,
                     warm_annual_stats = filter_plots$stats,
-                    warm_annual_wavelet = filter_plots$wavelet_gws)
+                    warm_annual_wavelet = filter_plots$wavelet_gws,
+                    warm_annual_components = components_plot)
     for (id in names(figures)) {
       if (is.null(figures[[id]])) next
       tryCatch(

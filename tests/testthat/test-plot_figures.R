@@ -158,3 +158,31 @@ test_that("variables are named, ordered and lettered consistently", {
   expect_equal(.with_unit("Wind", "wind"), "Wind")
   expect_equal(.panel_letter(27), "aa")
 })
+
+test_that("the component figure maps each component above its scores", {
+  grid <- expand.grid(x = 1:4, y = 50:52)
+  set.seed(1)
+  scores <- matrix(rnorm(30 * 5), 30)
+  build <- function(k, x = grid$x, y = grid$y) .build_figure(".warm_components_figure", list(
+    x = x, y = y, correlation = matrix(seq(-1, 1, length.out = length(x) * k), ncol = k),
+    year = 1991:2020, scores = scores[, seq_len(k), drop = FALSE], share = (5:1)[seq_len(k)] / 20))
+
+  p <- build(3)
+  expect_equal(p[[1]]$labels$title, "a) Component 1: 25% of variance")
+  expect_equal(p[[4]]$labels$title, "d) Component 1: yearly score")
+  expect_equal(p[[1]]$labels$x, "Longitude")
+  expect_equal(p[[5]]$data$score, scores[, 2])
+  expect_match(attr(p, "weathergenr_caption"), "together they explain 60% of the variance")
+
+  # Four at most are drawn, and the caption says so
+  expect_match(attr(build(5), "weathergenr_caption"), "5 principal components.*The first 4 are shown")
+  # One cell, a single row of cells, and projected coordinates
+  file <- tempfile(fileext = ".png")
+  on.exit(unlink(file), add = TRUE)
+  expect_no_error(export_weather_plot(build(1, 5, 50), file, dpi = 72))
+  expect_no_error(export_weather_plot(build(2, 1:4, rep(50, 4)), file, dpi = 72))
+  expect_equal(build(1, grid$x * 1e5, grid$y * 1e5)[[1]]$labels$x, "x")
+  restyled <- style_weather_plot(p, "warm_annual_components",
+                                 plot_style = list(colors = c(observed = "orange")))
+  expect_equal(restyled[[4]]$layers[[2]]$aes_params$colour, "orange")
+})

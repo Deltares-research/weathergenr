@@ -283,3 +283,87 @@ plot_filter_diagnostics <- function(obs_series, sim_series, pool,
       ".")
   )
 }
+
+# Principal components of the annual field: a map per component above its scores.
+# x and y are cell coordinates, correlation is cells x components, scores is
+# years x components, and share the variance explained by each component.
+.warm_components_figure <- function(x, y, correlation, year, scores, share, plot_style = NULL) {
+  n_used <- ncol(scores)
+  # More than four columns make the maps too small to read
+  k <- min(n_used, 4L)
+  marks <- .FIGURE_MARKS
+
+  # Coordinates that can be degrees are drawn as such; a degree of longitude
+  # shrinks away from the equator.
+  degrees <- max(abs(x)) <= 360 && max(abs(y)) <= 90
+  spacing <- function(v) {
+    v <- sort(unique(v))
+    if (length(v) > 1L) min(diff(v)) else NA_real_
+  }
+  cell <- c(spacing(x), spacing(y))
+  cell[is.na(cell)] <- if (all(is.na(cell))) 1 else cell[!is.na(cell)]
+  extent <- c(diff(range(x)), diff(range(y))) + cell
+  aspect <- extent[[2L]] / extent[[1L]] / (if (degrees) cos(mean(y) * pi / 180) else 1)
+
+  # The page height gives the maps their true proportions, within limits for a
+  # very long or flat domain.
+  width <- c(80, 130, 180, 180)[[k]]
+  map_height <- (width - 8) / k * 0.86 * min(max(aspect, 0.4), 1.5)
+  if (map_height > 75) {
+    width <- max(width * 75 / map_height, 60)
+    map_height <- 75
+  }
+  score_height <- 27
+
+  # Purple and orange carry no meaning of wet or dry, because the sign is arbitrary
+  colors <- c("#7F3B08", "#E08214", "#FEE0B6", "#F7F7F7", "#D8DAEB", "#8073AC", "#2D004B")
+
+  maps <- lapply(seq_len(k), function(q) {
+    ggplot(data.frame(x = x, y = y, z = correlation[, q])) +
+      geom_tile(aes(.data$x, .data$y, fill = .data$z), width = cell[[1L]], height = cell[[2L]]) +
+      scale_fill_gradientn(
+        colours = colors, limits = c(-1, 1), na.value = "grey70", name = "Correlation",
+        breaks = c(-1, -0.5, 0, 0.5, 1), labels = c("-1", "-0.5", "0", "0.5", "1"),
+        guide = if (q == 1L) "colourbar" else "none") +
+      scale_x_continuous(n.breaks = 4) + scale_y_continuous(n.breaks = 4) +
+      coord_cartesian(expand = FALSE) +
+      labs(x = if (degrees) "Longitude" else "x", y = if (degrees) "Latitude" else "y",
+           title = paste0("Component ", q, ": ", .percent(share[[q]]), if (k < 4L) " of variance")) +
+      .theme_figure() +
+      theme(panel.grid.major = element_blank(),
+            legend.position = "bottom", legend.justification.bottom = "left",
+            legend.key.height = grid::unit(2, "mm"), legend.key.width = grid::unit(6.5, "mm"),
+            legend.title = element_text(vjust = 1, margin = margin(r = 6)),
+            legend.margin = margin(0, 0, 0, 0))
+  })
+
+  ticks <- .year_axis_breaks(range(year), max_labels = c(8L, 6L, 5L, 4L)[[k]])
+  # One scale for all: a component counts in the choice of years by its spread
+  limits <- range(scores[, seq_len(k)]) * 1.05
+  series <- lapply(seq_len(k), function(q) {
+    ggplot(data.frame(year = year, score = scores[, q]), aes(.data$year, .data$score)) +
+      geom_hline(yintercept = 0, colour = .FIGURE_COLORS$frame, linewidth = marks$guide) +
+      geom_line(colour = .plot_color(plot_style, "observed", .FIGURE_COLORS$observed),
+                linewidth = marks$simulated) +
+      scale_x_continuous(breaks = ticks$major, expand = expansion(add = 0.5)) +
+      coord_cartesian(ylim = limits) +
+      labs(x = "Year", y = "Score", title = paste0("Component ", q, ": yearly score")) +
+      .theme_figure() + theme(panel.grid.major.x = element_blank())
+  })
+
+  list(
+    panels = c(maps, series), type = "tall", columns = k, widths = rep(1, k),
+    heights = c(map_height, score_height), size = c(width, map_height + score_height + 34),
+    title = "Principal components of the observed annual field",
+    caption = paste0(
+      if (n_used == 1L) "Principal component" else paste("The", n_used, "principal components"),
+      " of the observed annual means per grid cell used by the annual model, ", min(year), "\u2013", max(year),
+      if (n_used > 1L) paste0("; together they explain ", .percent(sum(share)), " of the variance"), ". ",
+      if (n_used > k) paste0("The first ", k, " are shown. "),
+      if (k == 4L) "Percentages: share of the variance. ",
+      "Maps: correlation between the annual series of each cell and the score of the component",
+      if (anyNA(correlation)) "; gray cells do not vary from year to year", ". ",
+      "Lines: score of the component in each year, on one scale. ",
+      "The sign of a component is arbitrary: reversing both its map and its scores gives the same component.")
+  )
+}

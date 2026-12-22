@@ -51,7 +51,7 @@ The policy in `.git-workflow.yml` counts an incompatible change as major. These 
 
 ## For the upgrade guide
 
-`run_weather_generator()` now also saves `ensemble_check.csv` and `fit_summary.csv`. `blueearth_cst` lists expected output files in `tests/test_project_tree_inventory.py`, which may need both names.
+`run_weather_generator()` now also saves `ensemble_check.csv`, `fit_summary.csv` and `warm_annual_components.png`. `blueearth_cst` lists expected output files in `tests/test_project_tree_inventory.py`, which may need these names.
 
 ## Not planned so far
 

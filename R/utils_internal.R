@@ -220,7 +220,8 @@ compute_area_averages <- function(obs_data, wyear_idx, wyear, vars) {
 #'   when the cells or years support fewer.
 #' @return A list with `scores` (years x components, years in increasing order),
 #'   `share` (share of the standardized variance explained by each component),
-#'   and `area_mean` and `area_weights`, which turn scores into the area average:
+#'   `correlation` (cells x components, between a cell's annual series and the
+#'   score; `NA` for cells without variation), and `area_mean` and `area_weights`, which turn scores into the area average:
 #'   `area_mean + scores %*% area_weights`.
 #' @keywords internal
 #' @noRd
@@ -250,7 +251,12 @@ compute_area_averages <- function(obs_data, wyear_idx, wyear, vars) {
   orientation <- apply(loadings, 2, function(v) sign(v[which(abs(v) >= max(abs(v)) - 1e-8)[1L]]))
   loadings <- sweep(loadings, 2, orientation, "*")
 
+  # Cells have unit variance, so loading times score sd is the correlation
+  correlation <- matrix(NA_real_, ncol(annual), length(keep))
+  correlation[varies, ] <- sweep(loadings, 2, decomposition$d[keep] / sqrt(nrow(z) - 1), "*")
+
   list(
+    correlation = correlation,
     scores = z %*% loadings,
     share = decomposition$d[keep]^2 / sum(decomposition$d^2),
     area_mean = mean(center),

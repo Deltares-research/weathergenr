@@ -17,7 +17,7 @@ style_weather_plot(plot, id, plot_style = NULL, panel_layout = NULL)
 \item{panel_layout}{Optional named arguments for \code{\link{arrange_weather_panels}},
 excluding \code{plots}, to give the panels a fixed physical size. NULL keeps the
 standard page. It has no effect on figures with one panel, on \code{annual_precip},
-on \code{obs_power_spectra} and on the perturbation comparisons.}
+on \code{obs_power_spectra}, \code{warm_annual_components} and the perturbation comparisons.}
 }
 \value{
 A styled ggplot or patchwork with automatic export geometry.

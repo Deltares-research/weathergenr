@@ -42,7 +42,8 @@ testthat::test_that("returning styled generation plots preserves scientific outp
   testthat::expect_identical(styled$dates, plain$dates)
   testthat::expect_identical(.Random.seed, rng)
   testthat::expect_named(styled$plots, c(
-    "obs_power_spectra", "warm_annual_precip", "warm_annual_stats", "warm_annual_wavelet"
+    "obs_power_spectra", "warm_annual_precip", "warm_annual_stats", "warm_annual_wavelet",
+    "warm_annual_components"
   ))
   testthat::expect_length(list.files(out_dir, pattern = "\\.png$"), 0)
   testthat::expect_equal(styled$plots$obs_power_spectra[[2]]$theme$text$size, 9)
@@ -55,7 +56,7 @@ testthat::test_that("returning styled generation plots preserves scientific outp
   filter <- attr(styled$plots$warm_annual_wavelet, "weathergenr_build")$args
   testthat::expect_identical(filter$period, observed$period)
   testthat::expect_identical(filter$obs, observed$gws)
-  testthat::expect_length(figure_captions(styled$plots), 4)
+  testthat::expect_length(figure_captions(styled$plots), 5)
 })
 
 testthat::test_that("generate_weather returns expected structure quickly", {
@@ -749,6 +750,7 @@ testthat::test_that(".annual_components returns scores that rebuild the area ave
   testthat::expect_equal(dim(pc$scores), c(20L, 4L))
   testthat::expect_equal(as.numeric(pc$area_mean + pc$scores %*% pc$area_weights), unname(rowMeans(annual)))
   testthat::expect_equal(sum(pc$share), 1)
+  testthat::expect_equal(pc$correlation, unname(stats::cor(annual, pc$scores)))
   testthat::expect_equal(abs(pc$scores), abs(stats::prcomp(annual, scale. = TRUE)$x), ignore_attr = TRUE)
 })
 
@@ -764,6 +766,7 @@ testthat::test_that(".annual_components drops what carries no variance", {
 
   dry <- data.frame(precip = rep(0, length(wyear)))
   with_dry <- .annual_components(c(cells, list(dry)), days, wyear, "precip", 4)
+  testthat::expect_true(all(is.na(with_dry$correlation[5, ])))
   testthat::expect_equal(with_dry$scores, .annual_components(cells, days, wyear, "precip", 4)$scores)
   testthat::expect_error(.annual_components(list(dry), days, wyear, "precip", 3), "no variability to simulate")
 })
@@ -784,7 +787,21 @@ testthat::test_that("generate_weather() uses and validates n_components", {
   testthat::expect_identical(run(n_components = 3), default)
   testthat::expect_false(identical(run(n_components = 1), default))
   testthat::expect_identical(run(n_components = 4), run(n_components = 9))
-  testthat::expect_error(run(n_components = 0), "n_components must be a positive integer")
+  testthat::expect_error(run(n_components = -1), "n_components must be 0 or a positive integer")
+
+  # 0 leaves out the components: the annual model runs on the area average
+  area <- rowMeans(sapply(inputs$obs_data, `[[`, "precip"))
+  args <- NULL
+  testthat::local_mocked_bindings(simulate_warm = function(components, ...) {
+    args <<- c(args, list(rowSums(components)))
+    matrix(rnorm(16 * 50), 16)
+  })
+  plots <- run(n_components = 0, return_plots = TRUE)$plots
+  noleap <- format(inputs$obs_dates, "%m-%d") != "02-29"
+  annual <- tapply(area[noleap], year[noleap], mean)
+  testthat::expect_length(args, 1)
+  testthat::expect_equal(args[[1]], as.numeric(annual - mean(annual)))
+  testthat::expect_false("warm_annual_components" %in% names(plots))
 })
 
 testthat::test_that("the log of generate_weather() starts with the package version", {
