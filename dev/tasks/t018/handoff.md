@@ -11,7 +11,7 @@ Improve weathergenr as a general generator, on small and large grids: simulated 
 1. The Markov chain stays the step that decides wet and dry days, also when the spell factors are 1. A better-scoring version without it was declined.
 2. The baseline is the daily step of commit `b502f68` (17 December 2026): the chain draws every day, and the nearest years carry exact weights (`annual_knn_n` is ignored). It replaces the tag `v2.2.2`, which draws 120 years at random and takes about 2.5 times as long. Numbers labelled 2.2.2 below are from the tag. The version on `main` continues with the next observed day on 60 percent of days.
 3. The annual model builds on the owner's San Francisco study of 2018: start from principal components of annual rain instead of the area average, then wavelet model, annual nearest neighbours, Markov chain and daily nearest neighbours. That study was a simplified pilot with one component and no Markov chain; its idea is to be extended, not copied.
-4. The number of components must depend on the data. How to choose it is still open: the owner wants a literature screening in addition to the data-driven choice.
+4. The number of components is a fixed default of 3, limited by the number of cells, with `n_components` as the user setting (2026-12-22). This replaces the earlier decision that the number must depend on the data.
 
 ## Design so far
 
@@ -37,9 +37,9 @@ Improve weathergenr as a general generator, on small and large grids: simulated 
 - On large grids a chain that draws every day needs the preference for staying in one observed year. Without it spells are 17 percent too short.
 - On 2x2 grids, a fourth chain state for days with a trace of rain (up to 1 mm) and a day chosen by spatial patterns, with 75 percent continued days, cut the spell error from about 7 to under 3 percent. On 15x15 grids it gained nothing. This was tested on the current daily step, not on 2.2.2.
 
-## Open: number of components
+## Settled: number of components
 
-The method is undecided. The literature screening and the count each rule gives are done (task note, "Number of components: literature and rules"); the owner chose three rules to compare. Result (task note, "fixed counts compared"): 2 or more components are needed, 3 is as good as 4 or 5, and no rule beats a constant of 3. With a floor of 2 the rules do as well as always 2. Proposed, not agreed: a fixed default of 3, limited by the number of cells, with `n_components` as the user setting. This conflicts with decision 4 above, so the owner has to replace that decision or choose a rule with a floor of 2, for example the effective number of patterns.
+The literature screening and the count each rule gives are done (task note, "Number of components: literature and rules"); the owner chose three rules to compare. Result (task note, "fixed counts compared"): 2 or more components are needed, 3 is as good as 4 or 5, and no rule beats a constant of 3. With a floor of 2 the rules do as well as always 2. The owner chose the fixed default of 3 (decision 4).
 
 Earlier candidate, which did not beat the constant: the fewest components that together explain at least 70 percent of annual variance, none below 5 percent, with a user setting such as `n_components` and the choice reported in the log. It gives 1 on every 2x2 grid; on 15x15 grids 2 in Bergen and Seville, 4 in Manaus and 3 elsewhere. The thresholds are common-sense values.
 
@@ -49,14 +49,14 @@ Earlier candidate, which did not beat the constant: the fewest components that t
    1. Done 2026-12-21: literature screened on the rules for climate fields and on how generators chose; reading depth is recorded per source in the task note. Wilks 2016, North et al. 1982, Westra et al. 2007 and Najibi et al. 2021 were read in abstract only, because the publishers refuse automated access.
    2. Done 2026-12-21: `prototype-ncomp-rules.R` counts the components per rule for the eight climates, records of 15 to 45 years and grids from 2x2 to 15x15.
    3. Done 2026-12-22: compared on 5x5, 9x9 and 15x15 grids with 45 and 20 years. On 2x2 grids (45 years) 3 components do no harm.
-   4. The owner decides on the number of components.
-2. Add the trace state to the chain of `b502f68`, on top of the components, and measure daily spells on both grid sizes.
-3. Add to the comparison: lag-1 persistence of temperature and rain, heat waves and cold spells. The 18 December change was made for persistence, so going back may lose some.
-4. Test the spell factors: requested against achieved change for 0.7 to 1.5.
+   4. Done 2026-12-22: fixed default of 3.
+2. Done 2026-12-22: the trace state helps slightly on 2x2 grids and makes 15x15 grids worse. Dropped.
+3. Done 2026-12-22: going back to `b502f68` costs 1 to 2 points of temperature persistence and gains 2 to 4 points on spells (task note, "Trace state, persistence and spell factors").
+4. Done 2026-12-22 for the daily step: cells get part of the requested change, and mean rain moves by 7 to 15 percent. Check the rain in complete runs, and the chain's own spells.
 5. Test complete `generate_weather()` runs, records of 15 to 20 years, and grids between 2x2 and 15x15.
 6. Bring the owner the comparison and options before changing the package. Then implement on a session branch with tests, NEWS, help text, method wording and the baseline gate.
 
-Do not build the choice into the package before the owner has decided.
+Continue with step 5.
 
 ## Running the prototypes
 

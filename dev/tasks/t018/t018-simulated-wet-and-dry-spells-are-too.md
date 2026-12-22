@@ -4,8 +4,8 @@ type: todo-item
 sequence: 18
 status: backlog
 area: 
-waiting_on: owner
-waiting_for: agree on candidate rules after the literature screening
+waiting_on:
+waiting_for:
 queue:
 created: 2026-12-21
 updated: 2026-12-21
@@ -22,7 +22,7 @@ updated: 2026-12-21
 
 ## Progress
 
-Next: The owner decides on the number of components; the comparison is in "Number of components: fixed counts compared". Read `handoff.md` first.
+Next: Test complete `generate_weather()` runs with 3 components on `b502f68`, then bring the owner the options before changing the package. Read `handoff.md` first.
 
 - [x] S1 Measure and prototype across the eight climates
 - [x] S2 Decide with the owner whether jumps follow the most similar day
@@ -37,6 +37,8 @@ Next: The owner decides on the number of components; the comparison is in "Numbe
 2026-12-21, owner: build on the principal-component approach of the owner's San Francisco study of 2018, extended with several components and the Markov chain, and use the daily step of 2.2.2, from before 18 December, as the baseline.
 
 2026-12-21, owner: the baseline is commit `b502f68` of 17 December instead of the tag `v2.2.2`. The chain still draws every day, but the nearest years carry exact weights instead of being drawn at random.
+
+2026-12-22, owner: a fixed default of 3 components, limited by the number of cells, with `n_components` as the user setting. This replaces the wish for a number that depends on the data.
 
 ## Evidence
 
@@ -242,6 +244,39 @@ Error of each choice minus the error of always using 3, over all grids and recor
 - 2x2 grids (`b502f68`, 45 years, 16 runs): 3 components do no harm and little good. Against the area average: area-average variability 11.9 and 11.7, spread around it -13.1 and -14.9, driest 3 years -5.3 and -6.3, dry / wet spell -4.1 / -2.9 and -4.3 / -3.7.
 - Limits: grids larger than 15x15, and 2x2 grids with short records, were not run, the eight climates also served to form the expectation of 3, and sub-grids and records of one climate are not independent.
 - Scripts: `prototype-components.R` with variants `d17`, `d17+pc1` and so on, `prototype-ncomp-score.R`, `prototype-ncomp-paired.R`.
+
+## Trace state, persistence and spell factors on the new baseline
+
+Runs of 2026-12-22, all with 3 components, daily step only, change against observed in percent (standard error), 45 years, 16 runs, wet spells and dry spells per cell at 1 mm.
+
+| | 15x15 `b502f68` | 15x15 + trace state | 15x15 `main` | 2x2 `b502f68` | 2x2 + trace state | 2x2 `main` |
+|---|---|---|---|---|---|---|
+| Dry spell | -6.5 (0.2) | -9.1 (0.2) | -8.8 (0.1) | -4.1 (0.2) | -3.5 (0.2) | -8.1 (0.2) |
+| Wet spell | -5.5 (0.2) | -7.9 (0.2) | -7.5 (0.2) | -2.9 (0.2) | -1.4 (0.2) | -5.1 (0.2) |
+| Longest dry spell of the year | -3.7 (0.2) | -5.1 (0.2) | -1.9 (0.2) | -4.9 (0.3) | -4.6 (0.4) | -4.4 (0.4) |
+| Day-to-day persistence of rain | -7.0 (0.4) | -8.7 (0.4) | -10.8 (0.3) | -8.6 (0.4) | -8.4 (0.4) | -7.1 (0.4) |
+| Day-to-day persistence of temperature | -4.4 (0.0) | -5.2 (0.0) | -2.4 (0.0) | -2.7 (0.0) | -3.6 (0.0) | -1.6 (0.0) |
+| Heat waves | -5.4 (0.6) | -6.4 (0.6) | -7.4 (0.6) | -14.0 (0.7) | -14.3 (0.7) | -11.5 (0.8) |
+| Cold spells | -10.1 (0.8) | -10.7 (0.7) | -8.5 (0.7) | -6.6 (0.9) | -9.2 (0.8) | -4.2 (0.9) |
+| Mean rain | 0.8 (0.3) | 0.7 (0.2) | 1.5 (0.2) | 0.7 (0.3) | 1.0 (0.3) | 3.3 (0.3) |
+| Weeks copied | 0.3 | 0.2 | 21.0 | 0.5 | 0.4 | 21.8 |
+
+- The trace state helps a little on 2x2 grids and makes spells about 2.5 points worse on 15x15 grids. Dropped as a general change. With the state switched off the patched code gives the same dates as `b502f68`.
+- Going back from `main` to `b502f68` shortens the spell error by 2 to 4 points and almost ends the copying of weeks. It costs 1 to 2 points of temperature persistence and 2 points of cold spells; heat waves get worse on 2x2 and better on 15x15.
+- `main` here is the prototype's version of the current step.
+
+Spell factors on `b502f68`, 20 years, 4 runs: ratio to a factor of 1, mean over eight climates.
+
+| Factor | Grid | Its spell length | Other spell length | Mean rain |
+|---|---|---|---|---|
+| dry 0.7 | 15x15 / 2x2 | 0.91 / 0.85 | 1.00 / 1.01 | 1.07 / 1.10 |
+| dry 1.5 | 15x15 / 2x2 | 1.13 / 1.24 | 1.00 / 1.00 | 0.91 / 0.87 |
+| wet 0.7 | 15x15 / 2x2 | 0.93 / 0.87 | 1.06 / 1.08 | 0.89 / 0.85 |
+| wet 1.5 | 15x15 / 2x2 | 1.07 / 1.15 | 0.94 / 0.93 | 1.10 / 1.15 |
+
+- The factors work in the right direction, but cells get only a part of the requested change, less on large grids. They apply to spells of the area average below the wet threshold, not to spells per cell at 1 mm; the change in the chain's own spells was not measured.
+- They change mean rain by 7 to 15 percent. Whether the later rain adjustment in `generate_weather()` corrects this has to be checked in complete runs.
+- Scripts: `prototype-trace-state.R`; options `s4`, `df1.5`, `wf0.7` of `prototype-components.R`.
 
 ## References
 

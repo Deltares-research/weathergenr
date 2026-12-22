@@ -4,6 +4,8 @@
 # (commit b502f68: exact weights for the nearest years, chain still draws every day), base = current daily step; add +pc1, +pc2, ... for the number of
 # components of annual rain. Every variant uses simulated annual targets from the wavelet model.
 # <grid>: all, or an odd number g for the centre g x g cells. <years>: first-last, for example 2006-2025.
+# d17+s4 adds a chain state for days with a trace of rain (prototype-trace-state.R).
+# df1.5 or wf0.7 set the dry or wet spell factor (old and d17 only, not with s4).
 # <label>: added to the name of the result file.
 # Prototype: improvements that keep the Markov chain. Options, joined by "+":
 #  s4 = separate state for days with a trace of rain (up to 1 mm); o2 = chain looks back two days
@@ -42,7 +44,7 @@ sim <- function(D,o,seed) {
       k <- if (o$srch) min(5L,length(cd)) else max(1L,round(sqrt(length(cd)))); ds <- colSums((Q$FE[,cd,drop=FALSE]-Q$FE[,pv])^2); r <- order(ds)[seq_len(k)]; g <- cumsum(Q$w[cd[r]]/seq_len(k)); pv <- cd[r[findInterval(u[3,t]*g[k],g)+1L]]+1L
       s2 <- s1; s1 <- st[pv]; out[(y-1L)*365L+t] <- Q$S[pv] } }
   USED <<- used/length(out); out }
-opt <- function(v) { k <- strsplit(v,"+",fixed=TRUE)[[1]]; list(s4="s4"%in%k,o2="o2"%in%k,srch="srch"%in%k,every="every"%in%k,w15="w15"%in%k,occ="occ"%in%k,pt={z<-grep("^p[0-9]+$",k,value=TRUE); if(length(z)) as.integer(substring(z,2)) else 0L},old=any(c("old","d17")%in%k),ref=if("d17"%in%k) "b502f68" else "v2.2.2",nc={z<-grep("^pc[0-9]+$",k,value=TRUE); if(length(z)) as.integer(substring(z,3)) else 0L},loc=if("loc5"%in%k)5L else if("loc10"%in%k)10L else 0L,pm=if("loc5"%in%k)1 else 2,cp=if("c75"%in%k).75 else if ("every"%in%k) 1 else .6) }
+opt <- function(v) { k <- strsplit(v,"+",fixed=TRUE)[[1]]; list(s4="s4"%in%k,o2="o2"%in%k,srch="srch"%in%k,every="every"%in%k,w15="w15"%in%k,occ="occ"%in%k,pt={z<-grep("^p[0-9]+$",k,value=TRUE); if(length(z)) as.integer(substring(z,2)) else 0L},old=any(c("old","d17")%in%k),df={z<-grep("^df[0-9.]+$",k,value=TRUE); if(length(z)) as.numeric(substring(z,3)) else 1},wf={z<-grep("^wf[0-9.]+$",k,value=TRUE); if(length(z)) as.numeric(substring(z,3)) else 1},ref=if("d17"%in%k) "b502f68" else "v2.2.2",nc={z<-grep("^pc[0-9]+$",k,value=TRUE); if(length(z)) as.integer(substring(z,3)) else 0L},loc=if("loc5"%in%k)5L else if("loc10"%in%k)10L else 0L,pm=if("loc5"%in%k)1 else 2,cp=if("c75"%in%k).75 else if ("every"%in%k) 1 else .6) }
 job <- function(j) { site <- J$site[j]; v <- J$v[j]; o <- opt(v); CACHE <<- list()
   x <- suppressMessages(weathergenr::read_netcdf(file.path(DIR,site))); keep <- format(x$date,"%m-%d")!="02-29"; if (!is.null(YRS)) keep <- keep & as.integer(format(x$date,"%Y"))%in%YRS; d <- x$date[keep]
   if (G>0L) { g <- x$grid; h <- (G-1L)/2; x$data <- x$data[abs(g$xind-stats::median(unique(g$xind)))<=h & abs(g$yind-stats::median(unique(g$yind)))<=h] }
@@ -61,9 +63,9 @@ job <- function(j) { site <- J$site[j]; v <- J$v[j]; o <- opt(v); CACHE <<- list
   if (o$old) { OLD <- new.env(parent=asNamespace("weathergenr")); L2 <- system2("git",c("show",paste0(o$ref,":R/resample.R")),stdout=TRUE)
     if (o$ref=="v2.2.2") { g <- grep("candidates = obs_annual_precip,",L2,fixed=TRUE); L2[g] <- "candidates = SCORE,"; g <- grep("target = sim_annual_precip[y],",L2,fixed=TRUE); stopifnot(length(g)==1); L2[g] <- "target = TARGET[y,]," }
     else { g <- grep("obs_year_rank <- order(abs(obs_annual_precip - sim_annual_precip[y]))[seq_len(k_annual)]",L2,fixed=TRUE); stopifnot(length(g)==1); L2[g] <- "obs_year_rank <- order(colSums((t(SCORE) - TARGET[y, ])^2))[seq_len(k_annual)]" }
-    eval(parse(text=L2),OLD) }
+    if (o$s4) { stopifnot(o$ref=="b502f68"); source(file.path(S,"prototype-trace-state.R"),local=TRUE); OLD <- trace_state_env(1,scores=TRUE) } else eval(parse(text=L2),OLD) }
   z <- sapply(seq_len(NR),function(r) { D$target <- sapply(TG,function(g) g[,r]); D$target <- matrix(D$target,ny); ix <- if (o$old) { OLD$SCORE <- D$score; OLD$TARGET <- D$target; d2 <- as.Date("1981-01-01"); dd <- data.frame(date=d,month=mo,day=as.integer(format(d,"%d")),wyear=yr)
-      match(do.call(OLD$resample_weather_dates,c(list(ann,ann,D$ap,D$at,yr[1],ny,dd,dd,1,wet_q=.3,extreme_q=.8,seed=2000L+r),if (o$ref=="v2.2.2") list(annual_knn_n=120))),d) } else sim(D,o,2000L+r); a <- stat(ix)
+      match(do.call(OLD$resample_weather_dates,c(list(ann,ann,D$ap,D$at,yr[1],ny,dd,dd,1,wet_q=.3,extreme_q=.8,dry_spell_factor=rep(o$df,12),wet_spell_factor=rep(o$wf,12),seed=2000L+r),if (o$ref=="v2.2.2") list(annual_knn_n=120))),d) } else sim(D,o,2000L+r); a <- stat(ix)
     sy <- rep(seq_len(ny),each=365); A2 <- rowsum(PAL[ix,],sy)/365; Z2 <- sweep(sweep(A2,2,attr(Z,"scaled:center")),2,attr(Z,"scaled:scale"),"/"); P2 <- Z2%*%pc$rotation; C2 <- Z2-rowMeans(Z2); C2 <- sweep(C2,2,colMeans(C2)); sp <- rep(NA_real_,5); sp[seq_len(NP)] <- apply(P2[,seq_len(NP),drop=FALSE],2,sd)/apply(obsPC[,seq_len(NP),drop=FALSE],2,sd); sm <- interaction(sy,rep(mo[1:365],ny)); c2 <- cor(A2)
     c(a[setdiff(names(a),c("CORT","annsd"))],cellsd=mean(apply(A2,2,sd)/apply(AN,2,sd)),area_sd=sd(rowMeans(A2))/sd(ann),corr=mean(c2[up])-mean(oc[up]),corr_rmse=sqrt(mean((c2[up]-oc[up])^2)),contrast=sqrt(mean(C2^2))/con0,sdPC1=sp[1],sdPC2=sp[2],sdPC3=sp[3],sdPC4=sp[4],sdPC5=sp[5],dry3=min(stats::filter(rowMeans(A2),rep(1/3,3)),na.rm=TRUE)/min(stats::filter(ann,rep(1/3,3)),na.rm=TRUE)) })
   q <- setdiff(names(o1),c("WEEK","CORT","annsd")); z[q,] <- 100*(z[q,]/o1[q]-1); z["WEEK",] <- 100*z["WEEK",]; e <- c("cellsd","area_sd","contrast","sdPC1","sdPC2","sdPC3","sdPC4","sdPC5","dry3"); z[e,] <- 100*(z[e,]-1); z[c("corr","corr_rmse"),] <- 100*z[c("corr","corr_rmse"),]
