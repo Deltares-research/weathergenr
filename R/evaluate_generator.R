@@ -499,7 +499,8 @@ evaluate_weather_generator <- function(
     cold_var = event_vars$cold,
     parallel = parallel,
     n_cores = n_cores,
-    seed = seed)
+    seed = seed,
+    verbose = verbose)
 
   # ============================================================================
   # MERGE AND PREPARE PLOT DATA
@@ -908,7 +909,8 @@ evaluate_weather_generator <- function(
 .summarize_simulated_data <- function(daily_sim, n_realizations, variables, mc_thresholds,
                                       year_start_month = 1L,
                                       heat_var = NULL, cold_var = NULL,
-                                      parallel = FALSE, n_cores = NULL, seed = NULL) {
+                                      parallel = FALSE, n_cores = NULL, seed = NULL,
+                                      verbose = FALSE) {
 
   sim.date <- daily_sim[[1]][[1]]$date
 
@@ -982,6 +984,7 @@ evaluate_weather_generator <- function(
         heat_var = heat_var,
         cold_var = cold_var
       )
+      .log_progress(i, n_realizations, tag = "EVAL", verbose = verbose)
     }
   }
 

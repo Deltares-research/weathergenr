@@ -709,10 +709,8 @@ generate_weather <- function(
 
     # Sequential: plain for loop with milestone progress. Emitting one line per
     # realization is unreadable past a few dozen; a single line assembled after
-    # the loop reports nothing while the work is actually running. About four
-    # timestamped lines show the rate at any ensemble size.
+    # the loop reports nothing while the work is actually running.
     resampled_ini <- vector("list", n_realizations)
-    progress_every <- max(1L, ceiling(n_realizations / 4))
 
     for (n in seq_len(n_realizations)) {
 
@@ -732,11 +730,7 @@ generate_weather <- function(
         wet_spell_factor = wet_spell_factor,
         seed = .seed_offset(daily_seed, n))
 
-      if (n %% progress_every == 0L && n < n_realizations) {
-        pct <- round(100 * n / n_realizations)  # nolint: object_usage_linter. used in a .log() glue string
-        .log("Realization {n}/{n_realizations} ({pct}%)",
-             tag = "RESAMPLE", verbose = verbose)
-      }
+      .log_progress(n, n_realizations, tag = "RESAMPLE", verbose = verbose)
     }
   }
 

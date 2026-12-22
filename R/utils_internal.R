@@ -538,6 +538,16 @@ compute_area_averages <- function(obs_data, wyear_idx, wyear, vars) {
   invisible(NULL)
 }
 
+# Progress of a loop over realizations: about four lines at any ensemble size,
+# and none for the last one, which the next message follows at once.
+.log_progress <- function(i, n, tag, verbose = TRUE) {
+  every <- max(1L, ceiling(n / 4))
+  if (i %% every == 0L && i < n) {
+    .log(paste0("Realization ", i, "/", n, " (", round(100 * i / n), "%)"), tag = tag, verbose = verbose)
+  }
+  invisible(NULL)
+}
+
 # Label of the step that is running, see .with_log_label()
 .log_state <- new.env(parent = emptyenv())
 

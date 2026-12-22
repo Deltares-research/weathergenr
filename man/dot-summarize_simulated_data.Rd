@@ -14,7 +14,8 @@
   cold_var = NULL,
   parallel = FALSE,
   n_cores = NULL,
-  seed = NULL
+  seed = NULL,
+  verbose = FALSE
 )
 }
 \description{

@@ -125,6 +125,18 @@ testthat::test_that(".log prefixes lines as 'HH:MM:SS - tag - message'", {
   )
 })
 
+testthat::test_that(".log_progress reports about four times and not for the last item", {
+  reported <- function(n) {
+    log <- testthat::capture_messages(for (i in seq_len(n)) .log_progress(i, n, tag = "EVAL"))
+    as.integer(sub(".*eval - Realization ([0-9]+)/.*", "\\1", log))
+  }
+  testthat::expect_identical(reported(11), c(3L, 6L, 9L))
+  testthat::expect_identical(reported(100), c(25L, 50L, 75L))
+  testthat::expect_identical(reported(2), 1L)
+  testthat::expect_length(reported(1), 0)
+  testthat::expect_silent(.log_progress(1, 2, tag = "EVAL", verbose = FALSE))
+})
+
 testthat::test_that(".with_log_label labels nested lines, leaves out details and resets", {
   inner <- function() {
     .log("step", tag = "WARM")
