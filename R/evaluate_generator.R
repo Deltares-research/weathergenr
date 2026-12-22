@@ -18,9 +18,9 @@
 #' are ignored in summary statistics (`na.rm = TRUE`), and correlations use
 #' pairwise complete observations. If `parallel = TRUE`, per-realization summaries
 #' run on a cluster via `parallel::makeCluster()`; `n_cores` defaults to available
-#' physical cores and is capped at `n_realizations`. For small/medium workloads,
-#' cluster startup overhead can outweigh gains; parallelization is most beneficial
-#' with many realizations and/or large grid counts. Use `seed` for reproducible
+#' physical cores and is capped at `n_realizations`. Every worker first receives
+#' the daily data of its realizations, which can take longer than the summaries
+#' themselves, so compare both settings on your own data. Use `seed` for reproducible
 #' grid subsampling and sampling ranges; the original RNG state is restored on
 #' exit.
 #'
@@ -89,9 +89,8 @@
 #'   and sampling ranges of the record. If NULL, the selected grids and the
 #'   sampling ranges can vary between runs.
 #' @param plot_dpi Numeric. Raster resolution for saved diagnostic plots
-#'   (default = 300). Rendering and writing the PNGs is roughly a quarter of an
-#'   evaluation run, and that cost scales with `dpi`, so lowering this is the
-#'   simplest way to speed up iterative work. Ignored when `save_plots = FALSE`.
+#'   (default = 300). A lower value writes the figures faster. Ignored when
+#'   `save_plots = FALSE`.
 #' @param plot_style Optional presentation list; see the Plot styles section of
 #'   \code{\link{export_weather_plot}}. Default NULL uses the package's design.
 #' @param wet_threshold Positive number or `NULL`. Wet-day threshold in the units
@@ -711,11 +710,12 @@ evaluate_weather_generator <- function(
     .check_shared_length(daily_sim[[i]], length(sim_keep), "simulated")
   }
 
-  daily_obs2 <- lapply(daily_obs, function(df) df[obs_keep, , drop = FALSE])
-
-  daily_sim2 <- lapply(seq_len(n_realizations), function(i) {
-    lapply(daily_sim[[i]], function(df) df[sim_keep, , drop = FALSE])
-  })
+  keep_rows <- function(grids, keep) {
+    if (all(keep)) return(grids)
+    lapply(grids, function(df) df[keep, , drop = FALSE])
+  }
+  daily_obs2 <- keep_rows(daily_obs, obs_keep)
+  daily_sim2 <- lapply(daily_sim[seq_len(n_realizations)], keep_rows, keep = sim_keep)
 
   list(
     daily_obs = daily_obs2,
@@ -1360,41 +1360,29 @@ evaluate_weather_generator <- function(
     limits[at[usable, , drop = FALSE]] <- mc_thresholds$wet.th[usable]
   }
 
-  .safe_cor <- function(x, y) {
-    ok <- is.finite(x) & is.finite(y)
-    if (!all(ok)) {
-      x <- x[ok]
-      y <- y[ok]
-    }
-    # A constant series, such as dry days without any rain, has no correlation.
-    if (length(x) < max(min_pairs, 2L) || all(x == x[1L]) || all(y == y[1L])) return(NA_real_)
-    stats::cor(x, y)
-  }
-  n_pairs <- function(x, y) sum(is.finite(x) & is.finite(y))
-
   results <- lapply(seq_along(days$ids), function(i) {
     daily <- vapply(days$values, function(x) x[, i], numeric(length(days$mon)))
-    precip <- daily[, "precip"]
-    wet <- precip > limits[days$mon, i]
+    wet <- daily[, "precip"] > limits[days$mon, i]
     log_daily <- daily
-    if (use_log_precip_on_wet) log_daily[, "precip"] <- log1p(pmax(precip, 0))
+    if (use_log_precip_on_wet) log_daily[, "precip"] <- log1p(pmax(daily[, "precip"], 0))
 
-    # The rows of a regime, with the monthly means of its days subtracted
+    # Correlations on the days of a regime, less the monthly means of those days
     regime <- function(values, keep) {
       values <- values[keep, , drop = FALSE]
-      if (use_anom && length(keep) > 0L) .monthly_anomalies(values, days$mon[keep]) else values
+      n <- colSums(!is.na(values[, "precip"]) & !is.na(values[, targets, drop = FALSE]))
+      value <- rep(NA_real_, length(targets))
+      if (any(n >= max(min_pairs, 2L))) {
+        if (use_anom) values <- .monthly_anomalies(values, days$mon[keep])
+        value <- .cor_matrix(values)["precip", targets]
+        value[n < min_pairs] <- NA
+      }
+      list(value = value, n = as.integer(n))
     }
-    series <- list(
-      all = regime(daily, seq_along(wet)),
-      wet = regime(log_daily, which(wet)),
-      dry = regime(daily, which(!wet))
+    found <- list(
+      regime(daily, seq_along(wet)), regime(log_daily, which(wet)), regime(daily, which(!wet))
     )
-    over <- function(fun, type) {
-      vapply(targets, function(v) {
-        vapply(series, function(x) fun(x[, "precip"], x[, v]), type)
-      }, rep(type, length(series)))
-    }
-    list(value = over(.safe_cor, numeric(1)), n = over(n_pairs, integer(1)))
+    list(value = do.call(rbind, lapply(found, `[[`, "value")),
+         n = do.call(rbind, lapply(found, `[[`, "n")))
   })
 
   # Each result has one row per regime and one column per variable.
@@ -1502,12 +1490,13 @@ evaluate_weather_generator <- function(
   ranked <- function(x) {
     x %>%
       dplyr::group_by(dplyr::across(dplyr::any_of(c("rlz", "id", "stat")))) %>%
-      dplyr::group_modify(function(years, key) dplyr::tibble(
-        rank = seq_len(n_years),
-        value = stats::quantile(years$value, (seq_len(n_years) - 0.5) / n_years,
-                                type = 5, names = FALSE)
-      )) %>%
-      dplyr::ungroup()
+      dplyr::summarize(
+        rank = list(seq_len(n_years)),
+        value = list(stats::quantile(.data$value, (seq_len(n_years) - 0.5) / n_years,
+                                     type = 5, names = FALSE)),
+        .groups = "drop"
+      ) %>%
+      tidyr::unnest(dplyr::all_of(c("rank", "value")))
   }
   dplyr::inner_join(
     dplyr::rename(ranked(sim), Simulated = "value"),
@@ -1718,30 +1707,17 @@ prepare_evaluation_data <- function(gen_output,
   sim_data <- vector("list", n_realizations)
 
   for (n in seq_len(n_realizations)) {
-    sim_data[[n]] <- lapply(obs_data[grid_ids], function(grid_df) {
-      # Reorder observations according to resampled dates
-      resampled_df <- grid_df[day_order[, n], variables, drop = FALSE]
-
-      # Add date column and filter to complete years
-      resampled_df$date <- sim_dates
-      resampled_df <- resampled_df[complete_year_idx, c("date", variables)]
-
-      # Reset row names for cleaner output
-      rownames(resampled_df) <- NULL
-      resampled_df
-    })
+    # The observed day behind each simulated day of the complete years
+    rows <- day_order[complete_year_idx, n]
+    sim_data[[n]] <- lapply(obs_data[grid_ids], .extract_days,
+                            rows = rows, dates = sim_dates[complete_year_idx], variables = variables)
   }
 
   # ---------------------------------------------------------------------------
   # Extract observed data
   # ---------------------------------------------------------------------------
-  obs_data_eval <- lapply(obs_data[grid_ids], function(grid_df) {
-    out <- grid_df[, variables, drop = FALSE]
-    out$date <- obs_dates
-    out <- out[, c("date", variables)]
-    rownames(out) <- NULL
-    out
-  })
+  obs_data_eval <- lapply(obs_data[grid_ids], .extract_days,
+                          rows = NULL, dates = obs_dates, variables = variables)
 
   # ---------------------------------------------------------------------------
   # Return formatted output
@@ -1750,6 +1726,20 @@ prepare_evaluation_data <- function(gen_output,
     sim_data = sim_data,
     obs_data = obs_data_eval
   )
+}
+
+# The variables of one grid cell on the given rows (NULL for all), with new
+# dates. Taken column by column: indexing a data frame with repeated rows spends
+# most of its time on making the row names unique.
+.extract_days <- function(grid_df, rows, dates, variables) {
+  columns <- lapply(stats::setNames(variables, variables), function(v) {
+    x <- grid_df[[v]]
+    if (is.null(rows)) x else x[rows]
+  })
+  out <- c(list(date = dates), columns)
+  attr(out, "row.names") <- .set_row_names(length(dates))
+  class(out) <- class(grid_df)
+  out
 }
 
 # The labels of `vars`, named by variable, or NULL when none are given.

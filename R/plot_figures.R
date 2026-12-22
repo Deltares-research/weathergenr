@@ -390,13 +390,7 @@ figure_captions <- function(plots) {
                             same_span = FALSE, upper = Inf) {
   d <- d[is.finite(d$Observed) & is.finite(d$Simulated) & d$panel %in% names(panels), ]
   if (nrow(d) == 0L) return(NULL)
-  # Group by key, not by observed value: two points can share an observed value.
-  q <- do.call(rbind, lapply(split(d, list(d$panel, d$key), drop = TRUE), function(g) {
-    data.frame(panel = g$panel[[1L]], key = g$key[[1L]], Observed = g$Observed[[1L]],
-               Simulated = stats::median(g$Simulated), lowest = min(g$Simulated),
-               highest = max(g$Simulated))
-  }))
-  rownames(q) <- NULL
+  q <- .point_ranges(d)
   panels <- panels[names(panels) %in% q$panel]
   span <- max(vapply(split(q, q$panel), function(b) {
     diff(range(b$Observed, b$lowest, b$highest))
@@ -421,6 +415,25 @@ figure_captions <- function(plots) {
       labs(x = "Observed", y = "Simulated", title = panels[[name]]) +
       .theme_figure()
   })
+}
+
+# One row per point of a scatter panel: its observed value and the median and
+# range of its simulated values. All points take one sort of the table, because
+# a large grid has tens of thousands of pairs of cells.
+.point_ranges <- function(d) {
+  # Group by key, not by observed value: two points can share an observed value.
+  panel <- factor(d$panel)
+  group <- (as.numeric(factor(d$key)) - 1) * nlevels(panel) + as.integer(panel)
+  sorted <- order(group, d$Simulated)
+  simulated <- d$Simulated[sorted]
+  first <- which(!duplicated(group[sorted]))
+  size <- diff(c(first, length(sorted) + 1L))
+  origin <- match(group[sorted][first], group)
+  data.frame(
+    panel = d$panel[origin], key = d$key[origin], Observed = d$Observed[origin],
+    Simulated = (simulated[first + (size - 1L) %/% 2L] + simulated[first + size %/% 2L]) / 2,
+    lowest = simulated[first], highest = simulated[first + size - 1L]
+  )
 }
 
 .scatter_axis <- function(limits, log = FALSE, span = NULL, upper = Inf) {

@@ -91,9 +91,8 @@ and sampling ranges of the record. If NULL, the selected grids and the
 sampling ranges can vary between runs.}
 
 \item{plot_dpi}{Numeric. Raster resolution for saved diagnostic plots
-(default = 300). Rendering and writing the PNGs is roughly a quarter of an
-evaluation run, and that cost scales with \code{dpi}, so lowering this is the
-simplest way to speed up iterative work. Ignored when \code{save_plots = FALSE}.}
+(default = 300). A lower value writes the figures faster. Ignored when
+\code{save_plots = FALSE}.}
 
 \item{plot_device}{Optional graphics device passed to \code{\link[ggplot2:ggsave]{ggplot2::ggsave()}}
 (default \code{NULL}, letting \code{ggsave()} infer it from the file extension).
@@ -165,9 +164,9 @@ manage memory and returns diagnostic plots alongside two tables. Missing values
 are ignored in summary statistics (\code{na.rm = TRUE}), and correlations use
 pairwise complete observations. If \code{parallel = TRUE}, per-realization summaries
 run on a cluster via \code{parallel::makeCluster()}; \code{n_cores} defaults to available
-physical cores and is capped at \code{n_realizations}. For small/medium workloads,
-cluster startup overhead can outweigh gains; parallelization is most beneficial
-with many realizations and/or large grid counts. Use \code{seed} for reproducible
+physical cores and is capped at \code{n_realizations}. Every worker first receives
+the daily data of its realizations, which can take longer than the summaries
+themselves, so compare both settings on your own data. Use \code{seed} for reproducible
 grid subsampling and sampling ranges; the original RNG state is restored on
 exit.
 

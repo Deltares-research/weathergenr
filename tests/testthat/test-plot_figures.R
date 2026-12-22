@@ -55,6 +55,20 @@ test_that("scatter axes are equal, share a span on request and stop at the large
   expect_null(.scatter_panels(d[0, ], c(a = "A")))
 })
 
+test_that("a scatter point is the median and range of its realizations", {
+  # Key "1" occurs in both panels, and point 2 of panel a has one realization less.
+  d <- data.frame(panel = c("a", "b", "a", "a", "b", "a", "a"), key = c("1", "1", "2", "1", "1", "2", "1"),
+                  Observed = c(10, 20, 30, 10, 20, 30, 10), Simulated = c(12, 21, 28, 8, 25, 33, 9))
+  out <- .point_ranges(d)
+  out <- out[order(out$panel, out$key), ]
+  expect_equal(out$panel, c("a", "a", "b"))
+  expect_equal(out$key, c("1", "2", "1"))
+  expect_equal(out$Observed, c(10, 30, 20))
+  expect_equal(out$Simulated, c(9, 30.5, 23))
+  expect_equal(out$lowest, c(8, 28, 21))
+  expect_equal(out$highest, c(12, 33, 25))
+})
+
 test_that("captions stay outside the figure unless asked for", {
   calls <- list()
   local_mocked_bindings(ggsave = function(...) calls[[length(calls) + 1L]] <<- list(...))

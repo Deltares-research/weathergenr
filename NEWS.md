@@ -45,6 +45,7 @@ This version changes generated weather, some defaults and the evaluation tables.
 * `run_weather_generator()` now saves the ensemble check and the realization summary in `out_dir`, as `ensemble_check.csv` and `fit_summary.csv`. The files are laid out for reading, with rounded numbers and the 95 percent confidence interval of the observed value. `ensemble_check.csv` adds the range, median and bias of the realizations, and `fit_summary.csv` the number of realizations outside the interval and the difference of each. The returned tables have the full numbers.
 * `evaluate_weather_generator()` also compares very wet days, above the 95th percentile of the observed wet days of each grid cell, and the longest dry and wet spell of each year. They are in the `spell_length` and `wetdry_days_count` tables of `attr(out, "statistics")`, as `stat == "Very wet"` and `type == "longest"`.
 * `evaluate_weather_generator()` returns the statistics behind each diagnostic plot as `attr(out, "statistics")`, a list named like the plots, so a figure of your own no longer has to read them from the layers of a returned plot. `?evaluate_weather_generator` describes each table and the rows its plot uses.
+* `evaluate_weather_generator()` and `prepare_evaluation_data()` are about four times faster together on large grids and need less memory. For 11 realizations of 45 years with 100 of 169 grid cells evaluated, the time fell from 5 minutes to 1 minute 15 seconds, figures included.
 
 ### Figures
 

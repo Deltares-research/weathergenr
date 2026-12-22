@@ -37,18 +37,20 @@
 #' @keywords internal
 .find_runs <- function(data, state, complete = TRUE) {
 
-  ord <- order(data$id, data$date)
-  data <- data[ord, , drop = FALSE]
-  state <- state[ord]
+  data <- data[c("id", "date", "year", "mon")]
+  data$state <- state
+  data <- .sort_days(data)
+  state <- data$state
   n <- nrow(data)
   observed <- !is.na(state)
 
   # A two-day step from the 28th to the 1st can only skip February 29.
-  step <- as.numeric(diff(data$date))
-  day <- .date_parts(data$date)$day
-  leap_step <- step == 2 & day[-n] == 28L & day[-1] == 1L
-  linked <- diff(data$id) == 0 & (step == 1 | leap_step) &
-    observed[-n] & observed[-1]
+  step <- diff(as.numeric(data$date))
+  linked <- step == 1
+  two_days <- which(step == 2)
+  linked[two_days] <- .date_parts(data$date[two_days])$day == 28L &
+    .date_parts(data$date[two_days + 1L])$day == 1L
+  linked <- linked & diff(data$id) == 0 & observed[-n] & observed[-1]
 
   same_run <- linked & state[-n] == state[-1]
   first <- which(c(TRUE, !same_run))
@@ -123,31 +125,37 @@
 #' @keywords internal
 .summarize_years <- function(data, spells, variables, heat_var = NULL, cold_var = NULL) {
 
-  data <- data[order(data$id, data$date), , drop = FALSE]
   others <- setdiff(variables, "precip")
+  data <- .sort_days(data)
+  ids <- unique(data$id)
+  years <- sort(unique(data$year))
+  precip <- data$precip
 
   # The same rule as the wet-day counts: without a usable limit, wet is > 0.
-  wet_limit <- ifelse(is.finite(data$wet.th) & data$wet.th > 0, data$wet.th, 0)
-  data$.wet <- data$precip > wet_limit
-  data$.very_wet <- data$precip > data$very_wet.th
-  data$.five <- stats::ave(data$precip, data$id, FUN = function(p) .rolling_sum(p, 5L))
+  wet_limit <- data$wet.th
+  wet_limit[!is.finite(wet_limit) | wet_limit <= 0] <- 0
 
-  yearly <- data %>%
-    dplyr::group_by(.data$id, .data$year) %>%
-    dplyr::summarize(
-      wet_days = .sum_or_na(.data$.wet),
-      very_wet_days = .sum_or_na(.data$.very_wet),
-      max_1 = .max_or_na(.data$precip),
-      max_5 = .max_or_na(.data$.five),
-      dplyr::across(dplyr::all_of(others), .mean_or_na),
-      # Last, because a summary replaces the daily column of the same name.
-      precip = .sum_or_na(.data$precip),
-      .groups = "drop"
-    ) %>%
-    dplyr::select(-dplyr::all_of("id")) %>%
-    dplyr::group_by(.data$year) %>%
-    dplyr::summarize(dplyr::across(dplyr::everything(), .mean_or_na), .groups = "drop") %>%
-    dplyr::arrange(.data$year)
+  # One value per year and grid cell, then the mean over the cells of each year
+  cell <- match(data$id, ids)
+  n_groups <- length(ids) * length(years)
+  # Built directly, because factor() would convert every day to text.
+  groups <- structure((cell - 1L) * length(years) + match(data$year, years),
+                      levels = as.character(seq_len(n_groups)), class = "factor")
+  yearly_mean <- function(x, fun) {
+    by_cell <- vapply(split(x, groups), fun, numeric(1), USE.NAMES = FALSE)
+    apply(matrix(by_cell, nrow = length(years)), 1L, .mean_or_na)
+  }
+  five <- unlist(lapply(split(precip, cell), .rolling_sum, k = 5L), use.names = FALSE)
+
+  yearly <- data.frame(
+    year = years,
+    wet_days = yearly_mean(as.numeric(precip > wet_limit), .sum_or_na),
+    very_wet_days = yearly_mean(as.numeric(precip > data$very_wet.th), .sum_or_na),
+    max_1 = yearly_mean(precip, .max_or_na),
+    max_5 = yearly_mean(five, .max_or_na)
+  )
+  for (v in others) yearly[[v]] <- yearly_mean(as.numeric(data[[v]]), .mean_or_na)
+  yearly$precip <- yearly_mean(precip, .sum_or_na)
 
   for (v in others) yearly[[paste0(v, ".detrended")]] <- .detrend(yearly[[v]])
 
@@ -177,7 +185,7 @@
     vapply(runs, longest, numeric(1))
   )
 
-  list(yearly = as.data.frame(yearly), record = record, n_cells = length(unique(data$id)))
+  list(yearly = yearly, record = record, n_cells = length(ids))
 }
 
 # Statistics that do not depend on the order of the years, so that they can be
