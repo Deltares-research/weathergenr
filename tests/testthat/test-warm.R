@@ -754,3 +754,20 @@ testthat::test_that("simulate_warm is stable under component relabelling", {
                          tolerance = 0.05)
   testthat::expect_equal(lag1(b), lag1(a), tolerance = 0.15)
 })
+
+testthat::test_that("fitting is silent about trial points but reports non-convergence", {
+  smooth <- function(seed) {
+    set.seed(seed)
+    y <- as.numeric(stats::filter(rnorm(60), rep(1 / 5, 5)))[10:54]
+    as.numeric(stats::filter(y, rep(1 / 3, 3), circular = TRUE))
+  }
+  # These series make arima() warn "NaNs produced" while it converges
+  for (seed in c(11, 23, 29, 60)) testthat::expect_no_warning(.fit_arma_aic(smooth(seed)))
+
+  testthat::local_mocked_bindings(
+    arima = function(...) {
+      warning("possible convergence problem: optim gave code = 1")
+      NULL
+    }, .package = "stats")
+  testthat::expect_warning(.fit_arma_aic(smooth(11), 0, 0), "possible convergence problem")
+})

@@ -170,3 +170,15 @@ testthat::test_that("plot_wavelet_power: malformed inputs are rejected", {
     "'signif_mask' must be a matrix"
   )
 })
+
+testthat::test_that("plot_wavelet_power: the figure can be drawn, including its color bar", {
+  # ggplot_build() stops before the legends, where an S7 version that does not
+  # fit ggplot2 fails and leaves a blank obs_power_spectra.png
+  fx <- wavelet_fixture()
+  p <- plot_wavelet_power(fx$series, period = fx$w$period, power = fx$w$power, gws = fx$w$gws,
+                          gws_signif = fx$w$gws_signif, coi = fx$w$coi, signif_mask = fx$w$sigm)
+  file <- tempfile(fileext = ".png")
+  on.exit(unlink(file), add = TRUE)
+  testthat::expect_no_error(export_weather_plot(p, file, dpi = 72))
+  testthat::expect_true(file.exists(file))
+})

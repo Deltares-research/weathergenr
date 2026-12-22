@@ -822,14 +822,24 @@ simulate_warm <- function(
   for (p in 0:max_p) {
     for (q in 0:max_q) {
 
+      # The optimizer can try a point without a valid likelihood on its way to
+      # the solution, which gives "NaNs produced". arima() warns separately when
+      # it does not converge, and that warning is kept.
       fit <- tryCatch(
-        stats::arima(
-          x,
-          order = c(p, 0L, q),
-          seasonal = list(order = c(0L, 0L, 0L)),
-          include.mean = FALSE,
-          method = "ML",
-          transform.pars = TRUE
+        withCallingHandlers(
+          stats::arima(
+            x,
+            order = c(p, 0L, q),
+            seasonal = list(order = c(0L, 0L, 0L)),
+            include.mean = FALSE,
+            method = "ML",
+            transform.pars = TRUE
+          ),
+          warning = function(w) {
+            if (identical(conditionMessage(w), gettext("NaNs produced", domain = "R"))) {
+              invokeRestart("muffleWarning")
+            }
+          }
         ),
         error = function(e) NULL
       )
