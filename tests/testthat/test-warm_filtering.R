@@ -1,8 +1,7 @@
 # Functions tested (relative paths):
 # - R/warm_filtering.R: filter_warm_pool(), filter_warm_bounds_defaults(),
 #   compute_tailmass_metrics(), compute_spectral_metrics(), relax_bounds_one_filter(),
-#   criteria_string_compact(), log_filtering_start(), log_filter_iteration(),
-#   log_final_summary()
+#   .log_filter_summary()
 # - R/warm_filtering_plots.R: plot_filter_diagnostics()
 
 testthat::test_that("filter_warm_bounds_defaults returns expected keys", {
@@ -209,48 +208,23 @@ testthat::test_that("relax_bounds_one_filter updates bounds as expected", {
   testthat::expect_true(res_wavelet$changed)
 })
 
-testthat::test_that("criteria_string_compact returns filter summaries", {
-  b <- filter_warm_bounds_defaults()
-  tail_metrics <- list()
-  spectral_diag <- list()
+testthat::test_that("the filter logs a short summary of the outcome", {
+  set.seed(3)
+  obs <- 10 + 2 * sin(2 * pi * (1:45) / 7) + rnorm(45, sd = 0.6)
+  log_of <- function(sim, n) testthat::capture_messages(
+    filter_warm_pool(obs_series = obs, sim_series = sim, n_select = n, seed = 1, verbose = TRUE))
 
-  out_mean <- criteria_string_compact("mean", b, tail_metrics, TRUE, spectral_diag)
-  testthat::expect_true(grepl("tol", out_mean))
+  # Candidates like the record: nothing to relax
+  easy <- log_of(obs + matrix(rnorm(45 * 20, sd = 0.05), 45), 2)
+  testthat::expect_match(easy[1], "Selected 2 of 20 candidate series; [0-9]+ pass all criteria")
+  testthat::expect_match(easy[2], "Pass rates: mean 100%, sd [0-9.]+%, tail_low .*wavelet [0-9.]+%")
+  testthat::expect_length(easy, 2)
 
-  out_wavelet <- criteria_string_compact("wavelet", b, tail_metrics, FALSE, spectral_diag)
-  testthat::expect_identical(out_wavelet, "inactive")
-})
-
-testthat::test_that("logging helpers run without errors", {
-  b <- filter_warm_bounds_defaults()
-  passes <- list(mean = c(TRUE, FALSE), sd = c(TRUE, TRUE), tail_low = c(TRUE, FALSE),
-                 tail_high = c(TRUE, TRUE), wavelet = c(TRUE, TRUE))
-  pool <- which(Reduce("&", passes))
-  tail_metrics <- compute_tailmass_metrics(c(1, 2, 3, 4), cbind(1:4, 2:5), 0.2, 0.8, 1e-5)
-  spectral_diag <- list()
-
-  testthat::expect_silent(suppressMessages(
-    log_filtering_start(4, 4, 2, 1, c("mean", "sd", "tail_low", "tail_high", "wavelet"))
-  ))
-
-  testthat::expect_silent(suppressMessages(
-    log_filter_iteration(
-      iter = 0L,
-      passes = passes,
-      pool = pool,
-      n_total = 2,
-      target = 1,
-      bounds = b,
-      tail_metrics = tail_metrics,
-      wavelet_active = TRUE,
-      spectral_diag = spectral_diag,
-      note = "test"
-    )
-  ))
-
-  testthat::expect_silent(suppressMessages(
-    log_final_summary(pool_size = 1, n_total = 2, n_sampled = 1, relaxation_level = "test")
-  ))
+  # White noise cannot match the 7-year cycle
+  hard <- log_of(matrix(10 + rnorm(45 * 100, sd = sd(obs)), 45), 60)
+  testthat::expect_match(hard[1], "Selected 60 of 100 candidate series; too few pass all criteria")
+  testthat::expect_match(hard[3], "Relaxed in 20 steps: .*spectral correlation 0.6 to 0.3")
+  testthat::expect_length(hard, 3)
 })
 
 testthat::test_that("filter_warm_pool returns expected structure", {
@@ -377,8 +351,8 @@ testthat::test_that("many realizations keep distinct, fainter lines", {
     testthat::expect_no_error(ggplot2::ggplot_build(p))
     p$layers[[1]]$aes_params$alpha
   }
-  testthat::expect_equal(alpha(5), 0.5)
-  testthat::expect_lt(alpha(100), 0.3)
+  testthat::expect_equal(alpha(5), 0.25)
+  testthat::expect_lt(alpha(100), 0.15)
 })
 
 testthat::test_that("plot_filter_diagnostics tracks the pool it is given", {

@@ -132,7 +132,7 @@ plot_filter_diagnostics <- function(obs_series, sim_series, pool,
     geom_line(data = members, aes(.data$year, .data$value, colour = .data$series),
               linewidth = .FIGURE_MARKS$trace,
               # Fainter as the number of traces grows, so the observed line stays clear.
-              alpha = max(0.2, 0.5 * min(1, sqrt(20 / n)))) +
+              alpha = max(0.1, 0.25 * min(1, sqrt(20 / n)))) +
     geom_line(data = data.frame(year = seq_along(obs), value = obs), aes(.data$year, .data$value),
               colour = .plot_color(plot_style, "observed", .FIGURE_COLORS$trace_observed),
               linewidth = .FIGURE_MARKS$observed) +

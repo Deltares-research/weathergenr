@@ -76,8 +76,9 @@
 #'   parallel execution. If NULL, an internal default is used.
 #' @param cache_gws Logical scalar. If TRUE, cache simulated global wavelet
 #'   spectra for diagnostics; this can increase memory use.
-#' @param verbose Logical scalar. If TRUE, logs setup information, per iteration
-#'   pass rates, and relaxation actions.
+#' @param verbose Logical scalar. If TRUE, logs a short summary: how many
+#'   candidates pass, the pass rate of each criterion, and the bounds that were
+#'   relaxed. The single relaxation steps are in \code{diagnostics$relax_log}.
 #'
 #' @return Named list with the following elements:
 #' \describe{
@@ -206,16 +207,6 @@ filter_warm_pool <- function(
     stop("filter_bounds$tail_eps must be a positive finite number.", call. = FALSE)
   }
 
-  if (verbose) {
-    log_filtering_start(
-      n_obs = n_obs0,
-      n_sim = n_sim0,
-      n_realizations = n_rlz,
-      sample_target = n_select,
-      relax_order = RELAX_ORDER
-    )
-  }
-
   # ---------------------------------------------------------------------------
   # RNG management
   # ---------------------------------------------------------------------------
@@ -236,8 +227,6 @@ filter_warm_pool <- function(
   # ---------------------------------------------------------------------------
   # Base statistics
   # ---------------------------------------------------------------------------
-  .log("Computing statistics (mean, sd, tail mass)", verbose = verbose, tag = "FILTER")
-
   obs_mean <- mean(obs_use)
   obs_sd   <- stats::sd(obs_use)
 
@@ -275,7 +264,6 @@ filter_warm_pool <- function(
   # ---------------------------------------------------------------------------
   # Spectral matching metrics
   # ---------------------------------------------------------------------------
-  .log("Computing spectral matching metrics", verbose = verbose, tag = "FILTER")
 
   spectral_results <- compute_spectral_metrics(
     obs_use = obs_use,
@@ -301,27 +289,13 @@ filter_warm_pool <- function(
   gws_signif_display <- spectral_results$gws_signif_display
 
   if (isTRUE(wavelet_active) && !is.null(spectral_diag$period_max)) {
-    .log(sprintf("Spectra compared at periods up to %.1f years (shorter series: %d years)",
-                 spectral_diag$period_max, min(n_obs0, n_sim0)),
-         tag = "FILTER", verbose = verbose)
     if (isTRUE(spectral_diag$n_sig_peaks_beyond > 0L)) {
-      .log(sprintf("Observed significant peaks beyond that range, not matched: %d",
-                   spectral_diag$n_sig_peaks_beyond),
+      .log(sprintf("Significant observed peaks not matched, beyond the comparable %.1f years: %d",
+                   spectral_diag$period_max, spectral_diag$n_sig_peaks_beyond),
            tag = "FILTER", verbose = verbose)
     }
   }
 
-  # A wavelet criterion with no testable peak admits every candidate and then
-  # reports a 100 percent pass rate, which is indistinguishable from a criterion
-  # that ran and was satisfied. Say which it was.
-  if (isTRUE(wavelet_active) &&
-      isTRUE(spectral_diag$n_sig_peaks_found == 0L)) {
-    .log(
-      "No testable spectral peak; admitting all candidates",
-      tag = "FILTER",
-      verbose = verbose
-    )
-  }
   # ---------------------------------------------------------------------------
   # Helpers
   # ---------------------------------------------------------------------------
@@ -380,21 +354,6 @@ filter_warm_pool <- function(
   passes <- .pass_vectors_current()
   pool_idx <- .pool_from_pass(passes)
 
-  if (verbose) {
-    log_filter_iteration(
-      iter = 0L,
-      passes = passes,
-      pool = pool_idx,
-      n_total = n_rlz,
-      target = n_select,
-      bounds = b,
-      tail_metrics = tail_stats,
-      wavelet_active = wavelet_active,
-      spectral_diag = spectral_diag,
-      note = "Initial evaluation."
-    )
-  }
-
   # ---------------------------------------------------------------------------
   # Relaxation loop
   # ---------------------------------------------------------------------------
@@ -428,21 +387,6 @@ filter_warm_pool <- function(
       format(length(pool_idx), big.mark = ",")
     )
     relax_log <- c(relax_log, sprintf("Iteration %d: %s", iter, note))
-
-    if (verbose) {
-      log_filter_iteration(
-        iter = iter,
-        passes = passes,
-        pool = pool_idx,
-        n_total = n_rlz,
-        target = n_select,
-        bounds = b,
-        tail_metrics = tail_stats,
-        wavelet_active = wavelet_active,
-        spectral_diag = spectral_diag,
-        note = note
-      )
-    }
   }
 
   # ---------------------------------------------------------------------------
@@ -451,21 +395,11 @@ filter_warm_pool <- function(
   if (length(pool_idx) < n_select) {
     selection_mode <- "closest_mean_fallback"
     pool_idx <- order(abs(mean_rel_diff))[seq_len(n_select)]
-    if (verbose) {
-      .log(sprintf(
-        "Fallback activated: closest_mean to guarantee pool size = %s (from %s total).",
-        format(n_select, big.mark = ","),
-        format(n_rlz, big.mark = ",")
-      ))
-    }
   }
 
   # ---------------------------------------------------------------------------
   # Select from pool
   # ---------------------------------------------------------------------------
-  .log("Selecting {format(n_select, big.mark = ',')} from pool of {format(length(pool_idx), big.mark = ',')}",
-       tag = "FILTER", verbose = verbose)
-
   # Prefer best peak matching first, then overall spectral shape.
   # If no significant peaks exist, fall back to spectral correlation only.
   idx_pool <- pool_idx
@@ -515,11 +449,11 @@ filter_warm_pool <- function(
   )
 
   if (verbose) {
-    log_final_summary(
-      pool_size = length(pool_idx),
-      n_total = n_rlz,
-      n_sampled = length(idx_select),
-      relaxation_level = selection_mode
+    .log_filter_summary(
+      passes = passes, pool_size = length(pool_idx), n_total = n_rlz,
+      n_selected = length(idx_select), start = b_list, end = as.list(b),
+      n_relaxed = length(relax_log), fallback = selection_mode == "closest_mean_fallback",
+      no_peak = isTRUE(spectral_diag$n_sig_peaks_found == 0L)
     )
   }
 
@@ -528,9 +462,6 @@ filter_warm_pool <- function(
   # ---------------------------------------------------------------------------
   plots_out <- NULL
   if (make_plots) {
-
-    .log("Creating diagnostic plots for the selected realizations",
-         tag = "FILTER", verbose = verbose)
 
     if (length(pool_idx) < 1L) {
       warning("make_plots=TRUE but final pool is empty; plots=NULL.", call. = FALSE)
@@ -1895,177 +1826,43 @@ relax_bounds_one_filter <- function(filter_name, bounds_env, wavelet_active_env,
 # Logging Helpers
 # ==============================================================================
 
-#' Create compact criteria text for logging
+#' Log the outcome of the filter
 #'
-#' @description
-#' Builds a compact one line string describing the current criteria for a given
-#' filter family. Used by the logging helpers in this script.
-#'
-#' @param filter_name Character scalar. Filter family name.
-#' @param bounds List or environment. Bounds values used to build the criteria
-#'   string.
-#' @param tail_metrics List. Tail metrics produced by \code{compute_tailmass_metrics()}.
-#' @param wavelet_active Logical scalar. TRUE if wavelet filtering is active.
-#' @param spectral_diag List. Spectral diagnostics returned by
-#'   \code{compute_spectral_metrics()}.
-#'
-#' @return Character scalar. A compact criteria string.
+#' One line on the selection, one on the pass rate of each criterion, and one on
+#' the bounds that were relaxed, if any. The steps in between are in
+#' `diagnostics$relax_log` of [filter_warm_pool()].
+#' @param passes Named list of logical vectors, one per criterion.
+#' @param pool_size,n_total,n_selected Number of candidates passing, tried and selected.
+#' @param start,end Lists of bounds before and after relaxation.
+#' @param n_relaxed Number of relaxation steps.
+#' @param fallback Whether too few candidates passed.
+#' @param no_peak Whether the observed spectrum has no peak to test.
 #' @keywords internal
 #' @noRd
-criteria_string_compact <- function(filter_name, bounds, tail_metrics,
-                                    wavelet_active, spectral_diag) {
+.log_filter_summary <- function(passes, pool_size, n_total, n_selected, start, end,
+                                n_relaxed, fallback, no_peak) {
+  count <- function(n) format(n, big.mark = ",", scientific = FALSE, trim = TRUE)
+  .log(paste0(
+    "Selected ", count(n_selected), " of ", count(n_total), " candidate series; ",
+    if (fallback) "too few pass all criteria, so those with the closest mean were used"
+    else paste(count(pool_size), "pass all criteria")), tag = "FILTER")
 
-  if (filter_name == "mean") return(sprintf("tol = %.4f", bounds$mean))
-  if (filter_name == "sd")   return(sprintf("tol = %.4f", bounds$sd))
+  rates <- vapply(passes, function(v) 100 * mean(v), numeric(1))
+  .log(paste0(
+    "Pass rates: ", paste0(names(rates), " ", trimws(formatC(rates, format = "fg", digits = 2)), "%", collapse = ", "),
+    if (no_peak) " (no testable spectral peak)"), tag = "FILTER")
 
-  if (filter_name == "tail_low") {
-    return(sprintf("p=%.2f, log.tol=%.4f", bounds$tail_low_p, bounds$tail_tol_log))
+  bounds <- c(mean = "mean", sd = "sd", tail_tol_log = "tail tolerance", tail_low_p = "lower tail quantile",
+              tail_high_p = "upper tail quantile", spectral_cor_min = "spectral correlation",
+              peak_match_frac_min = "share of peaks matched")
+  changed <- names(bounds)[vapply(names(bounds), function(b) !isTRUE(all.equal(start[[b]], end[[b]])), logical(1))]
+  if (n_relaxed > 0L) {
+    steps <- paste0(bounds[changed], " ", vapply(changed, function(b) {
+      paste(signif(start[[b]], 2), "to", signif(end[[b]], 2))
+    }, ""))
+    if (isTRUE(start$peak_match_enabled) && !isTRUE(end$peak_match_enabled)) steps <- c(steps, "peak matching off")
+    .log(paste0("Relaxed in ", n_relaxed, if (n_relaxed == 1L) " step: " else " steps: ",
+                paste(steps, collapse = ", ")), tag = "FILTER")
   }
-
-  if (filter_name == "tail_high") {
-    return(sprintf("p=%.2f, log.tol=%.4f", bounds$tail_high_p, bounds$tail_tol_log))
-  }
-
-  if (filter_name == "wavelet") {
-    if (!isTRUE(wavelet_active)) return("inactive")
-
-    peak_str <- if (isTRUE(bounds$peak_match_enabled)) {
-      sprintf(", pk>=%.0f%%", bounds$peak_match_frac_min * 100)
-    } else {
-      ""
-    }
-
-    return(sprintf("cor>=%.2f%s", bounds$spectral_cor_min, peak_str))
-  }
-
-  "NA"
-}
-
-
-#' Log filtering setup information
-#'
-#' @description
-#' Writes a header block describing the filtering configuration. This includes
-#' series lengths, the number of candidate realizations, the selection target,
-#' and the relaxation priority.
-#'
-#' @param n_obs Integer scalar. Length of the observed series in years.
-#' @param n_sim Integer scalar. Length of the simulated series in years.
-#' @param n_realizations Integer scalar. Number of candidate realizations.
-#' @param sample_target Integer scalar. Number of realizations requested.
-#' @param relax_order Character vector. Relaxation priority ordering.
-#'
-#' @return Invisibly returns NULL.
-#' @keywords internal
-log_filtering_start <- function(n_obs, n_sim, n_realizations, sample_target, relax_order) {
-
-  .log("===========================================================================", tag = "FILTER")
-  .log("FILTERING SETUP", tag = "FILTER")
-  .log("===========================================================================", tag = "FILTER")
-  .log("Observed series: {format(n_obs, big.mark = ',')} years", tag = "FILTER")
-  .log("Simulated series: {format(n_sim, big.mark = ',')} years x {format(n_realizations, big.mark = ',')} candidate realizations", tag = "FILTER")
-  .log("Target: select {format(sample_target, big.mark = ',')} realizations from pool", tag = "FILTER")
-  .log("Relaxation priority: {paste(relax_order, collapse = ' > ')}", tag = "FILTER")
-  .log("Filters relax left-to-right: {relax_order[1]} relaxes FIRST, {relax_order[length(relax_order)]} relaxes LAST", tag = "FILTER")
-  .log("===========================================================================", tag = "FILTER")
-
-  invisible(NULL)
-}
-
-
-#' Log one filtering iteration summary
-#'
-#' @description
-#' Writes a compact per iteration summary showing pass counts, pass rates, and
-#' current criteria for each active filter family, followed by the current pool
-#' size relative to the target.
-#'
-#' @param iter Integer scalar. Iteration number. Use 0 for the initial evaluation.
-#' @param passes Named list. Logical vectors indicating pass or fail for each
-#'   filter family.
-#' @param pool Integer vector. Indices of realizations currently in the pool.
-#' @param n_total Integer scalar. Total number of realizations evaluated.
-#' @param target Integer scalar. Target pool size.
-#' @param bounds Environment. Current bounds values.
-#' @param tail_metrics List. Tail metrics produced by \code{compute_tailmass_metrics()}.
-#' @param wavelet_active Logical scalar. TRUE if wavelet filtering is active.
-#' @param spectral_diag List. Spectral diagnostics returned by
-#'   \code{compute_spectral_metrics()}.
-#' @param note Character scalar or NULL. Optional message describing the action
-#'   taken in this iteration.
-#'
-#' @return Invisibly returns NULL.
-#' @keywords internal
-log_filter_iteration <- function(iter, passes, pool, n_total, target, bounds,
-                                 tail_metrics, wavelet_active, spectral_diag,
-                                 note = NULL) {
-
-  active <- names(passes)[!vapply(passes, is.null, logical(1))]
-  pool_size <- length(pool)
-  pool_pct <- if (n_total > 0) 100 * pool_size / n_total else 0  # nolint: object_usage_linter. used in a .log() glue string
-
-  if (iter == 0L) {
-    .log("---------------------------------------------------------------------------", tag = "FILTER")
-    .log("ITERATION {format(iter, big.mark = ',')} | Initial evaluation", tag = "FILTER")
-  } else {
-    .log("---------------------------------------------------------------------------", tag = "FILTER")
-    if (!is.null(note)) {
-      .log("ITERATION {format(iter, big.mark = ',')} | {note}", tag = "FILTER")
-    } else {
-      .log("ITERATION {format(iter, big.mark = ',')}", tag = "FILTER")
-    }
-  }
-  .log("---------------------------------------------------------------------------", tag = "FILTER")
-
-  filter_order <- c("mean", "sd", "tail_low", "tail_high", "wavelet")
-  show_filters <- intersect(filter_order, active)
-
-  if (length(show_filters) > 0) {
-    .log("{sprintf('%-12s %10s %8s  %-40s', 'Filter', 'Passed', 'Rate', 'Criteria')}", tag = "FILTER")
-    .log("---------------------------------------------------------------------------", tag = "FILTER")
-
-    for (nm in show_filters) {
-      n_pass <- sum(passes[[nm]])  # nolint: object_usage_linter. used in a .log() glue string
-      rate <- 100 * mean(passes[[nm]])  # nolint: object_usage_linter. used in a .log() glue string
-      crit <- criteria_string_compact(nm, bounds, tail_metrics, wavelet_active, spectral_diag)  # nolint: object_usage_linter. used in a .log() glue string
-      .log("{sprintf('%-12s %10s %7.1f%%  %-40s', nm, format(n_pass, big.mark = ','), rate, crit)}", tag = "FILTER")
-    }
-    .log("---------------------------------------------------------------------------", tag = "FILTER")
-  }
-
-  status_icon <- if (pool_size >= target) "[OK]" else "[>>]"  # nolint: object_usage_linter. used in a .log() glue string
-  status_txt  <- if (pool_size >= target) "TARGET REACHED" else "Need more candidates"  # nolint: object_usage_linter. used in a .log() glue string
-
-  .log("{status_icon} Pool: {format(pool_size, big.mark = ',')} / {format(n_total, big.mark = ',')} ({sprintf('%.1f', pool_pct)}%) | Need: {format(target, big.mark = ',')} | Status: {status_txt}", tag = "FILTER")
-
-  invisible(NULL)
-}
-
-
-#' Log final filtering summary
-#'
-#' @description
-#' Writes a footer block summarizing the final pool size, number sampled, and the
-#' selection mode that was used.
-#'
-#' @param pool_size Integer scalar. Final candidate pool size.
-#' @param n_total Integer scalar. Total number of candidate realizations.
-#' @param n_sampled Integer scalar. Number of realizations sampled.
-#' @param relaxation_level Character scalar. Label describing the selection mode.
-#'
-#' @return Invisibly returns NULL.
-#' @keywords internal
-log_final_summary <- function(pool_size, n_total, n_sampled, relaxation_level) {
-
-  pct <- if (n_total > 0) 100 * pool_size / n_total else NA_real_  # nolint: object_usage_linter. used in a .log() glue string
-
-  .log("===========================================================================", tag = "FILTER")
-  .log("FILTERING COMPLETE", tag = "FILTER")
-  .log("===========================================================================", tag = "FILTER")
-  .log("Final pool: {format(pool_size, big.mark = ',')} / {format(n_total, big.mark = ',')} ({sprintf('%.1f', pct)}%)", tag = "FILTER")
-  .log("Sampled: {format(n_sampled, big.mark = ',')} realizations", tag = "FILTER")
-  .log("Selection mode: {relaxation_level}", tag = "FILTER")
-  .log("===========================================================================", tag = "FILTER")
-
   invisible(NULL)
 }

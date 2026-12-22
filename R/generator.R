@@ -558,7 +558,7 @@ generate_weather <- function(
   }
 
   # Log significant periodicities from CWT analysis
-  signif_periods <- function(analysis) {
+  signif_periods <- function(analysis) {  # nolint: object_usage_linter. used in a .log() glue string
     if (!isTRUE(analysis$has_significance)) return("none")
     paste(paste(round(analysis$cwt_signif_periods, 2), collapse = ", "), "years")
   }
@@ -582,7 +582,7 @@ generate_weather <- function(
     .log("Principal components: not used (n_components = 0); simulating the area average of annual {warm_var}",
          tag = "WARM", verbose = verbose)
   }
-  pc_label <- if (use_pc) paste("Component", seq_len(n_pc), "of", n_pc) else "Area average"
+  pc_label <- if (use_pc) paste("Component", seq_len(n_pc), "of", n_pc) else "Area average"  # nolint: object_usage_linter. used in a .log() glue string
 
   filter_wavelet_args <- list(signif_level = warm_signif, noise_type = "red",
                               period_lower_limit = MIN_PERIOD, detrend = DETREND)
@@ -592,7 +592,6 @@ generate_weather <- function(
 
   # One years x components matrix per realization
   sim_scores <- rep(list(matrix(NA_real_, n_years, n_pc)), n_realizations)
-  pc_summary <- character(n_pc)
 
   for (q in seq_len(n_pc)) {
     score <- annual_pc$scores[, q]
@@ -628,25 +627,12 @@ generate_weather <- function(
       parallel = parallel,
       n_cores  = n_cores)
 
-    fallback <- filtered$summary$selection_mode[1L] == "closest_mean_fallback"
-    if (fallback) {
+    if (filtered$summary$selection_mode[1L] == "closest_mean_fallback") {
       .log("{pc_label[q]}: too few candidates pass the filter; using those with the closest mean",
            level = "warn", tag = "WARM", verbose = verbose)
     }
     for (n in seq_len(n_realizations)) sim_scores[[n]][, q] <- filtered$selected[, n] - shift
-
-    pc_summary[q] <- paste0(
-      pc_label[q], ": ", if (use_pc) paste0(round(100 * annual_pc$share[q]), "% of the variance; "),
-      "significant periods: ", signif_periods(pc_analysis), "; ",
-      if (fallback) "too few" else format(length(filtered$diagnostics$pool_idx), big.mark = ","), " of ",
-      format(warm_pool_size, big.mark = ",", scientific = FALSE), " candidates passed after ",
-      length(filtered$diagnostics$relax_log), " relaxations",
-      if (fallback) ", used those with the closest mean")
   }
-
-  # The filter reports at length per component, so close with one line for each
-  .log("Annual simulation complete", tag = "WARM", verbose = verbose)
-  for (line in pc_summary) .log(line, tag = "WARM", verbose = verbose)
 
   if (save_plots || return_plots) {
     # The figures show the area average implied by the simulated components.
