@@ -4,8 +4,8 @@ type: todo-item
 sequence: 18
 status: backlog
 area: 
-waiting_on:
-waiting_for:
+waiting_on: owner
+waiting_for: choose the daily step, now that repeated days are measured
 queue:
 created: 2026-12-21
 updated: 2026-12-21
@@ -22,7 +22,7 @@ updated: 2026-12-21
 
 ## Progress
 
-Next: Implement on the session branch, then compare complete `generate_weather()` runs of 2.2.2, `main` and the branch, and bring the owner the results before landing.
+Next: The owner chooses the daily step (see "Complete runs" below). The component model is on branch `feat/t018` (commit `61edac0`), with the `b502f68` step. Then: full tests, package check, baseline delta, landing.
 
 - [x] S1 Measure and prototype across the eight climates
 - [x] S2 Decide with the owner whether jumps follow the most similar day
@@ -279,6 +279,33 @@ Spell factors on `b502f68`, 20 years, 4 runs: ratio to a factor of 1, mean over 
 - The factors work in the right direction, but cells get only a part of the requested change, less on large grids. They apply to spells of the area average below the wet threshold, not to spells per cell at 1 mm; the change in the chain's own spells was not measured.
 - They change mean rain by 7 to 15 percent. Whether the later rain adjustment in `generate_weather()` corrects this has to be checked in complete runs.
 - Scripts: `prototype-trace-state.R`; options `s4`, `df1.5`, `wf0.7` of `prototype-components.R`.
+
+## Complete runs: repeated days
+
+Runs of 2026-12-22 with complete `generate_weather()` runs of installed builds, 45 years, 16 runs, `wet_q` 0.2, change against observed in percent, mean over eight climates (standard errors 0.1 to 0.3 for spells, 0.7 to 1.0 for variability). All but the first two columns use 3 components.
+
+| 15x15 | 2.2.2 | `main` | `b502f68` step | one repeat at most | no repeats | 60 % continued | 40 % continued |
+|---|---|---|---|---|---|---|---|
+| Annual variability of the area average | 8.5 | 10.6 | 3.2 | 3.2 | 3.3 | 6.3 | 6.2 |
+| Annual variability of component 2 | -19.2 | -17.2 | -4.8 | -6.4 | -9.2 | -4.8 | -5.6 |
+| Dry / wet spell | -7.7 / -8.0 | -8.6 / -8.4 | -5.2 / -4.7 | -9.6 / -9.0 | -17.2 / -16.6 | -8.3 / -7.5 | -11.6 / -10.8 |
+| Persistence of temperature | -4.5 | -2.3 | -4.1 | -4.6 | -5.6 | -2.4 | -3.4 |
+| Weeks copied | 1.8 | 20.5 | 0.4 | 0.4 | 0.5 | 20.5 | 7.8 |
+| Days equal to the day before | 11.5 | 0.1 | 14.9 | 10.2 | 0.5 | 0.1 | 0.2 |
+
+| 2x2 | 2.2.2 | `main` | `b502f68` step | one repeat at most | no repeats | 60 % continued | 40 % continued |
+|---|---|---|---|---|---|---|---|
+| Dry / wet spell | -5.5 / -6.1 | -7.3 / -6.0 | -4.3 / -4.9 | -7.1 / -7.5 | -12.2 / -12.4 | -7.3 / -6.4 | -9.3 / -8.1 |
+| Weeks copied | 4.2 | 21.6 | 0.5 | 0.5 | 1.0 | 21.6 | 8.7 |
+| Days equal to the day before | 10.3 | 0.1 | 13.8 | 9.6 | 0.4 | 0.1 | 0.2 |
+
+- The step of `b502f68` gets its better spells by using the same observed day several times in a row: on 2x2 grids 11 percent of days are in runs of three or more identical days, and the longest runs last about 7 days. The earlier prototype tests did not measure this. Replacing a repeat by the next observed day, when it has the drawn state, gives the same result as banning repeats.
+- The component model keeps its gain with every daily step, on 5x5 to 15x15 grids and with 20 years. On 2x2 grids it changes little.
+- With 5x5 and 9x9 grids and with 20 years, spells of the `b502f68` step are 4 to 6 percent too short.
+- Spell factors of 1.5 lengthen area-average spells by about 35 percent, and move mean rain by -6 to -11 percent (dry) and 8 to 12 percent (wet), relative to a factor of 1. Nothing in the generator corrects this; the help now says so.
+- `filter_warm_pool()` did not limit the drift of the mean for component scores, in the prototype either, because scores average zero. The branch shifts the scores to the mean-to-sd ratio of the area average.
+- The package step gives the same dates as the patched `b502f68` prototype for the same scores, targets and seed (Bergen, Niamey; dry factor 1 and 1.5).
+- Scripts: `compare-builds.R`, `compare-builds-table.R`.
 
 ## References
 
