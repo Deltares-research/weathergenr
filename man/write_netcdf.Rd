@@ -83,7 +83,8 @@ path <- write_netcdf(
   dates = obs$date,
   calendar = "standard",
   template_path = nc_file,
-  file_prefix = "example"
+  file_prefix = "example",
+  verbose = FALSE
 )
 basename(path)
 
