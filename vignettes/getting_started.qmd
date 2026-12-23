@@ -27,6 +27,14 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
+```{r}
+#| include: false
+# The default image device on Windows draws thin lines in the wrong color.
+if (.Platform$OS.type == "windows") {
+  knitr::opts_chunk$set(dev.args = list(type = "cairo"))
+}
+```
+
 # What this tutorial covers
 
 A bottom-up climate vulnerability assessment asks which weather would make a water system fail, and then how plausible that weather is.
@@ -186,7 +194,7 @@ The default of three suits most areas: a small basin needs only the first, and t
 `wet_q` and `extreme_q` set the precipitation states the Markov chain uses.
 Within each month, days below the `wet_q` quantile of basin-average precipitation are dry, and days above the `extreme_q` quantile of days with rain are extreme.
 `warm_pool_size` is the number of candidate annual series WARM simulates before filtering, and `warm_signif` is the significance level of the wavelet spectrum check in that filter.
-See the [function reference](../reference/run_weather_generator.html) for these and the remaining settings, including how the WARM filter is relaxed when too few candidates pass.
+See the [function reference](https://deltares-research.github.io/weathergenr/reference/run_weather_generator.html) for these and the remaining settings, including how the WARM filter is relaxed when too few candidates pass.
 
 `out_dir` receives the resampled dates as CSV files even when `save_plots = FALSE`; use a lasting location for your own runs.
 `return_plots = TRUE` keeps the generation diagnostics in the result, alongside the evaluation diagnostics, so you can view them below.
@@ -260,20 +268,21 @@ The sign of a component is arbitrary: reversing both its map and its scores give
 ```{r}
 #| label: fig-warm-annual-components
 #| fig-cap: "Which patterns of annual precipitation does the annual model simulate? The three principal components of annual precipitation, 2000 to 2020, with their share of the variance. Maps: correlation between the annual series of each grid cell and the score of the component. Lines: score of the component in each year, on one scale."
-#| fig-alt: "Three maps of six grid cells above three line charts. The first map is uniformly dark purple, a correlation close to 1. The second is pale purple in the west and pale orange in the east, and the third is almost white. The scores of the first component swing between minus 5 and plus 4; those of the other two stay within 1 of zero."
+#| fig-alt: "Three maps of six grid cells above three line charts. The first map is uniformly dark purple, a correlation close to 1. The second is pale purple in the west and pale orange in the east, and the third is pale orange in the north and pale purple in the south. The scores of the first component swing between minus 5 and plus 4; those of the other two stay within 1 of zero."
 #| fig-width: 7.09
 #| fig-height: 3.4
 diagnostics$warm_annual_components
 ```
 
 @fig-warm-annual-stats shows the nine annual series of basin-average precipitation that follow from the simulated components, one dot each, as their relative difference from the observed series.
-All nine are within about 2% of the observed mean and standard deviation, and between 9% below and 11% above the observed mass in the dry and wet tails.
+All nine are within about 2% of the observed mean and standard deviation.
+The tails differ more: the mass in the dry tail lies between 17% below and 21% above the observed value, and in the wet tail between 6% below and 35% above.
 Their driest and wettest means over 3 and 5 consecutive years lie within 6% of the observed ones.
 
 ```{r}
 #| label: fig-warm-annual-stats
 #| fig-cap: "Do the simulated annual series match the observed record? Each dot is one of the nine simulated 20-year series of basin-average annual precipitation, plotted as its relative difference from the 21 observed years (2000 to 2020). Grey boxes span all nine series. The blue line marks no difference."
-#| fig-alt: "Dots in eight rows, one per statistic, on a scale from minus 25 to plus 25 percent. In the mean and standard deviation rows every dot lies within about 2 percent of zero. In the two tail-mass rows the dots spread between about minus 9 and plus 11 percent, and in the four multi-year rows between about minus 6 and plus 6 percent."
+#| fig-alt: "Dots in eight rows, one per statistic, on a scale from minus 40 to plus 40 percent. In the mean and standard deviation rows every dot lies within about 2 percent of zero. The dots spread from about minus 17 to plus 21 percent for the lower-tail mass and from minus 6 to plus 35 percent for the upper-tail mass, and in the four multi-year rows between about minus 6 and plus 6 percent."
 #| fig-width: 7.09
 #| fig-height: 3.94
 diagnostics$warm_annual_stats
@@ -542,7 +551,7 @@ That evaluated ensemble is the baseline for a stress test.
 
 - [Climate Perturbations](climate_perturbation.html#sec-realizations) applies changes in precipitation and temperature to generated realizations, and shows how to run several scenarios across an ensemble.
 - [Perturbation Parameters](perturbation_parameters.html) explains how choices about variability, extremes and gradual change shape the resulting scenarios.
-- The [function reference](../reference/index.html) documents every argument and output.
+- The [function reference](https://deltares-research.github.io/weathergenr/reference/index.html) documents every argument and output.
 
 To see how the generator does in another climate before you use your own data, run this tutorial with one of the eight sample climates supplied with the package, for example `system.file("extdata", "climates", "seville.nc", package = "weathergenr")`.
 The [description of the sample climates](https://github.com/Deltares-research/weathergenr/blob/main/inst/extdata/climates/README.md) lists them and tells where to download larger areas.

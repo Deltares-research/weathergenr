@@ -26,6 +26,14 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
+```{r}
+#| include: false
+# The default image device on Windows draws thin lines in the wrong color.
+if (.Platform$OS.type == "windows") {
+  knitr::opts_chunk$set(dev.args = list(type = "cairo"))
+}
+```
+
 # Purpose
 
 This vignette demonstrates how to apply **climate perturbations** to daily
