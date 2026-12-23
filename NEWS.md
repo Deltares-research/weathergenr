@@ -74,6 +74,7 @@ This version changes generated weather, some defaults and the evaluation tables.
 * `run_weather_generator()` now passes `config$verbose` to the evaluation, so `verbose = FALSE`, or no `verbose` at all, also silences the evaluation's messages.
 * `variable_labels` in `evaluate_weather_generator()`, also as `config$variable_labels` in `run_weather_generator()`, now sets the variable names in the figures. It was accepted but the figures ignored it. Give one label for each variable in `vars`, in the same order or named by variable; other lengths or names are now an error.
 * The conditional precipitation correlation figure (`precip_cond_cor`) leaves out a precipitation regime that has too few days to report a correlation, such as wet days in an arid climate. It previously drew an empty panel with warnings, and `style_weather_plot()` stopped with an error.
+* The annual statistics figure (`warm_annual_stats`) now shows the full difference in lower-tail and upper-tail mass, in percent of the observed value. It drew half the difference for the lower tail and too small a difference for the upper tail. The selection of the series was not affected.
 * `generate_weather()` and `simulate_warm()` no longer pass on "NaNs produced" warnings from fitting the annual model. They came from trial points of the optimizer and did not affect the fitted model. Warnings about non-convergence are still shown.
 
 # weathergenr 2.2.2

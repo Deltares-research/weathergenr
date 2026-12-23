@@ -194,6 +194,14 @@ testthat::test_that("plot_filter_diagnostics returns ggplot list", {
   # Eight statistics: group separators, the zero line, the ranges, the points.
   testthat::expect_equal(rendered(plots$stats), c(2L, 1L, 8L, 8L * length(pool)))
 
+  # Tail masses are drawn as their difference in percent of the observed value.
+  drawn <- plots$stats$data
+  testthat::expect_equal(drawn$value[drawn$row == 3],
+                         100 * (tail_metrics$M_sim_low[pool] / tail_metrics$M_obs_low - 1))
+  testthat::expect_equal(drawn$value[drawn$row == 6],
+                         100 * (tail_metrics$M_sim_high[pool] / tail_metrics$M_obs_high - 1))
+  testthat::expect_lt(min(drawn$value[drawn$row == 3]), -1)
+
   # Band, significance, simulated mean, observed.
   testthat::expect_equal(rendered(plots$wavelet_gws), rep(length(power_period), 4))
 })

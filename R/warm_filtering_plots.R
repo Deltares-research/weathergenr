@@ -65,17 +65,11 @@ plot_filter_diagnostics <- function(obs_series, sim_series, pool,
   sim_pool <- sim_series[, pool, drop = FALSE]
   if (is.null(colnames(sim_pool))) colnames(sim_pool) <- paste0("rlz_", pool)
 
-  # Compute approximate relative differences for plotting
-  # Convert log-ratio back to percentage for readability
-  e <- tail_metrics$M_obs_low  # Use small epsilon
-  if (!is.finite(e)) e <- 1e-5
-
-  lr_low  <- log((tail_metrics$M_sim_low[pool]  + e) / (tail_metrics$M_obs_low  + e))
-  lr_high <- log((tail_metrics$M_sim_high[pool] + e) / (tail_metrics$M_obs_high + e))
-
-  stats_df <- data.frame(idx = pool, mean = rel_diff_mean[pool] * 100,
-                         sd   = rel_diff_sd[pool]   * 100, tail_low  = (exp(lr_low)  - 1) * 100,
-                         tail_high = (exp(lr_high) - 1) * 100)
+  # Relative to an observed tail mass of zero there is no difference to draw.
+  percent <- function(sim, obs) if (isTRUE(obs > 0)) 100 * (sim[pool] / obs - 1) else NA_real_
+  stats_df <- data.frame(idx = pool, mean = rel_diff_mean[pool] * 100, sd = rel_diff_sd[pool] * 100,
+                         tail_low = percent(tail_metrics$M_sim_low, tail_metrics$M_obs_low),
+                         tail_high = percent(tail_metrics$M_sim_high, tail_metrics$M_obs_high))
 
   if (is.null(wavelet_pars) || !is.list(wavelet_pars)) {
     stop("wavelet_pars must be a named list (signif_level, noise_type, period_lower_limit, detrend).",
