@@ -39,7 +39,7 @@ The prototype has to answer three questions:
 
 **In scope:** daily precipitation of unperturbed realizations, for any site, climate and grid, with 16 or more years of record.
 
-**Out of scope:** temperature extremes; the length of dry and wet spells (task t018); storms at places or of kinds not observed; rain peaks within a grid cell or within a day; the tail options of `apply_climate_perturbations()`; package code, interfaces and `blueearth_cst`.
+**Out of scope:** temperature extremes; the length of dry and wet spells (task t018); storms at places or of kinds not observed; rain peaks within a grid cell or within a day; the tail options of `apply_climate_perturbations()`; package code, interfaces and changes to `blueearth_cst`. Section 10 only sketches what the step would mean there.
 
 ## 3. Assumptions
 
@@ -110,7 +110,7 @@ Uneven use of source days is not corrected. Within a realization it carries the 
 
 The upper probability `1 - Φ(z1)` is computed directly, to stay accurate far in the tail. Every new amount stays above `u_j`. All other cells, days and variables keep their values, so no day changes between dry and wet for any wet-day limit below `u_j`.
 
-There is no upper limit on the amounts. The prototype reports the largest amounts relative to the record; a limit is an open question (section 9).
+There is no upper limit on the amounts. The prototype reports the largest amounts relative to the record; a limit is an open question (section 11).
 
 ### 4.6 When the step does not apply
 
@@ -240,7 +240,91 @@ Mean rain changed by less than 0.1 percent and annual variability by at most 1.3
 - **Amounts are averages over a grid cell.** They are lower than peaks at a gauge and are not design rainfall for a point.
 - **Areas of heavy rain do not grow.** A cell below its threshold stays as observed, also next to a cell with a new record.
 
-## 9. Open questions for the reviewers
+## 9. Computation and resources
+
+Measured on 2026-12-23 with `cost-estimate.R`: a 12-core Windows laptop, R 4.6.1, one core, Seville, 45 years. Rows marked "estimate" were not measured.
+
+| Part | How often | 225 cells |
+|---|---|---|
+| Tail fit | Once per dataset | 1.4 s |
+| Correlations and their matrix | Once per dataset | 2.4 s |
+| Tuning `c` (section 4.4) | Once per dataset | About 5 to 30 s, estimate |
+| Noise and new amounts | Per realization | 0.4 s |
+| For comparison: the generator without the step, 5 realizations | | 26.5 s |
+
+**On grids of this size the step is cheap.** For 20 realizations it adds roughly 15 to 40 seconds to a run of up to about two minutes (estimate). It needs no more memory than the daily values of one realization, 28 MB for precipitation.
+
+**What each proposed change costs**
+
+| Change | Cost |
+|---|---|
+| Strong pull, grid as one site | None; it reuses the fit of each cell |
+| A tail per realization | None worth counting in the step. More realizations may be needed for stable flood results (section 10) |
+| Spreading within ranks | One more set of random numbers: about double the noise time, included above |
+| Matched correlation | The tuning, once |
+
+**Large grids.** The cost grows with the square to the cube of the number of cells, because of the correlation matrix:
+
+| Cells | Matrix | Its decomposition | One realization, 5000 changed days |
+|---|---|---|---|
+| 225 | under 1 MB | under 0.1 s | 1.2 s |
+| 1000 | 8 MB | 1.7 s | 10 s |
+| 2000 | 31 MB | 13 s | 33 s |
+| 10,000 (estimate) | 760 MB | about 25 minutes | about 15 minutes |
+
+Two measures avoid most of this, and neither changes the method:
+
+1. **Draw noise only for the heavy cells of a day.** On the eight climates 43 to 80 days per year have a heavy cell, and on average only 8 to 16 of 225 cells are heavy on such a day. The random numbers of those cells have the same distribution without the rest of the grid. Only days with very widespread rain stay expensive.
+2. **Describe both correlations by distance** instead of storing a full matrix, above about 1000 cells. This is needed for fine data such as CHIRPS on large basins. It has to be checked, because rain can be linked differently in different directions.
+
+The prototype uses 225 cells or fewer and times both measures; it does not solve very large grids.
+
+**Resources for the prototype** (estimates)
+
+| Item | Amount |
+|---|---|
+| Generator runs | 48: eight climates, two grid sizes, three conditioning periods; 20 realizations each. Up to about 90 minutes on one core, 25 minutes on four |
+| Versions of the step | About 12 per run, on the same simulated days, so the generator is not run again. About one hour on one core, plus the statistics |
+| New gauges | About 220 MB and 5 minutes to download; about 2 minutes to score on 10 cores |
+| Disk | Source dates, seeds, tail values and summary tables only; daily values are not kept |
+| Memory | One realization at a time per worker, 4 workers, under 1 GB each |
+
+In all, one to three hours of computing. New packages are not needed. Realizations are independent, so they can run in parallel, and each gives the same result whatever the order or number of workers.
+
+## 10. Use in blueearth_cst stress tests
+
+A sketch from reading the CST code and manual; nothing was run there. Changing CST is a separate, later task.
+
+**Where it fits.** CST takes only the dates from weathergenr, builds the daily values itself on a grid that also covers a ring of cells around the basin, saves them, applies the climate changes and runs Wflow. The step goes between building and saving:
+
+`source days -> daily values -> new heavy amounts -> save -> each temperature and precipitation level -> regrid -> Wflow -> indicators`
+
+**What stays the same**
+
+- **The comparison between climate levels.** All levels of a realization share its days, its new storms and its tail. Differences between them still come only from the climate change.
+- **The number of Wflow runs.** The step acts once per realization. The example project, with 2 realizations and 2 x 3 climate levels, keeps its 14 runs.
+- **PET, temperature and the timing of rain.** Mean flow, dry spells and droughts should hardly change.
+
+**What changes**
+
+| Subject | Implication |
+|---|---|
+| **Flood results** | They shift over the whole response surface, including the unperturbed reference. A basin can cross a flood threshold at a milder climate change than before |
+| **Reference values** | Indicators measured against the unperturbed runs shift together with them. Thresholds from the historical simulation do not shift, so more events may exceed them even without climate change |
+| **Precipitation changes** | A change of +30 percent also applies to the new extremes. The option `exaggerate_extremes` would strengthen the tail a second time; it should stay off, or be treated as its own stress |
+| **Return levels** | CST pools the yearly maxima of all realizations and fits one distribution. With drawn tails, that pool mixes several tails, which is intended, but the result must not be read as one climate's return level. Long return periods get more different events, not more observed information |
+| **Number of realizations** | With few realizations the drawn tails matter a lot: between the 5 and 95 percent draws, the part of a 100-year amount above the threshold varies from about 20 percent below to 25 percent above the middle. Two realizations, as in the example, would shift the whole surface by chance. Flood studies would need more, perhaps 10 to 20 (judgement), and that multiplies the Wflow runs, which is the real cost |
+| **Older results** | Scenario sets made with and without the step must not be compared or mixed. Sets from the GCM delta method do not contain it |
+
+**How to use it**
+
+- Use it for flood and other peak-flow questions. Leave it off for drought and water supply studies, where it adds uncertainty without benefit.
+- Read the climate axes as before. Tail uncertainty is a lack of knowledge, not a climate stress, so show it as a band around the flood results and not as a further axis.
+- For a study with few realizations, the central tail gives a steadier surface but hides the uncertainty and underestimates rare events more. Low, central and high tails, run as separate sets, are a clearer alternative.
+
+**What CST would need later:** the call on the full grid; evaluation moved after it, so that figures show the saved rain; one switch in the settings, off by default; the tail values and the switch recorded with the scenario set; a sentence in the manual and on flood figures; a new weathergenr release.
+
+## 11. Open questions for the reviewers
 
 1. **Grid as one site.** Is averaging the likelihoods defensible, or should the weight rise with the size and variety of the grid, and by which rule?
 2. **Shared scale error.** One `δ_r` for all cells probably overstates areal uncertainty on large grids. Is there a simple better choice?
@@ -249,9 +333,10 @@ Mean rain changed by less than 0.1 percent and annual variability by at most 1.3
 5. **Role of `ρ`.** How should it be chosen, now that it no longer affects the distribution of a cell?
 6. **Validation.** Can sections 6.3 and 6.4 show that the method fails? Which limit is too loose, too strict or without meaning?
 7. **Upper limit.** Should the amounts be limited, and on what basis for any climate?
-8. **Drawn tails.** Is it right to mix tail uncertainty and weather variability in one ensemble that is used for stress tests?
+8. **Drawn tails.** Is it right to mix tail uncertainty and weather variability in one ensemble that is used for stress tests? With few realizations, should the tails be spread evenly over the plausible range instead of drawn at random, although a realization then depends on how many there are?
+9. **Stress tests.** Does section 10 miss an effect that could mislead a flood or water supply decision?
 
-## 10. Sources
+## 12. Sources
 
 How each was read is given in brackets.
 
@@ -264,7 +349,7 @@ How each was read is given in brackets.
 - Yan et al. (2021), https://doi.org/10.5194/hess-25-3819-2021 (method section, for the noise formula)
 - GHCN-Daily gauges, NOAA NCEI; CPC US Unified Precipitation, NOAA PSL; NASA POWER / MERRA-2 for the eight climates
 
-## 11. Review history
+## 13. Review history
 
 | Date | Review | Outcome |
 |---|---|---|
