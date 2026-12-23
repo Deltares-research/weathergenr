@@ -1,5 +1,11 @@
 # weathergenr 1.3.1 — architecture, consistency, scientific coherence review
 
+> [!note] Outcome — closed, checked against the code on 2026-12-23
+> Every finding below is fixed, documented or decided. Kept as a reference, because t001, t002 and t003 cite it. The text describes version 1.3.1, so its line numbers no longer apply.
+>
+> - **Decided against:** A1, perturbation stays a separate step after generation; A5, existing internal names are not migrated.
+> - **Documented, not changed:** C1, `warm_signif` does not select components; C7, the weak smoothing of the transition probabilities, which is an open point in t018.
+
 Backing document for the `review-2026-08-15` board origin. Every finding below
 is tracked; this draft is shared by all of them, so it is promoted on closure
 rather than deleted with any one item.

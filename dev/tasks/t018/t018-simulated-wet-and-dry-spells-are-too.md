@@ -8,7 +8,7 @@ waiting_on: owner
 waiting_for: say when to continue with the spells
 queue:
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-23
 ---
 
 > [!note] Overview
@@ -29,7 +29,7 @@ Next: Improve the spells on the new baseline, when the owner takes this up: redu
 - [x] S3 Implement, including the spell factors
 - [x] S4 Compare full runs before and after on eight climates and both grid sizes
 - [x] S5 Run the baseline gate, re-record, update NEWS and help
-- [ ] S6 Improve the spells on the new baseline: fewer repeated days, spells within the targets
+- [ ] S6 Improve the spells on the new baseline: fewer repeated days, spells within the targets. Include the smoothing of the transition probabilities: `dirichlet_alpha / sqrt(n)` nearly vanishes for rare transitions, such as extreme to extreme (finding C7 of `dev/drafts/package-review-2026-08-15.md`)
 
 ## Decision
 
