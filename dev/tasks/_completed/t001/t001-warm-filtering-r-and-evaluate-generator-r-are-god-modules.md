@@ -3,15 +3,19 @@ title: warm_filtering.R is a god module
 type: todo-item
 sequence: 1
 former_id: t2608151255
-status: backlog
+status: closed
 effort: 1
 area: code
-waiting_on: time
-waiting_for: the next large change to the file
 origin: review-2026-08-15
 queue:
 created: 2026-08-15
 updated: 2026-12-23
+outcome: shipped
+closed_at: '2026-12-23T00:26:41.937962+00:00'
+result: 'Both files are split, each with the change that needed it: evaluate_generator.R
+  into four files, warm_filtering.R into the selection and the scores of the candidate
+  series (warm_filter_metrics.R).'
+last_event: 1
 ---
 
 > [!note] Overview
@@ -26,8 +30,23 @@ updated: 2026-12-23
 ## Progress
 
 - [x] Split evaluate_generator.R, as part of the change that made the evaluation faster — done 2026-12-23: evaluate_data.R, evaluate_statistics.R and evaluate_correlations.R
-- [ ] Check whether warm_filtering.R needs more than a small, local edit, and split it then
+- [x] Split warm_filtering.R, as part of the change that made the filter faster — done 2026-12-23: warm_filter_metrics.R
 
 ## Refs
 
 - `dev/drafts/package-review-2026-08-15.md` § A2.
+
+## Closure history
+<!-- todoboard:closure-history -->
+```json
+[
+  {
+    "event": 1,
+    "at": "2026-12-23T00:26:41.937962+00:00",
+    "action": "close",
+    "result": "Both files are split, each with the change that needed it: evaluate_generator.R into four files, warm_filtering.R into the selection and the scores of the candidate series (warm_filter_metrics.R).",
+    "outcome": "shipped",
+    "prior_state": "backlog"
+  }
+]
+```
