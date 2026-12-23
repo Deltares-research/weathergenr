@@ -251,6 +251,10 @@ test_that("the component figure maps each component above its scores", {
   expect_equal(p[[6]]$data$score, scores[, 2])
   expect_match(attr(p, "weathergenr_caption"), "3 components together explain 60% of the variance")
 
+  # Weak correlations get a visible color: 0.25 lies halfway between 0 and 1
+  fill <- p[[2]]$scales$get_scales("fill")
+  expect_equal(fill$get_transformation()$transform(c(-1, -0.25, 0, 0.25, 1)), c(-1, -0.5, 0, 0.5, 1))
+
   # Four at most are drawn, and the caption says so
   expect_match(attr(build(5), "weathergenr_caption"), "5 components together.*The first 4 are shown")
   # One cell, a single row of cells, and projected coordinates

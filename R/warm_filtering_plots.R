@@ -327,6 +327,10 @@ plot_filter_diagnostics <- function(obs_series, sim_series, pool,
 
   # Purple and orange carry no meaning of wet or dry, because the sign is arbitrary
   colors <- c("#7F3B08", "#E08214", "#FEE0B6", "#F7F7F7", "#D8DAEB", "#8073AC", "#2D004B")
+  # Later components correlate weakly with most cells. Square-root distances from
+  # zero give those correlations visible colors.
+  stretch <- scales::trans_new("signed_sqrt", function(r) sign(r) * sqrt(abs(r)),
+                               function(z) sign(z) * z^2)
 
   maps <- lapply(seq_len(k), function(q) {
     ggplot(data.frame(x = x, y = y, z = correlation[, q])) +
@@ -335,7 +339,8 @@ plot_filter_diagnostics <- function(obs_series, sim_series, pool,
                 colour = scales::alpha("grey60", 0.6), linewidth = 0.12) +
       scale_fill_gradientn(
         colours = colors, limits = c(-1, 1), na.value = "grey70", name = "Correlation",
-        breaks = c(-1, -0.5, 0, 0.5, 1), labels = c("-1", "-0.5", "0", "0.5", "1"),
+        transform = stretch, breaks = c(-1, -0.5, -0.1, 0, 0.1, 0.5, 1),
+        labels = c("-1", "-0.5", "-0.1", "0", "0.1", "0.5", "1"),
         guide = if (q == 1L) "colourbar" else "none") +
       scale_x_continuous(n.breaks = 4, labels = if (degrees) .degree_labels("E", "W") else waiver()) +
       scale_y_continuous(n.breaks = 4, labels = if (degrees) .degree_labels("N", "S") else waiver()) +
@@ -344,7 +349,7 @@ plot_filter_diagnostics <- function(obs_series, sim_series, pool,
            title = paste0("Component ", q, ": ", .percent(share[[q]]), if (k < 4L) " of variance")) +
       .theme_figure() +
       theme(panel.grid.major = element_blank(), plot.margin = margin(2, 4, 0, 2),
-            legend.key.height = grid::unit(2, "mm"), legend.key.width = grid::unit(6.5, "mm"),
+            legend.key.height = grid::unit(2, "mm"), legend.key.width = grid::unit(7.5, "mm"),
             legend.title = element_text(vjust = 1, margin = margin(r = 6)))
   })
 
@@ -376,7 +381,7 @@ plot_filter_diagnostics <- function(obs_series, sim_series, pool,
       if (n_used > k) paste0("The first ", k, " are shown. "),
       if (k == 4L) "Percentages are shares of the variance. ",
       "Maps show the correlation between the annual series of each grid cell and the score of the ",
-      "component. ",
+      "component. The color scale is stretched near zero to show weak correlations. ",
       if (anyNA(correlation)) "Gray cells do not vary from year to year. ",
       "Lines show the score in each year, on a common scale; the further from zero, the stronger ",
       "the pattern of the map in that year. The sign of a component is arbitrary.")
