@@ -4,8 +4,8 @@ type: todo-item
 sequence: 6
 status: backlog
 area: code
-waiting_on: agent
-waiting_for: test the tail fit on long records, then prototype
+waiting_on: owner
+waiting_for: decide on the tail treatment after the tail test
 origin: Return-level figure review, 2026-12-10
 queue:
 created: 2026-12-10
@@ -26,7 +26,7 @@ updated: 2026-12-23
 - [x] S1 Review the method in Najibi et al. (2024) and simpler alternatives, and choose a design
 - [ ] S2 Test the tail fit on long records, then prototype on the eight climates and Ntoum
 
-Next: the tail test described under Design. If the fitted tails fail it, the noise step is not worth building.
+Next: the tail test is done (Design, Result). The owner decides on the strong pull and on drawing a tail per realization; then prototype.
 - [ ] S3 Decide with the owner whether it belongs in the generator and what the default is
 - [ ] S4 Implement as an opt-in setting with tests, and confirm the numeric baseline is unchanged when it is off
 - [ ] S5 Document the setting, its assumptions and the minimum record length
@@ -70,6 +70,30 @@ Set before any result was seen, 2026-12-23. Fit on separate blocks of 20 and 30 
 - **Compared:** exponential tail, own shape per site, shape shared across a grid, and the shape pulled toward 0.114 with a spread of 0.045 and 0.1, or fixed at 0.114.
 - **Measures:** withheld events above the predicted 20-, 50- and 100-year levels relative to the expected number, and the quantile loss at those levels, which also responds to the size of a miss.
 - **Pass:** at 50 and 100 years the ratio lies between 0.8 and 1.25 over all sites and between 0.67 and 1.5 in every climate group, and the loss is no larger than that of the exponential tail.
+
+#### Result, 2026-12-23
+
+Not passed as set, but close, and usable outside the tropics. 311 gauges worldwide (median 106 years), fits on 20 years, 3 days per year. Ratio of withheld events to the expected number (1 is right), and quantile loss at 100 years against the exponential tail:
+
+| Tail | Ratio at 20 / 50 / 100 years | Loss |
+|---|---|---|
+| Exponential | 1.80 / 2.44 / 3.09 | 0% |
+| Own shape per site | 1.77 / 2.39 / 3.31 | +8.5% |
+| Pull toward 0.114, spread 0.1 | 1.34 / 1.49 / 1.64 | -9.6% |
+| Pull toward 0.114, spread 0.045 | 1.27 / 1.31 / 1.37 | -11.4% |
+| Fixed at 0.114 | 1.25 / 1.28 / 1.34 | -11.5% |
+
+- **The weak pull in the design above is worse than the strong one.** The order is the same with 30 years and with 2 or 5 days per year.
+- **The limits ignored fitting error.** In a simulation with a true shape of 0.1, the shape fixed at 0.114 gives 1.10 at 100 years, and the pulls 1.16 and 1.37.
+- **Tropics fail:** 1.70 at 50 and 2.02 at 100 years with the strong pull. Only 23 gauges, 14 of them in Australia. The other groups give 1.26 to 1.42 and 1.27 to 1.43.
+- **A shape shared across a grid does not replace the pull:** 1.78 at 50 and 2.13 at 100 years on 8 regions of the CPC US analysis (0.25 degrees, 1948-2006), against 1.25 and 1.33 for the fixed shape. Neighbouring cells repeat the same storms, and eight regions are weak evidence.
+
+Explored after the test, so not confirmed by it:
+
+- Averaging over the uncertainty of shape and scale, with the strong pull, gives 1.16 / 1.15 / 1.14. The 100-year amount is then about 3 percent too low instead of 6. In the tropics the ratio stays at 1.78 at 100 years.
+- A fixed shape of 0.14 fits the gauges best: chosen on half of them, it gives 1.07 / 1.03 / 1.02 on the other half. In the tropics 0.18 to 0.20 fits best.
+
+Limits: gauges, not reanalysis cells; single days, not storms; years with fewer than 345 valid days are left out. Scripts: `tail-test/`.
 
 ### Checks for the prototype
 
