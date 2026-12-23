@@ -543,3 +543,36 @@ testthat::test_that("validate_quantile_mapping: matches diagnose_precip_qm outpu
     "must have same length"
   )
 })
+
+testthat::test_that("the moment fit equals fitdistrplus", {
+  set.seed(5)
+  month <- rep(1:3, each = 40)
+  precip <- stats::rgamma(120, shape = 0.7, scale = 9)
+  out <- fit_monthly_distributions(precip, month, 1:3, "mme", FALSE)
+  for (m in 1:3) {
+    ref <- fitdistrplus::fitdist(precip[month == m], "gamma", method = "mme")$estimate
+    testthat::expect_equal(out$shape[m], ref[["shape"]], tolerance = 1e-12)
+    testthat::expect_equal(out$scale[m], 1 / ref[["rate"]], tolerance = 1e-12)
+  }
+})
+
+testthat::test_that("each day is mapped with the parameters of its month and year", {
+  base <- data.frame(month = c(2, 7), shape = c(0.8, 1.5), scale = c(5, 3))
+  base$mean <- base$shape * base$scale
+  target <- list(shape = matrix(c(0.8, 1.2, 0.9, 1.5), 2),
+                 scale = matrix(c(6, 4, 5, 3), 2))
+  target$mean <- target$shape * target$scale
+  precip <- c(1, 4, 9, 2, 30)
+  mon <- c(7, 2, 2, 7, 5)
+  year <- c(1, 1, 2, 2, 1)
+
+  map_one <- function(x, i, y) {
+    stats::qgamma(stats::pgamma(x, base$shape[i], scale = base$scale[i]),
+                  target$shape[i, y], scale = target$scale[i, y])
+  }
+  testthat::expect_equal(
+    apply_quantile_mapping(precip, mon, year, base, target),
+    # Month 5 has no fit, so its amount is kept
+    c(map_one(1, 2, 1), map_one(4, 1, 1), map_one(9, 1, 2), map_one(2, 2, 2), 30)
+  )
+})

@@ -1363,3 +1363,17 @@ test_that("a transient ramp attains the requested pooled wet-day mean", {
   new_pooled <- tapply(out[[1]]$precip[wet], mon[wet], mean)
   expect_equal(as.numeric(new_pooled / obs_pooled), rep(0.6, 12), tolerance = 1e-10)
 })
+
+testthat::test_that("diagnostics have one entry per grid cell when the last cell is dry", {
+  date <- .make_dates_noleap_years(n_years = 2L)
+  wet <- data.frame(precip = .make_precip_with_min_wet(date), temp = 10, temp_min = 5, temp_max = 15)
+  dry <- wet
+  dry$precip <- 0
+  out <- apply_climate_perturbations(
+    data = list(wet, dry), grid = data.frame(x = 1:2, y = 1:2), date = date,
+    precip_mean_factor = rep(0.8, 12), temp_delta = rep(1, 12), diagnostic = TRUE
+  )
+  testthat::expect_length(out$diagnostic, 2)
+  testthat::expect_named(out$diagnostic[[1]], c("diagnostics", "base_gamma", "target_gamma"))
+  testthat::expect_null(out$diagnostic[[2]])
+})

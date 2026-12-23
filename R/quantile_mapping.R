@@ -147,6 +147,37 @@ adjust_precipitation_qm <- function(
     seed = NULL,
     verbose = FALSE) {
 
+  out <- .adjust_precipitation(
+    precip = precip,
+    mean_factor = mean_factor,
+    var_factor = var_factor,
+    scale_var_with_mean = scale_var_with_mean,
+    exaggerate_extremes = exaggerate_extremes,
+    extreme_prob_threshold = extreme_prob_threshold,
+    extreme_k = extreme_k,
+    month = month,
+    year = year,
+    intensity_threshold = intensity_threshold,
+    fit_method = fit_method,
+    min_events = min_events,
+    validate_output = validate_output,
+    diagnostics = diagnostics,
+    seed = seed,
+    verbose = verbose
+  )
+  # Without a fit, for example in a dry cell, there is nothing to diagnose.
+  if (isTRUE(diagnostics) && !is.null(out$target_gamma)) out else out$adjusted
+}
+
+# The work of adjust_precipitation_qm(). It always returns the fitted and target
+# distributions as well, because apply_climate_perturbations() draws the amounts
+# of added wet days from them. `diagnostics` is NULL unless requested, and
+# `target_gamma` is NULL when nothing was mapped.
+.adjust_precipitation <- function(
+    precip, mean_factor, var_factor, scale_var_with_mean, exaggerate_extremes,
+    extreme_prob_threshold, extreme_k, month, year, intensity_threshold, fit_method,
+    min_events, validate_output, diagnostics, seed, verbose) {
+
   # ==========================================================================
   # INPUT VALIDATION
   # ==========================================================================
@@ -254,9 +285,6 @@ adjust_precipitation_qm <- function(
     var_factor_use <- var_factor
   }
 
-  # Optional: keep copy for diagnostics
-  if (isTRUE(diagnostics)) precip_org <- precip
-
   # RNG hygiene: set + restore
   if (!is.null(seed)) {
     if (!is.numeric(seed) || length(seed) != 1L || !is.finite(seed)) {
@@ -286,7 +314,7 @@ adjust_precipitation_qm <- function(
 
   if (!any(is_wet)) {
     if (isTRUE(verbose)) message("No wet-day precipitation values found.")
-    return(precip)
+    return(list(adjusted = precip))
   }
 
   precip_wet  <- precip[is_wet]
@@ -304,7 +332,7 @@ adjust_precipitation_qm <- function(
     if (isTRUE(verbose)) {
       message("No months have at least ", format(min_events, big.mark = ","), " wet-day events.")
     }
-    return(precip)
+    return(list(adjusted = precip))
   }
 
   if (isTRUE(verbose) && length(months_skipped) > 0L) {
@@ -328,7 +356,7 @@ adjust_precipitation_qm <- function(
 
   if (nrow(base_gamma) == 0L || length(months_ok) == 0L) {
     if (isTRUE(verbose)) message("All monthly distribution fits failed; returning original precipitation.")
-    return(precip)
+    return(list(adjusted = precip))
   }
 
   # ==========================================================================
@@ -350,7 +378,7 @@ adjust_precipitation_qm <- function(
   idx_perturb <- which(is_wet & (month %in% months_ok))
   if (length(idx_perturb) == 0L) {
     if (isTRUE(verbose)) message("No values to perturb.")
-    return(precip)
+    return(list(adjusted = precip))
   }
 
   precip_out <- precip
@@ -359,7 +387,7 @@ adjust_precipitation_qm <- function(
   idx_perturb <- idx_perturb[!is.na(precip_out[idx_perturb])]
   if (length(idx_perturb) == 0L) {
     if (isTRUE(verbose)) message("No non-missing values to perturb.")
-    return(precip)
+    return(list(adjusted = precip))
   }
 
   precip_out[idx_perturb] <- apply_quantile_mapping(
@@ -418,10 +446,10 @@ adjust_precipitation_qm <- function(
   attr(precip_out, "skipped_months") <- months_skipped
   attr(precip_out, "n_failed_fits") <- attr(base_gamma, "n_failed_fits")
 
+  d <- NULL
   if (isTRUE(diagnostics)) {
-
     d <- validate_quantile_mapping(
-      precip_org = precip_org,
+      precip_org = precip,
       precip_adjusted = precip_out,
       month = month,
       year = year,
@@ -433,22 +461,14 @@ adjust_precipitation_qm <- function(
       cat("\n")
       print(d)
     }
-
-    # base_gamma and target_gamma are returned because the caller needs them to
-    # do anything downstream that has to place values on the same fitted
-    # distributions -- occurrence perturbation in apply_climate_perturbations()
-    # draws new wet-day amounts from target_gamma. It read these fields all
-    # along; they were simply never returned, so the occurrence branch was
-    # unreachable and precip_occurrence_factor did nothing at all.
-    return(list(
-      adjusted = precip_out,
-      diagnostics = d,
-      base_gamma = base_gamma,
-      target_gamma = target_gamma
-    ))
   }
 
-  precip_out
+  list(
+    adjusted = precip_out,
+    diagnostics = d,
+    base_gamma = base_gamma,
+    target_gamma = target_gamma
+  )
 }
 
 # ==============================================================================
@@ -528,11 +548,19 @@ fit_monthly_distributions <- function(precip_wet,
 
     fit_result <- tryCatch(
       {
-        fit <- fitdistrplus::fitdist(precip_m, "gamma", method = fit_method)
-
-        # fitdist() returns shape and rate; convert to scale
-        shape <- unname(fit$estimate["shape"])
-        rate  <- unname(fit$estimate["rate"])
+        if (fit_method == "mme") {
+          # Moments give the same values as fitdist(), which also computes a
+          # likelihood and standard errors that are not used here.
+          n <- length(precip_m)
+          mean_m <- mean(precip_m)
+          var_m <- (n - 1) / n * stats::var(precip_m)
+          shape <- mean_m^2 / var_m
+          rate <- mean_m / var_m
+        } else {
+          fit <- fitdistrplus::fitdist(precip_m, "gamma", method = fit_method)
+          shape <- unname(fit$estimate["shape"])
+          rate  <- unname(fit$estimate["rate"])
+        }
         scale <- 1 / rate
 
         mean_val <- shape * scale
@@ -669,80 +697,48 @@ apply_quantile_mapping <- function(precip,
                                    exaggerate_extremes = FALSE,
                                    extreme_prob_threshold = 0.95,
                                    extreme_k = 1.2) {
-  n <- length(precip)
-  result <- precip
-
-  if (n == 0L) {
-    return(result)
-  }
-
-  keys <- unique(data.frame(mon = mon, year = year, stringsAsFactors = FALSE))
   eps <- 1e-12
 
-  for (i in seq_len(nrow(keys))) {
-    m <- keys$mon[i]
-    y <- keys$year[i]
+  # The fitted and target parameters of every day, by month and year
+  row <- match(mon, base_gamma$month)
+  cell <- cbind(row, year)
+  base_shape <- base_gamma$shape[row]
+  base_scale <- base_gamma$scale[row]
+  target_shape <- target_gamma$shape[cell]
+  target_scale <- target_gamma$scale[cell]
 
-    idx <- which(mon == m & year == y)
-    if (length(idx) == 0L) {
-      next
+  # Days without usable parameters keep their amount
+  usable <- is.finite(base_shape) & is.finite(base_scale) &
+    is.finite(target_shape) & is.finite(target_scale) &
+    base_shape > 0 & base_scale > 0 & target_shape > 0 & target_scale > 0
+  amplify <- isTRUE(exaggerate_extremes) && extreme_k != 1
+  mapped <- precip
+
+  # Equal-shape Gamma mapping is multiplication by the scale ratio.
+  # The mean ratio is equivalent and gives an exact identity for factor 1.
+  scaled <- which(usable & !amplify &
+                    abs(target_shape / base_shape - 1) <= 8 * .Machine$double.eps)
+  mapped[scaled] <- precip[scaled] *
+    (target_gamma$mean[cell[scaled, , drop = FALSE]] / base_gamma$mean[row[scaled]])
+
+  q <- setdiff(which(usable), scaled)
+  if (length(q) > 0L) {
+    u <- stats::pgamma(precip[q], shape = base_shape[q], scale = base_scale[q])
+    u <- pmin(pmax(u, eps), 1 - eps)
+
+    if (amplify) {
+      above <- which(u > extreme_prob_threshold)
+      tail_mass <- 1 - extreme_prob_threshold
+      conditional_survival <- (1 - u[above]) / tail_mass
+      u_new <- 1 - tail_mass * conditional_survival^extreme_k
+      u[above] <- pmin(pmax(u_new, eps), 1 - eps)
     }
 
-    i_month <- which(base_gamma$month == m)
-    if (length(i_month) == 0L) {
-      result[idx] <- precip[idx]
-      next
-    }
-
-    base_shape <- base_gamma$shape[i_month]
-    base_scale <- base_gamma$scale[i_month]
-
-    target_shape <- target_gamma$shape[i_month, y]
-    target_scale <- target_gamma$scale[i_month, y]
-
-    if (!is.finite(base_shape) || !is.finite(base_scale) ||
-        !is.finite(target_shape) || !is.finite(target_scale) ||
-        base_shape <= 0 || base_scale <= 0 ||
-        target_shape <= 0 || target_scale <= 0) {
-      result[idx] <- precip[idx]
-      next
-    }
-
-    # Equal-shape Gamma mapping is multiplication by the scale ratio.
-    # The mean ratio is equivalent and gives an exact identity for factor 1.
-    if ((!isTRUE(exaggerate_extremes) || extreme_k == 1) &&
-        abs(target_shape / base_shape - 1) <= 8 * .Machine$double.eps) {
-      mapped <- precip[idx] * (target_gamma$mean[i_month, y] / base_gamma$mean[i_month])
-    } else {
-      u <- stats::pgamma(precip[idx], shape = base_shape, scale = base_scale)
-      u <- pmin(pmax(u, eps), 1 - eps)
-
-      if (isTRUE(exaggerate_extremes) && extreme_k != 1) {
-        u0 <- extreme_prob_threshold
-        k  <- extreme_k
-
-        if (is.finite(u0) && u0 > 0 && u0 < 1 && is.finite(k) && k > 0) {
-          above <- u > u0
-          if (any(above)) {
-            tail_mass <- 1 - u0
-            conditional_survival <- (1 - u[above]) / tail_mass
-            u_new <- 1 - tail_mass * conditional_survival^k
-            u[above] <- pmin(pmax(u_new, eps), 1 - eps)
-          }
-        }
-      }
-
-      mapped <- stats::qgamma(u, shape = target_shape, scale = target_scale)
-    }
-
-    bad <- !is.finite(mapped)
-    if (any(bad)) {
-      mapped[bad] <- precip[idx][bad]
-    }
-    mapped[mapped < 0] <- 0
-
-    result[idx] <- mapped
+    mapped[q] <- stats::qgamma(u, shape = target_shape[q], scale = target_scale[q])
   }
 
-  result
+  bad <- !is.finite(mapped)
+  mapped[bad] <- precip[bad]
+  mapped[mapped < 0] <- 0
+  mapped
 }

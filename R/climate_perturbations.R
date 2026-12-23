@@ -397,14 +397,13 @@ apply_climate_perturbations <- function(
   }
 
   .adjust_occurrence <- function(precip_vec, mon_vec, yidx_vec, base_gamma, target_gamma, occ_mat) {
-    keys <- unique(data.frame(mon = mon_vec, year = yidx_vec, stringsAsFactors = FALSE))
+    # The days of each month of each year, in the order they occur
+    key <- yidx_vec * 12L + mon_vec
+    days <- split(seq_along(key), factor(key, levels = unique(key)))
 
-    for (k in seq_len(nrow(keys))) {
-      m <- keys$mon[k]
-      y <- keys$year[k]
-
-      idx <- which(mon_vec == m & yidx_vec == y)
-      if (length(idx) == 0L) next
+    for (idx in days) {
+      m <- mon_vec[idx[1L]]
+      y <- yidx_vec[idx[1L]]
 
       wet <- precip_vec[idx] > precip_intensity_threshold
       wet[is.na(wet)] <- FALSE
@@ -531,9 +530,7 @@ apply_climate_perturbations <- function(
   for (i in seq_len(n_grid)) {
     cell <- data[[i]]
 
-    diagnostics_flag <- isTRUE(diagnostic) || !is.null(occ_mat)
-
-    qm_out <- adjust_precipitation_qm(
+    qm_out <- .adjust_precipitation(
       precip = cell$precip,
       mean_factor = mean_mat,
       var_factor = var_mat,
@@ -547,31 +544,17 @@ apply_climate_perturbations <- function(
       fit_method = qm_fit_method,
       min_events = 10,
       validate_output = TRUE,
-      diagnostics = diagnostics_flag,
+      diagnostics = isTRUE(diagnostic),
       seed = seed,
       verbose = FALSE
     )
 
-    if (isTRUE(diagnostic)) {
-      if (is.list(qm_out)) {
-        qm_diag <- qm_out
-        qm_diag$adjusted <- NULL
-        diag_out[[i]] <- qm_diag
-      } else {
-        diag_out[[i]] <- NULL
-      }
-    }
-
-    # adjust_precipitation_qm(diagnostics=TRUE) may still return an atomic vector
-    # if it early-exits (e.g., no wet days, no months meet min_events, all fits fail).
-    if (is.list(qm_out)) {
-      precip_new <- qm_out$adjusted
-      base_gamma <- qm_out$base_gamma
-      target_gamma <- qm_out$target_gamma
-    } else {
-      precip_new <- qm_out
-      base_gamma <- NULL
-      target_gamma <- NULL
+    # No fit, and so no diagnostics, for a cell without enough wet days
+    precip_new <- qm_out$adjusted
+    base_gamma <- qm_out$base_gamma
+    target_gamma <- qm_out$target_gamma
+    if (isTRUE(diagnostic) && !is.null(target_gamma)) {
+      diag_out[[i]] <- qm_out[c("diagnostics", "base_gamma", "target_gamma")]
     }
 
     # ----------------------------------------------------------------------

@@ -47,6 +47,10 @@ This version changes generated weather, some defaults and the evaluation tables.
 * `evaluate_weather_generator()` returns the statistics behind each diagnostic plot as `attr(out, "statistics")`, a list named like the plots, so a figure of your own no longer has to read them from the layers of a returned plot. `?evaluate_weather_generator` describes each table and the rows its plot uses.
 * `evaluate_weather_generator()` and `prepare_evaluation_data()` are about four times faster together on large grids and need less memory. For 11 realizations of 45 years with 100 of 169 grid cells evaluated, the time fell from 5 minutes to 1 minute 15 seconds, figures included.
 
+### Climate perturbation
+
+* `apply_climate_perturbations()`, `run_climate_perturbations()` and `adjust_precipitation_qm()` are several times faster, with the same results. On 40 grid cells and 45 years, one realization and scenario took 0.4 to 1 s instead of 3 to 7 s.
+
 ### Figures
 
 * All diagnostic figures of `generate_weather()` and `evaluate_weather_generator()` have a new design, and the saved figure is now the returned plot. Figures of one type share their page width (up to 180 mm) and panel proportions, and all share 7 pt type, line widths and point sizes. Points show the median realization and bars the full range. `spell_length` shows mean and longest spells on logarithmic axes, `wetdry_days_count` shows dry, wet and very wet days, `warm_annual_stats` adds the driest and wettest means over 3 and 5 years, and `warm_annual_wavelet` covers the same periods as `obs_power_spectra`. Figures have no title by default: use `show_title = TRUE` in `evaluate_weather_generator()`.
@@ -61,6 +65,7 @@ This version changes generated weather, some defaults and the evaluation tables.
 
 ## Bug fixes
 
+* `apply_climate_perturbations(diagnostic = TRUE)` now returns one entry per grid cell when the last cell has too few wet days to fit. The list was too short before.
 * `evaluate_weather_generator()` now splits days into wet and dry on their actual precipitation for the conditional correlations (`precip_cond_cor`). It previously applied the wet-day threshold to precipitation after subtracting the monthly mean, so "wet" meant wetter than usual for the month and many rainy days counted as dry. Monthly means are now subtracted within the wet or dry days. The wet and dry correlations change.
 * `evaluate_weather_generator()` now includes every pair of grid cells in the correlations between cells (`crossgrid`). With ten or more evaluated cells it left out pairs such as cells 2 and 10, more than a third of all pairs with 25 cells. The figure and its table gain points; the other values do not change.
 * `filter_warm_pool()` now switches off the wavelet criterion when relaxing it is not enough, as intended. The step had no effect, so the filter ran to its iteration limit and then chose the series with the closest mean, whatever their standard deviation and extremes. Selected series change only when that point was reached.

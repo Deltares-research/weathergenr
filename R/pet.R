@@ -85,8 +85,7 @@ calculate_monthly_pet <- function(
 #' @keywords internal
 .pet_monthly_hargreaves <- function(month, temp, temp_range, lat_deg) {
 
-  doy_mid <- c(15, 46, 75, 106, 136, 167, 197, 228, 259, 289, 320, 350)
-  doy <- doy_mid[month]
+  doy <- c(15, 46, 75, 106, 136, 167, 197, 228, 259, 289, 320, 350)
 
   lat_rad <- lat_deg * pi / 180
 
@@ -100,7 +99,8 @@ calculate_monthly_pet <- function(
     (omega_s * sin(lat_rad) * sin(delta) +
        cos(lat_rad) * cos(delta) * sin(omega_s))
 
-  ra_mm_day <- 0.408 * ra_mj_m2_day
+  # Radiation depends on the month only, so it is computed once per month.
+  ra_mm_day <- (0.408 * ra_mj_m2_day)[month]
 
   0.0023 * ra_mm_day * (temp + 17.8) * sqrt(temp_range)
 }
