@@ -5,7 +5,7 @@ sequence: 16
 status: backlog
 area: code
 waiting_on: owner
-waiting_for: approve the push, the tag and the GitHub release (S6)
+waiting_for: agree to prepare the move of blueearth_cst to 3.0.0 (S8)
 queue:
 created: 2026-12-21
 updated: 2026-12-23
@@ -27,7 +27,7 @@ updated: 2026-12-23
 - [x] S3 Group NEWS into breaking changes, new features and fixes, and add a short upgrade guide — done 2026-12-22 for the changes so far
 - [x] S4 Install the build and run blueearth_cst against it, without changing its pin — done 2026-12-23, see "Run in blueearth_cst"
 - [x] S5 Follow dev/workflows/release-and-publish.md up to the tag: bump, gates, articles and site — done 2026-12-23, see "Release preparation"; the tag belongs to S6
-- [ ] S6 Owner approves the push, the tag and the GitHub release
+- [x] S6 Owner approves the push, the tag and the GitHub release — published 2026-12-23: https://github.com/Deltares-research/weathergenr/releases/tag/v3.0.0
 - [x] S7 Publish the weathergenr-climates-v1 release with the 15 x 15 files — published 2026-12-21
 - [ ] S8 Hand the new pin and the upgrade guide to blueearth_cst
 
@@ -76,7 +76,7 @@ What CST must change when it moves its pin:
 
 ## Release preparation
 
-Done 2026-12-23 on local `main`, commits `5abe5b3` (version), `356c143` (articles) and `4847e57` (site). Nothing is pushed or tagged.
+Done 2026-12-23 on local `main`, commits `5abe5b3` (version), `356c143` (articles) and `4847e57` (site). The tag `v3.0.0` points to `2a689c5`, where all GitHub checks passed.
 
 - The numeric baseline passed without a moved value, including the parallel case.
 - The release check with the articles ran on a clean export of `356c143`: 0 errors, 0 warnings, 0 notes. `4847e57` changes only `docs/` and `vignettes/_freeze/`, which the package does not ship.
@@ -86,7 +86,7 @@ Done 2026-12-23 on local `main`, commits `5abe5b3` (version), `356c143` (article
 - 20 help pages of functions removed since 2.2.2 are gone from the site. `quick_site()` does not remove such pages.
 - `quick_site()` builds the articles before it installs the package, so the new version must be installed first. Here it was installed in a separate library.
 
-The text for the GitHub release is in `release-notes-3-0-0.md`. Pushing `main` also publishes the new site, because GitHub Pages serves `docs/`.
+The text of the GitHub release is in `release-notes-3-0-0.md`.
 
 ## Not planned so far
 
