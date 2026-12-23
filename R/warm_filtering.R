@@ -71,10 +71,8 @@
 #'   \code{\link{export_weather_plot}}. Default NULL uses the package's design.
 #' @param make_plots Logical scalar. If TRUE, compute diagnostic plots for the
 #'   selected realizations and return them in \code{plots}.
-#' @param parallel Logical scalar. If TRUE, allows spectral metrics to be
-#'   computed in parallel inside \code{compute_spectral_metrics()}.
-#' @param n_cores Integer scalar or NULL. Number of worker processes to use for
-#'   parallel execution. If NULL, an internal default is used.
+#' @param parallel,n_cores Not used. All series are analyzed at once on one core,
+#'   which is faster than starting worker processes.
 #' @param cache_gws Logical scalar. If TRUE, cache simulated global wavelet
 #'   spectra for diagnostics; this can increase memory use.
 #' @param verbose Logical scalar. If TRUE, logs a short summary: the bounds
@@ -139,14 +137,7 @@ filter_warm_pool <- function(
   make_plots <- isTRUE(make_plots)
   verbose <- isTRUE(verbose)
 
-  parallel <- isTRUE(parallel)
   cache_gws <- isTRUE(cache_gws)
-  if (!is.null(n_cores)) {
-    if (!is.numeric(n_cores) || length(n_cores) != 1L || !is.finite(n_cores) || n_cores < 1) {
-      stop("'n_cores' must be a positive integer or NULL.", call. = FALSE)
-    }
-    n_cores <- as.integer(n_cores)
-  }
 
   n_obs0 <- length(obs_series)
   n_sim0 <- nrow(sim_series)
@@ -232,7 +223,7 @@ filter_warm_pool <- function(
   obs_sd   <- stats::sd(obs_use)
 
   sim_means <- colMeans(sim_use)
-  sim_sds   <- apply(sim_use, 2, stats::sd)
+  sim_sds   <- sqrt(colSums((sim_use - rep(sim_means, each = nrow(sim_use)))^2) / (nrow(sim_use) - 1))
 
   eps0 <- 1e-10
   rel_diff_vec <- function(sim, obs) {
@@ -275,8 +266,6 @@ filter_warm_pool <- function(
     peak_period_tol = b$peak_period_tol,
     peak_mag_tol_log = b$peak_mag_tol_log,
     eps = b$spectral_eps,
-    parallel = parallel,
-    n_cores = n_cores,
     cache_gws = cache_gws
   )
 
@@ -838,355 +827,99 @@ identify_significant_peaks <- function(gws, gws_signif, period, n_max = 3L) {
 }
 
 
-#' Compute significant peak match metrics for one simulated spectrum
-#'
-#' @description
-#' Compares a simulated global wavelet spectrum to a set of significant observed
-#' peaks. For each observed peak, a match is declared if the simulated spectrum
-#' contains a local maximum within a period tolerance and the matched power is
-#' within a magnitude tolerance.
-#'
-#' Period tolerance is measured in log2 period space. Magnitude tolerance is
-#' measured as the absolute log ratio between simulated and observed power.
-#'
-#' @param gws_sim Numeric vector. Simulated global wavelet spectrum aligned to
-#'   \code{period}.
-#' @param period Numeric vector. Period grid for \code{gws_sim}.
-#' @param obs_peaks Data frame. Significant observed peaks returned by
-#'   \code{identify_significant_peaks()}.
-#' @param period_tol Numeric scalar. Maximum allowed absolute difference in
-#'   log2 period between an observed peak period and a simulated candidate period.
-#' @param mag_tol_log Numeric scalar. Maximum allowed absolute log ratio between
-#'   simulated and observed peak power.
-#' @param eps Numeric scalar. Positive constant used for numerical stability.
-#' @param log2_period Numeric vector or NULL. Pre-computed log2(period) for
-#'   efficiency. If NULL, computed internally.
-#'
-#' @return Named list with:
-#'   \code{peak_match_frac} fraction of observed peaks that were matched,
-#'   \code{peak_mag_mean_abs_log_ratio} mean absolute log ratio for matched peaks,
-#'   or NA if no peaks were matched.
-#' @keywords internal
-compute_peak_match_metrics <- function(gws_sim, period, obs_peaks,
-                                       period_tol = 0.5,
-                                       mag_tol_log = log(1.5),
-                                       eps = 1e-10,
-                                       log2_period = NULL) {
-
-  if (is.null(obs_peaks) || nrow(obs_peaks) == 0L) {
-    return(list(peak_match_frac = 1.0, peak_mag_mean_abs_log_ratio = NA_real_))
-  }
-
-  n_peaks <- nrow(obs_peaks)
-  gws_sim_clean <- fill_nearest(as.numeric(gws_sim))
-
-  # Pre-compute log2(period) if not provided (for efficiency when called in loop)
-  if (is.null(log2_period)) {
-    log2_period <- log2(period)
-  }
-
-  # Pre-allocate for maximum possible matches (avoids O(n^2) vector growth)
-  abs_log_ratios <- numeric(n_peaks)
-  n_matched <- 0L
-
-  for (i in seq_len(n_peaks)) {
-    obs_period <- obs_peaks$period[i]
-    obs_power  <- obs_peaks$power[i]
-
-    # Use pre-computed log2_period
-    log2_diff <- abs(log2_period - log2(obs_period))
-    within_tol <- which(is.finite(log2_diff) & (log2_diff <= period_tol))
-
-    if (length(within_tol) == 0L) next
-
-    sim_power <- max(gws_sim_clean[within_tol], na.rm = TRUE)
-    if (!is.finite(sim_power) || !is.finite(obs_power)) next
-
-    abs_log_ratio <- abs(log((sim_power + eps) / (obs_power + eps)))
-
-    # Match requires magnitude agreement within tolerance
-    if (abs_log_ratio <= mag_tol_log) {
-      n_matched <- n_matched + 1L
-      abs_log_ratios[n_matched] <- abs_log_ratio
-    }
-  }
-
-  frac <- n_matched / n_peaks
-  mean_abs <- if (n_matched > 0L) mean(abs_log_ratios[seq_len(n_matched)]) else NA_real_
-
-  list(
-    peak_match_frac = frac,
-    peak_mag_mean_abs_log_ratio = mean_abs
-  )
-}
-
-
-
-#' Compute spectral match metrics for one realization
-#'
-#' @description
-#' Computes two spectral similarity metrics between an observed and a simulated
-#' global wavelet spectrum:
-#' 1) correlation between log transformed spectra, and
-#' 2) significant peak match metrics relative to significant observed peaks.
-#'
-#' @param gws_obs Numeric vector. Observed global wavelet spectrum aligned to
-#'   \code{period}.
-#' @param gws_sim Numeric vector. Simulated global wavelet spectrum aligned to
-#'   \code{period}.
-#' @param period Numeric vector. Period grid for both spectra.
-#' @param obs_peaks Data frame. Significant observed peaks returned by
-#'   \code{identify_significant_peaks()}.
-#' @param peak_period_tol Numeric scalar. Period matching tolerance in log2
-#'   period space.
-#' @param peak_mag_tol_log Numeric scalar. Magnitude matching tolerance as an
-#'   absolute log ratio.
-#' @param eps Numeric scalar. Positive constant used to avoid log of zero.
-#' @param log2_period Numeric vector or NULL. Pre-computed log2(period) for
-#'   efficiency. If NULL, computed internally.
-#'
-#' @return Named list with:
-#'   \code{spectral_cor} correlation between log transformed spectra,
-#'   \code{peak_match_frac} fraction of significant observed peaks matched,
-#'   \code{peak_mag_mean_abs_log_ratio} mean absolute log ratio for matched peaks.
-#' @keywords internal
-compute_spectral_match_single <- function(gws_obs, gws_sim, period,
-                                          obs_peaks,
-                                          peak_period_tol = 0.5,
-                                          peak_mag_tol_log = log(1.5),
-                                          eps = 1e-10,
-                                          log2_period = NULL) {
-
-  gws_obs <- pmax(as.numeric(gws_obs), eps)
-  gws_sim <- pmax(as.numeric(gws_sim), eps)
-
-  # Overall spectral shape match (log-space correlation)
-  log_obs <- log(gws_obs)
+# Compares simulated global wavelet spectra, one per column, with the observed one.
+# Returns for each column the correlation of the log spectra, the share of the
+# significant observed peaks it matches, and the mean absolute log ratio of the
+# matched peaks (NA without a match). A peak is matched when the highest simulated
+# power within `period_tol` (in log2 periods) agrees with the observed power
+# within `mag_tol_log`. Without observed peaks every column matches.
+.spectral_match <- function(gws_obs, gws_sim, period, obs_peaks,
+                            period_tol = 0.5, mag_tol_log = log(1.5), eps = 1e-10) {
+  gws_sim <- pmax(gws_sim, eps)
+  log_obs <- log(pmax(gws_obs, eps))
   log_sim <- log(gws_sim)
-  ok <- is.finite(log_obs) & is.finite(log_sim)
+  spectral_cor <- if (length(log_obs) < 3L) {
+    rep(NA_real_, ncol(gws_sim))
+  } else {
+    as.vector(stats::cor(log_sim, log_obs))
+  }
 
-  spectral_cor <- if (sum(ok) < 3L) NA_real_ else stats::cor(log_sim[ok], log_obs[ok])
-
-  # Significant-peak matching (period + magnitude)
-  pk <- compute_peak_match_metrics(
-    gws_sim = gws_sim,
-    period = period,
-    obs_peaks = obs_peaks,
-    period_tol = peak_period_tol,
-    mag_tol_log = peak_mag_tol_log,
-    eps = eps,
-    log2_period = log2_period
-  )
+  n_peaks <- if (is.null(obs_peaks)) 0L else nrow(obs_peaks)
+  n_matched <- sum_ratio <- numeric(ncol(gws_sim))
+  for (i in seq_len(n_peaks)) {
+    near <- which(abs(log2(period) - log2(obs_peaks$period[i])) <= period_tol)
+    if (length(near) == 0L || !is.finite(obs_peaks$power[i])) next
+    power <- gws_sim[near[1L], ]
+    for (k in near[-1L]) power <- pmax(power, gws_sim[k, ])
+    log_ratio <- abs(log((power + eps) / (obs_peaks$power[i] + eps)))
+    matched <- which(log_ratio <= mag_tol_log)
+    n_matched[matched] <- n_matched[matched] + 1
+    sum_ratio[matched] <- sum_ratio[matched] + log_ratio[matched]
+  }
 
   list(
     spectral_cor = spectral_cor,
-    peak_match_frac = pk$peak_match_frac,
-    peak_mag_mean_abs_log_ratio = pk$peak_mag_mean_abs_log_ratio
+    peak_match_frac = if (n_peaks == 0L) rep(1, ncol(gws_sim)) else n_matched / n_peaks,
+    peak_mag_mean_abs_log_ratio = ifelse(n_matched > 0, sum_ratio / n_matched, NA_real_)
   )
 }
 
 
 
-#' Batch global wavelet spectrum for a simulated ensemble
-#'
-#' @description
-#' Computes the unmasked global wavelet spectrum (GWS) for every column of
-#' \code{sim_matrix} without allocating a three-dimensional wave array.
-#' Morlet daughters are pre-computed once and reused across all series.
-#' Processing is chunked to bound peak memory use.
-#'
-#' The GWS formula matches \code{analyze_wavelet_spectrum(mode = "fast")}
-#' exactly: each series is detrended (optional), standardized, zero-padded
-#' to the next power of two, transformed via FFT, convolved with each Morlet
-#' daughter via inverse FFT, and the unmasked GWS is
-#' \code{variance_j * rowMeans(|wave_j|^2)}.
-#'
-#' @param sim_matrix Numeric matrix. Rows are time steps, columns are
-#'   realizations. Must not contain NA.
-#' @param wavelet_pars Named list. Only \code{detrend} (logical) is used; the
-#'   remaining entries (\code{signif_level}, \code{noise_type},
-#'   \code{period_lower_limit}) affect the observed series only and are ignored
-#'   here.
-#' @param period Numeric vector or NULL. Target period grid onto which each GWS
-#'   is interpolated via \code{stats::approx()}. When NULL, or when the native
-#'   grid already matches, no interpolation is performed. Provide the observed
-#'   \code{period} vector from \code{analyze_wavelet_spectrum(obs_use)} here.
-#' @param chunk_size Integer scalar. Columns per processing chunk. Smaller
-#'   values reduce peak memory; larger values reduce loop overhead.
-#'   Default 5000.
-#' @param parallel Logical scalar. If TRUE, chunk-level GWS computation may run
-#'   in parallel using a PSOCK cluster.
-#' @param n_cores Integer scalar or NULL. Number of worker processes to use
-#'   when \code{parallel = TRUE}. If NULL, all available logical cores may be used.
-#'
-#' @return Numeric matrix of dimension \code{length(period) x ncol(sim_matrix)}
-#'   containing the unmasked GWS for each realization on \code{period}.
-#'
-#' @keywords internal
-.compute_gws_batch <- function(sim_matrix, wavelet_pars, period = NULL,
-                               chunk_size = 5000L,
-                               parallel = FALSE,
-                               n_cores = NULL) {
+# Global wavelet spectra of many series, one per column of `sim_matrix`, equal to
+# the unmasked spectrum of analyze_wavelet_spectrum(). `period` is the grid to
+# return them on; NULL keeps the native grid of the series.
+#
+# The wavelet transform at one scale is linear in the series, so the power
+# averaged over time is |R x|^2 for a small matrix R that depends only on the
+# scale and the length of the series. R is computed once per scale and applied to
+# all series at the same time.
+#
+# tests/testthat/test-warm_filtering.R holds the two functions together. Any
+# change to dj, s0, k0, the padding, the detrending or the normalization in
+# analyze_wavelet_spectrum() has to be repeated here.
+.compute_gws_batch <- function(sim_matrix, detrend = FALSE, period = NULL) {
 
-  n1    <- nrow(sim_matrix)
-  n_rlz <- ncol(sim_matrix)
-  chunk_size <- max(1L, as.integer(chunk_size))
-  parallel <- isTRUE(parallel)
+  n1 <- nrow(sim_matrix)
 
-  # Everything from here to the rescale below is a batched reimplementation of
-  # analyze_wavelet_spectrum()'s transform, kept separate so an ensemble of
-  # thousands of traces can share one set of pre-computed Morlet daughters and
-  # one mvfft per chunk. Nothing enforces the equivalence but
-  # tests/testthat/test-warm_filtering.R, which asserts this function against
-  # analyze_wavelet_spectrum() on a single series with detrend on and off. Any
-  # change to dj, s0, k0, the padding, the detrend or the normalisation there
-  # has to be mirrored here, and that test is what should catch it.
+  # The scales and frequencies of analyze_wavelet_spectrum()
+  s0 <- 2
+  dj <- 0.25
+  scale <- s0 * 2^((0:floor((1 / dj) * log2(n1 / s0))) * dj)
+  n_pad <- 2^(floor(log2(n1) + 0.4999) + 1)
+  k <- c(0:floor(n_pad / 2), -rev(seq_len(floor((n_pad - 1) / 2)))) * 2 * pi / n_pad
 
-  # CWT grid (identical to analyze_wavelet_spectrum internals) ----------------
-  dt <- 1; dj <- 0.25; s0 <- 2 * dt
-  J  <- floor((1 / dj) * log2(n1 * dt / s0))
-  scale    <- s0 * 2^((0:J) * dj)
-  n_scales <- J + 1L
+  # Remove the linear trend if requested, and the mean
+  if (isTRUE(detrend)) {
+    tt <- seq_len(n1) - (n1 + 1) / 2
+    slopes <- as.vector(crossprod(tt, sim_matrix)) / sum(tt^2)
+    sim_matrix <- sim_matrix - tcrossprod(tt, slopes)
+  }
+  sim_matrix <- sim_matrix - rep(colMeans(sim_matrix), each = n1)
 
-  base2 <- floor(log2(n1) + 0.4999)
-  n_pad <- 2^(base2 + 1L)
-
-  params         <- morlet_parameters(k0 = 6)
-  fourier_factor <- params["fourier_factor"]
-  period_native  <- fourier_factor * scale
-
-  k <- c(0:floor(n_pad / 2), -rev(seq_len(floor((n_pad - 1L) / 2)))) *
-    ((2 * pi) / (n_pad * dt))
-
-  # Pre-compute all Morlet daughters once (data-independent) -----------------
-  daughters <- vector("list", n_scales)
-  for (a1 in seq_len(n_scales)) {
-    daughters[[a1]] <- morlet_wavelet(k, scale[a1], k0 = 6)
+  # The transform of a unit impulse in each year gives the matrix of a scale
+  impulses <- stats::mvfft(diag(1, n_pad, n1))
+  gws <- matrix(NA_real_, length(scale), ncol(sim_matrix))
+  for (a in seq_along(scale)) {
+    daughter <- morlet_wavelet(k, scale[a], k0 = 6)
+    wave <- stats::mvfft(impulses * daughter, inverse = TRUE)[seq_len(n1), , drop = FALSE] / n_pad
+    # Directions with a negligible share of the power (below 1e-20) are left out
+    dec <- svd(rbind(Re(wave), Im(wave)), nu = 0)
+    keep <- dec$d > 1e-10 * dec$d[1L]
+    reduced <- t(dec$v[, keep, drop = FALSE]) * dec$d[keep]
+    gws[a, ] <- colSums((reduced %*% sim_matrix)^2) / n1
   }
 
-  # Optional detrend (mirrors analyze_wavelet_spectrum exactly) ---------------
-  # Removes slope * (tt - mean(tt)); preserves the series mean.
-  if (isTRUE(wavelet_pars$detrend)) {
-    tt_c  <- seq_len(n1) - (n1 + 1L) / 2  # centred time index
-    tt_ss <- sum(tt_c^2)
-    slopes <- as.vector(crossprod(tt_c, sim_matrix) / tt_ss)  # length n_rlz
-    sim_matrix <- sim_matrix - tcrossprod(tt_c, slopes)
-  }
-
-  # Standardise --------------------------------------------------------------
-  col_means <- colMeans(sim_matrix)
-  sim_matrix <- sweep(sim_matrix, 2, col_means, "-")
-
-  # variance1 per column: used to rescale GWS back to original units
-  variances <- colMeans(sim_matrix^2) * (n1 / (n1 - 1L))  # sample variance
-  col_sds   <- sqrt(variances)
-  col_sds[!is.finite(col_sds) | col_sds <= 0] <- 1         # guard: flat series
-
-  sim_std <- sweep(sim_matrix, 2, col_sds, "/")
-
-  # Zero-pad all series to n_pad rows ----------------------------------------
-  sim_padded <- rbind(sim_std, matrix(0, nrow = n_pad - n1, ncol = n_rlz))
-
-  # Accumulate GWS on native period grid -------------------------------------
-  gws_native <- matrix(NA_real_, nrow = n_scales, ncol = n_rlz)
-
-  n_chunks <- as.integer(ceiling(n_rlz / chunk_size))
-  chunk_meta <- vector("list", n_chunks)
-  for (ch in seq_len(n_chunks)) {
-    i0 <- (ch - 1L) * chunk_size + 1L
-    i1 <- min(ch * chunk_size, n_rlz)
-    chunk_meta[[ch]] <- list(i0 = i0, i1 = i1)
-  }
-
-  .compute_chunk <- function(x_chunk) {
-    F_chunk <- stats::mvfft(x_chunk)
-    out <- matrix(NA_real_, nrow = n_scales, ncol = ncol(x_chunk))
-    for (a1 in seq_len(n_scales)) {
-      W_a1 <- stats::mvfft(F_chunk * daughters[[a1]], inverse = TRUE) / n_pad
-      out[a1, ] <- colMeans(Mod(W_a1[seq_len(n1), , drop = FALSE])^2)
-    }
-    out
-  }
-
-  do_parallel <- parallel && n_chunks > 1L
-  if (do_parallel) {
-    max_cores <- parallel::detectCores(logical = TRUE)
-    if (!is.finite(max_cores) || max_cores < 1L) max_cores <- 1L
-    use_cores <- if (is.null(n_cores)) max_cores else min(as.integer(n_cores), max_cores)
-    use_cores <- max(1L, use_cores)
-    do_parallel <- use_cores > 1L
-  }
-
-  if (do_parallel) {
-    cl <- parallel::makeCluster(use_cores)
-    on.exit(try(parallel::stopCluster(cl), silent = TRUE), add = TRUE)
-
-    parallel::clusterExport(
-      cl,
-      varlist = c("sim_padded", "chunk_meta", "n_scales", "n1", "n_pad", "daughters"),
-      envir = environment()
-    )
-
-    chunk_res <- parallel::parLapplyLB(
-      cl,
-      X = as.integer(seq_len(n_chunks)),
-      fun = function(ch) {
-        meta <- chunk_meta[[ch]]
-        x_chunk <- sim_padded[, meta$i0:meta$i1, drop = FALSE]
-        F_chunk <- stats::mvfft(x_chunk)
-        out <- matrix(NA_real_, nrow = n_scales, ncol = ncol(x_chunk))
-        for (a1 in seq_len(n_scales)) {
-          W_a1 <- stats::mvfft(F_chunk * daughters[[a1]], inverse = TRUE) / n_pad
-          out[a1, ] <- colMeans(Mod(W_a1[seq_len(n1), , drop = FALSE])^2)
-        }
-        out
-      }
-    )
-
-    for (ch in seq_len(n_chunks)) {
-      meta <- chunk_meta[[ch]]
-      gws_native[, meta$i0:meta$i1] <- chunk_res[[ch]]
-    }
-  } else {
-    for (ch in seq_len(n_chunks)) {
-      meta <- chunk_meta[[ch]]
-      idx <- seq.int(meta$i0, meta$i1)
-      gws_native[, idx] <- .compute_chunk(sim_padded[, idx, drop = FALSE])
-    }
-  }
-
-  # Rescale: gws_unmasked = variance * rowMeans(|wave_std|^2) ----------------
-  gws_native <- sweep(gws_native, 2, variances, "*")
-
-  # Replace non-finite entries with column mean of finite values
-  # (mirrors analyze_wavelet_spectrum's gws_unmasked cleanup)
-  for (j in seq_len(n_rlz)) {
-    col <- gws_native[, j]
-    bad <- !is.finite(col)
-    if (any(bad) && any(!bad)) {
-      gws_native[bad, j] <- mean(col[!bad])
-    }
-  }
-
-  # Regrid onto target period if needed: the observed and simulated grids differ
-  # when the series differ in length. The caller keeps the target periods inside
-  # the shorter series' cone of influence, so rule = 2 never extrapolates there.
-  if (!is.null(period) &&
-      (length(period) != length(period_native) ||
-       !isTRUE(all.equal(as.numeric(period_native), as.numeric(period))))) {
-
-    gws_out <- matrix(NA_real_, nrow = length(period), ncol = n_rlz)
-    for (j in seq_len(n_rlz)) {
-      gws_out[, j] <- stats::approx(
-        x = period_native, y = gws_native[, j],
-        xout = period, rule = 2
-      )$y
-    }
-  } else {
-    gws_out <- gws_native
-  }
-
-  gws_out
+  # Interpolate onto the target periods if they differ, for example because the
+  # observed and simulated series differ in length. The caller keeps the target
+  # periods inside the shorter series' cone of influence, so rule = 2 never
+  # extrapolates there.
+  native <- unname(morlet_parameters(k0 = 6)["fourier_factor"]) * scale
+  if (is.null(period) || isTRUE(all.equal(native, as.numeric(period)))) return(gws)
+  weights <- vapply(seq_along(native), function(a) {
+    stats::approx(native, as.numeric(seq_along(native) == a), xout = period, rule = 2)$y
+  }, numeric(length(period)))
+  matrix(weights, length(period)) %*% gws
 }
 
 
@@ -1204,10 +937,6 @@ compute_spectral_match_single <- function(gws_obs, gws_sim, period,
 #' 1) correlation between log transformed spectra, and
 #' 2) significant peak match fraction and magnitude agreement.
 #'
-#' If \code{parallel = TRUE}, the per realization computation can run in parallel.
-#' Parallel execution uses a PSOCK cluster created by the base parallel package,
-#' which is typically the most portable option across operating systems.
-#'
 #' @param obs_use Numeric vector. Observed annual series.
 #' @param sim_series_stats Numeric matrix. Simulated ensemble, rows are years and
 #'   columns are realizations. Its length may differ from \code{obs_use}.
@@ -1224,10 +953,8 @@ compute_spectral_match_single <- function(gws_obs, gws_sim, period,
 #'   absolute log ratio.
 #' @param eps Numeric scalar. Positive constant used for numerical stability in
 #'   log transforms and ratios.
-#' @param parallel Logical scalar. If TRUE, compute per realization spectra and
-#'   metrics in parallel.
-#' @param n_cores Integer scalar or NULL. Number of worker processes to use when
-#'   \code{parallel = TRUE}. If NULL, an internal default is used.
+#' @param parallel,n_cores Not used. All series are analyzed at once on one core,
+#'   which is faster than starting worker processes.
 #' @param cache_gws Logical scalar. If TRUE, store simulated global wavelet
 #'   spectra in \code{gws_cache}. When FALSE, \code{gws_cache} is returned as
 #'   NULL and simulated spectra are not retained.
@@ -1262,19 +989,6 @@ compute_spectral_metrics <- function(obs_use, sim_series_stats, wavelet_pars,
                                      parallel = FALSE,
                                      n_cores = NULL,
                                      cache_gws = FALSE) {
-
-
-  parallel <- isTRUE(parallel)
-  cache_gws <- isTRUE(cache_gws)
-
-  if (!is.null(n_cores)) {
-    if (!is.numeric(n_cores) || length(n_cores) != 1L || !is.finite(n_cores) || n_cores < 1) {
-      stop("'n_cores' must be a positive integer or NULL.", call. = FALSE)
-    }
-    n_cores <- as.integer(n_cores)
-  }
-
-  n_realizations <- ncol(sim_series_stats)
 
   # WARM decomposes the observed record, so its length sets the levels.
   n_use <- length(obs_use)
@@ -1388,156 +1102,18 @@ compute_spectral_metrics <- function(obs_use, sim_series_stats, wavelet_pars,
 
   # How many scales the record can actually support a test at. Reported rather
   # than logged here: this function takes no `verbose`, and filter_warm_pool()
-  # does. compute_peak_match_metrics() returns peak_match_frac = 1 for an empty
+  # does. .spectral_match() returns peak_match_frac = 1 for an empty
   # peak set, so every candidate passes and the filter shows a 100 percent pass
   # rate -- which reads as a criterion being met rather than one that never ran,
   # and is worth saying out loud where the caller controls the output.
   n_testable_scales <- sum(is.finite(gws_signif))
 
-  # Pre-compute log2(period) once for all realizations (avoids redundant computation)
-  log2_period <- log2(period)
-
-  # -------------------------------------------------------------------------
-  # Batch GWS computation (replaces per-realization analyze_wavelet_spectrum)
-  # -------------------------------------------------------------------------
-  # .compute_gws_batch() pre-computes Morlet daughters once, then for each
-  # scale streams over chunks of columns using mvfft(), accumulating the
-  # unmasked GWS without ever allocating a 3-D wave array.
-  # The subsequent per-column metrics loop (correlation + peak search) is
-  # cheap and takes negligible time regardless of n_realizations.
-  gws_batch <- .compute_gws_batch(
-    sim_matrix   = sim_series_stats,
-    wavelet_pars = wavelet_pars,
-    period       = period,
-    chunk_size   = 5000L,
-    parallel     = parallel,
-    n_cores      = n_cores
+  gws_sim <- .compute_gws_batch(sim_series_stats, detrend = isTRUE(wavelet_pars$detrend),
+                                period = period)
+  metrics <- .spectral_match(
+    gws_obs = gws_obs, gws_sim = gws_sim, period = period, obs_peaks = obs_peaks_sig,
+    period_tol = peak_period_tol, mag_tol_log = peak_mag_tol_log, eps = eps
   )
-
-  gws_cache <- NULL
-  if (cache_gws) {
-    gws_cache <- matrix(NA_real_, nrow = length(period), ncol = n_realizations)
-  }
-  spectral_cor                <- rep(NA_real_, n_realizations)
-  peak_match_frac             <- rep(NA_real_, n_realizations)
-  peak_mag_mean_abs_log_ratio <- rep(NA_real_, n_realizations)
-
-  # -------------------------------------------------------------------------
-  # Per-realization spectral metrics (cheap: log-space correlation + peak
-  # search only; the expensive CWT is already done in .compute_gws_batch)
-  # -------------------------------------------------------------------------
-  # Minimum realizations to justify parallel cluster overhead
-  MIN_PARALLEL_REALIZATIONS <- 200L
-
-  if (!parallel || n_realizations < MIN_PARALLEL_REALIZATIONS) {
-
-    for (j in seq_len(n_realizations)) {
-      gws_sim_j <- fill_nearest(gws_batch[, j])
-      m <- compute_spectral_match_single(
-        gws_obs          = gws_obs,
-        gws_sim          = gws_sim_j,
-        period           = period,
-        obs_peaks        = obs_peaks_sig,
-        peak_period_tol  = peak_period_tol,
-        peak_mag_tol_log = peak_mag_tol_log,
-        eps              = eps,
-        log2_period      = log2_period
-      )
-      if (cache_gws) gws_cache[, j] <- gws_sim_j
-      spectral_cor[j]                <- m$spectral_cor
-      peak_match_frac[j]             <- m$peak_match_frac
-      peak_mag_mean_abs_log_ratio[j] <- m$peak_mag_mean_abs_log_ratio
-    }
-
-  } else {
-
-    # Parallel branch: only the cheap per-column metrics loop runs on workers.
-    # gws_batch is small (n_periods * n_rlz * 8 bytes) and serialises quickly.
-    max_cores <- parallel::detectCores(logical = TRUE)
-    if (!is.finite(max_cores) || max_cores < 1L) max_cores <- 1L
-    use_cores <- if (is.null(n_cores)) max_cores else min(n_cores, max_cores)
-    use_cores <- max(1L, as.integer(use_cores))
-
-    if (use_cores == 1L) {
-
-      for (j in seq_len(n_realizations)) {
-        gws_sim_j <- fill_nearest(gws_batch[, j])
-        m <- compute_spectral_match_single(
-          gws_obs          = gws_obs,
-          gws_sim          = gws_sim_j,
-          period           = period,
-          obs_peaks        = obs_peaks_sig,
-          peak_period_tol  = peak_period_tol,
-          peak_mag_tol_log = peak_mag_tol_log,
-          eps              = eps,
-          log2_period      = log2_period
-        )
-        if (cache_gws) gws_cache[, j] <- gws_sim_j
-        spectral_cor[j]                <- m$spectral_cor
-        peak_match_frac[j]             <- m$peak_match_frac
-        peak_mag_mean_abs_log_ratio[j] <- m$peak_mag_mean_abs_log_ratio
-      }
-
-    } else {
-
-      cl <- parallel::makeCluster(use_cores)
-      on.exit(try(parallel::stopCluster(cl), silent = TRUE), add = TRUE)
-
-      parallel::clusterExport(
-        cl,
-        varlist = c(
-          "fill_nearest",
-          "compute_spectral_match_single",
-          "compute_peak_match_metrics",
-          "find_local_maxima"
-        ),
-        envir = environment()
-      )
-
-      res_list <- parallel::parLapplyLB(
-        cl,
-        X   = as.integer(seq_len(n_realizations)),
-        fun = function(j, gws_batch, gws_obs, period, obs_peaks_sig,
-                       peak_period_tol, peak_mag_tol_log, eps, log2_period,
-                       cache_gws) {
-          gws_sim_j <- fill_nearest(gws_batch[, j])
-          m <- compute_spectral_match_single(
-            gws_obs          = gws_obs,
-            gws_sim          = gws_sim_j,
-            period           = period,
-            obs_peaks        = obs_peaks_sig,
-            peak_period_tol  = peak_period_tol,
-            peak_mag_tol_log = peak_mag_tol_log,
-            eps              = eps,
-            log2_period      = log2_period
-          )
-          list(
-            spectral_cor                = m$spectral_cor,
-            peak_match_frac             = m$peak_match_frac,
-            peak_mag_mean_abs_log_ratio = m$peak_mag_mean_abs_log_ratio,
-            gws_sim                     = if (cache_gws) gws_sim_j else NULL
-          )
-        },
-        gws_batch        = gws_batch,
-        gws_obs          = gws_obs,
-        period           = period,
-        obs_peaks_sig    = obs_peaks_sig,
-        peak_period_tol  = peak_period_tol,
-        peak_mag_tol_log = peak_mag_tol_log,
-        eps              = eps,
-        log2_period      = log2_period,
-        cache_gws        = cache_gws
-      )
-
-      for (j in seq_len(n_realizations)) {
-        res <- res_list[[j]]
-        if (cache_gws) gws_cache[, j] <- res$gws_sim
-        spectral_cor[j]                <- res$spectral_cor
-        peak_match_frac[j]             <- res$peak_match_frac
-        peak_mag_mean_abs_log_ratio[j] <- res$peak_mag_mean_abs_log_ratio
-      }
-    }
-  }
 
   spectral_diag <- list(
     modwt_n_levels = modwt_n_levels,
@@ -1560,12 +1136,8 @@ compute_spectral_metrics <- function(obs_use, sim_series_stats, wavelet_pars,
     gws_obs = gws_obs,
     gws_signif = gws_signif,
     gws_signif_display = gws_signif_display,
-    gws_cache = gws_cache,
-    metrics = list(
-      spectral_cor = spectral_cor,
-      peak_match_frac = peak_match_frac,
-      peak_mag_mean_abs_log_ratio = peak_mag_mean_abs_log_ratio
-    ),
+    gws_cache = if (isTRUE(cache_gws)) gws_sim,
+    metrics = metrics,
     diagnostics = spectral_diag
   )
 }

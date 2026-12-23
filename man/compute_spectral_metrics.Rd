@@ -43,11 +43,8 @@ absolute log ratio.}
 \item{eps}{Numeric scalar. Positive constant used for numerical stability in
 log transforms and ratios.}
 
-\item{parallel}{Logical scalar. If TRUE, compute per realization spectra and
-metrics in parallel.}
-
-\item{n_cores}{Integer scalar or NULL. Number of worker processes to use when
-\code{parallel = TRUE}. If NULL, an internal default is used.}
+\item{parallel, n_cores}{Not used. All series are analyzed at once on one core,
+which is faster than starting worker processes.}
 
 \item{cache_gws}{Logical scalar. If TRUE, store simulated global wavelet
 spectra in \code{gws_cache}. When FALSE, \code{gws_cache} is returned as
@@ -86,9 +83,5 @@ analyzed on that grid and is scored using:
 \item correlation between log transformed spectra, and
 \item significant peak match fraction and magnitude agreement.
 }
-
-If \code{parallel = TRUE}, the per realization computation can run in parallel.
-Parallel execution uses a PSOCK cluster created by the base parallel package,
-which is typically the most portable option across operating systems.
 }
 \keyword{internal}

@@ -55,11 +55,8 @@ the observed record length.}
 \item{make_plots}{Logical scalar. If TRUE, compute diagnostic plots for the
 selected realizations and return them in \code{plots}.}
 
-\item{parallel}{Logical scalar. If TRUE, allows spectral metrics to be
-computed in parallel inside \code{compute_spectral_metrics()}.}
-
-\item{n_cores}{Integer scalar or NULL. Number of worker processes to use for
-parallel execution. If NULL, an internal default is used.}
+\item{parallel, n_cores}{Not used. All series are analyzed at once on one core,
+which is faster than starting worker processes.}
 
 \item{cache_gws}{Logical scalar. If TRUE, cache simulated global wavelet
 spectra for diagnostics; this can increase memory use.}

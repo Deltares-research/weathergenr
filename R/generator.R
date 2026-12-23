@@ -190,8 +190,7 @@
 #' @param seed Optional integer seed for reproducibility. Used to initialize
 #'   RNG streams for annual (WARM) and daily resampling components.
 #' @param parallel Logical; if \code{TRUE}, run the daily disaggregation across
-#'   realizations in parallel using a PSOCK cluster, and the wavelet spectra of
-#'   the WARM candidates as well.
+#'   realizations in parallel using a PSOCK cluster.
 #' @param n_cores Optional integer number of cores for parallel execution. If
 #'   \code{NULL} and \code{parallel = TRUE}, defaults to
 #'   \code{max(1, parallel::detectCores() - 1)}.
@@ -621,9 +620,7 @@ generate_weather <- function(
       filter_bounds = warm_filter_bounds,
       relax_order = relax_order,
       wavelet_args = filter_wavelet_args,
-      verbose = verbose,
-      parallel = parallel,
-      n_cores  = n_cores)
+      verbose = verbose)
 
     if (filtered$summary$selection_mode[1L] == "closest_mean_fallback") {
       .log("Too few series pass the filter; using those with the closest mean",

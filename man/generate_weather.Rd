@@ -142,8 +142,7 @@ directory is created if it does not exist.}
 RNG streams for annual (WARM) and daily resampling components.}
 
 \item{parallel}{Logical; if \code{TRUE}, run the daily disaggregation across
-realizations in parallel using a PSOCK cluster, and the wavelet spectra of
-the WARM candidates as well.}
+realizations in parallel using a PSOCK cluster.}
 
 \item{n_cores}{Optional integer number of cores for parallel execution. If
 \code{NULL} and \code{parallel = TRUE}, defaults to
