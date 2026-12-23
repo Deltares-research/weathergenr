@@ -1,7 +1,7 @@
 # Functions tested (relative paths):
 # - R/resample.R: resample_weather_dates(), knn_sample(), expand_indices(),
 #   estimate_monthly_markov_probs(), normalize_probs(), markov_next_state(),
-#   match_transition_positions(), get_result_index()
+#   match_transition_positions(), .knn_draw_one_rank()
 
 # ---- resample_weather_dates -------------------------------------------------
 
@@ -812,28 +812,13 @@ testthat::test_that("match_transition_positions identifies expected transitions"
   testthat::expect_true(length(idx_1_2) > 0)
 })
 
-# ---- get_result_index -------------------------------------------------------
-
-testthat::test_that("get_result_index returns provided index or samples", {
-  candidate_precip <- c(0, 5, 10, 20)
-
-  testthat::expect_identical(get_result_index(2, candidate_precip), 2L)
-
-  set.seed(1)
-  idx <- get_result_index(10, candidate_precip)
-  testthat::expect_true(idx %in% seq_along(candidate_precip))
-
-  testthat::expect_true(is.na(get_result_index(1, numeric(0))))
-})
-
 
 ################################################################################
 # Fork equivalence: .knn_draw_one_rank() vs knn_sample()
 ################################################################################
 
-# .knn_draw_one_rank() is a speed-oriented fork of knn_sample()'s core, called
-# once per simulated day. The two must agree on the weighted squared distance,
-# the neighbour selection and the rank probabilities. They deliberately differ
+# .knn_draw_one_rank() is a faster form of knn_sample() for the daily loop. The
+# two must agree on the neighbour selection and the rank probabilities. They differ
 # in one respect: knn_sample() draws with sample.int(prob = ), while the fork
 # inverts the cumulative probabilities against a pre-drawn uniform. A given seed
 # and a given u therefore do NOT select the same rank, and asserting that they
@@ -847,17 +832,17 @@ testthat::test_that("the KNN fork and knn_sample pick the same nearest neighbour
 
   # k = 1 collapses both to a deterministic nearest-neighbour lookup, so this
   # compares the distance metric and the selection with no sampling involved.
-  fork <- weathergenr:::.knn_draw_one_rank(cand, target, k = 1L, weights = w, u = 0.5)
+  d2 <- w[1] * (cand[, 1] - target[1])^2 + w[2] * (cand[, 2] - target[2])^2
+  fork <- .knn_draw_one_rank(d2, cum_prob = 1, u = 0.5)
   orig <- knn_sample(cand, target, k = 1L, n = 1L, prob = TRUE, weights = w, seed = 1L)
 
-  d2 <- w[1] * (cand[, 1] - target[1])^2 + w[2] * (cand[, 2] - target[2])^2
   testthat::expect_equal(fork, which.min(d2))
   testthat::expect_equal(as.integer(orig), which.min(d2))
 })
 
 testthat::test_that("the KNN fork and knn_sample rank neighbours identically", {
-  # Exercises both selection branches: the partial-sort path (k < 0.2 * nc) and
-  # the full-order path.
+  # Exercises both selection branches of knn_sample(): the partial-sort path
+  # (k < 0.2 * nc) and the full-order path.
   cases <- list(
     list(nc = 200L, k = 10L, label = "partial-sort branch"),
     list(nc = 20L,  k = 10L, label = "full-order branch")
@@ -877,7 +862,7 @@ testthat::test_that("the KNN fork and knn_sample rank neighbours identically", {
     mids <- cumsum(probs) - probs / 2
     fork_order <- vapply(
       mids,
-      function(u) weathergenr:::.knn_draw_one_rank(cand, target, cs$k, w, u),
+      function(u) .knn_draw_one_rank(d2, cumsum(probs), u),
       integer(1)
     )
     testthat::expect_equal(fork_order, ref, info = cs$label)
@@ -905,6 +890,15 @@ testthat::test_that("the KNN fork and knn_sample rank neighbours identically", {
   }
 })
 
+testthat::test_that("the KNN fork gives ties to the first candidate", {
+  distance <- c(4, 1, 0, 1, 1, 9)
+  cum_prob <- cumsum(rep(0.25, 4))
+  drawn <- vapply(c(0.1, 0.3, 0.6, 0.9), function(u) .knn_draw_one_rank(distance, cum_prob, u), 1L)
+  testthat::expect_equal(drawn, order(distance)[1:4])
+  # A probability above the last cumulative value still gives the last neighbour
+  testthat::expect_equal(.knn_draw_one_rank(distance, cum_prob - 1e-9, 1 - 1e-12), 5L)
+})
+
 testthat::test_that("the KNN fork honours column weights the way knn_sample does", {
   set.seed(13)
   cand <- cbind(stats::rnorm(150), stats::rnorm(150))
@@ -913,7 +907,8 @@ testthat::test_that("the KNN fork honours column weights the way knn_sample does
   # Weighting one column to near-irrelevance must move the nearest neighbour to
   # whichever candidate is closest on the other column alone.
   w <- c(1000, 1e-6)
-  fork <- weathergenr:::.knn_draw_one_rank(cand, target, k = 1L, weights = w, u = 0.5)
+  d2 <- w[1] * (cand[, 1] - target[1])^2 + w[2] * (cand[, 2] - target[2])^2
+  fork <- .knn_draw_one_rank(d2, cum_prob = 1, u = 0.5)
   orig <- knn_sample(cand, target, k = 1L, n = 1L, prob = TRUE, weights = w, seed = 2L)
 
   testthat::expect_equal(fork, which.min(abs(cand[, 1])))

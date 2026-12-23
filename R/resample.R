@@ -181,82 +181,20 @@ knn_sample <- function(
 }
 
 
-#' Single rank-weighted KNN draw from a pre-supplied uniform
-#'
-#' @description
-#' A speed-oriented fork of [knn_sample()]'s core, used once per simulated day
-#' by [resample_weather_dates()]. It reproduces that function's weighted squared
-#' distance, neighbour selection and rank probabilities exactly, and differs
-#' only in how the draw is made: `knn_sample()` calls `sample.int(prob = )`,
-#' while this takes a uniform `u` drawn once for the whole simulation and
-#' inverts the cumulative rank probabilities. Same neighbours and same
-#' probabilities; a given `u` and a given seed do not select the same rank.
-#'
-#' The fork avoids `as.matrix()` dispatch, the per-call RNG setup and the
-#' argument validation that `knn_sample()` performs, none of which is free at
-#' `365 * n_years` calls per realization.
-#'
-#' Nothing enforces the shared behaviour but
-#' `tests/testthat/test-resample.R`, which asserts neighbour selection and
-#' probabilities against `knn_sample()` on both the partial-sort and full-order
-#' branches. Change the distance metric, the neighbour selection or the rank
-#' weights in either function and that test is what should catch the other.
-#'
-#' @param candidates Numeric matrix, one candidate per row.
-#' @param target Numeric vector, one entry per column of `candidates`.
-#' @param k Integer. Neighbours to consider.
-#' @param weights Numeric vector of per-column weights, or `NULL` for equal.
-#' @param u Numeric scalar in `[0, 1]`. Non-finite values fall back to 0.5.
-#' @return Integer row index of the drawn candidate.
-#' @keywords internal
-#' @noRd
-.knn_draw_one_rank <- function(candidates, target, k, weights, u) {
-  # The sole caller passes cbind(), which is already a matrix; as.matrix()
-  # would dispatch once per simulated day for nothing.
-  if (!is.matrix(candidates)) candidates <- as.matrix(candidates)
-  nc <- nrow(candidates)
-  p <- ncol(candidates)
-  if (nc < 1L) stop("No candidates provided to knn draw.", call. = FALSE)
-
-  if (is.null(weights)) {
-    weights <- rep(1, p)
-  } else if (length(weights) != p) {
-    stop("Length of weights must equal number of columns in candidates.", call. = FALSE)
-  }
-
-  if (p == 2L) {
-    d1 <- candidates[, 1L] - target[1L]
-    d2 <- candidates[, 2L] - target[2L]
-    d2_sq <- weights[1L] * d1 * d1 + weights[2L] * d2 * d2
-  } else if (p <= 5L) {
-    diffs <- sweep(candidates, 2, target, "-")
-    weighted_sq <- sweep(diffs^2, 2, weights, "*")
-    d2_sq <- rowSums(weighted_sq)
-  } else {
-    d2_sq <- numeric(nc)
-    for (j in seq_len(p)) {
-      dj <- candidates[, j] - target[j]
-      d2_sq <- d2_sq + weights[j] * dj * dj
-    }
-  }
-
-  k_eff <- min(as.integer(k), nc)
-  if (k_eff < nc * 0.2) {
-    threshold <- sort(d2_sq, partial = k_eff)[k_eff]
-    candidates_idx <- which(d2_sq <= threshold)
-    sorted_subset_order <- order(d2_sq[candidates_idx])
-    nn_indices <- candidates_idx[sorted_subset_order[seq_len(k_eff)]]
-  } else {
-    nn_indices <- order(d2_sq)[seq_len(k_eff)]
-  }
-  if (k_eff == 1L) return(nn_indices[1L])
-
-  probs <- 1 / seq_len(k_eff)
-  probs <- probs / sum(probs)
-  if (!is.finite(u)) u <- 0.5
-  u <- min(max(u, 0), 1 - .Machine$double.eps)
-  draw <- which(u <= cumsum(probs))[1L]
-  nn_indices[draw]
+# One nearest neighbour, drawn with probability 1, 1/2, 1/3, ... by rank, for the
+# daily loop of resample_weather_dates(). `distance` holds the squared distance of
+# each candidate, `cum_prob` the cumulative probabilities of the ranks (its length
+# is the number of neighbours) and `u` a uniform number in [0, 1).
+#
+# knn_sample() has the same neighbours and probabilities, which
+# tests/testthat/test-resample.R checks. This version draws the rank first, so
+# only that neighbour has to be found and not the whole order. Ties go to the
+# first candidate, as in order().
+.knn_draw_one_rank <- function(distance, cum_prob, u) {
+  rank <- min(sum(u > cum_prob) + 1L, length(cum_prob))
+  if (rank == 1L) return(which.min(distance))
+  at <- sort.int(distance, partial = rank)[rank]
+  which(distance == at)[rank - sum(distance < at)]
 }
 
 
@@ -408,7 +346,8 @@ resample_weather_dates <- function(
   month_to_year_index <- integer(12)
   month_to_year_index[year_month_order] <- seq_along(year_month_order)
 
-  obs_date  <- obs_dates_df$date
+  # Without the Date class, which would make every read in the daily loop slower
+  obs_date  <- as.numeric(obs_dates_df$date)
   obs_month <- obs_dates_df$month
   obs_day   <- obs_dates_df$day
   obs_wyear <- obs_dates_df$wyear
@@ -443,6 +382,12 @@ resample_weather_dates <- function(
   rn_all <- runif(n_sim_day)
   daily_knn_u <- runif(n_sim_day)
   k_annual <- ceiling(sqrt(nrow(obs_annual)))
+
+  # Cumulative rank probabilities for every possible number of neighbours
+  daily_rank_cum <- lapply(seq_len(ceiling(sqrt(length(obs_wyear)))), function(k) {
+    prob <- 1 / seq_len(k)
+    cumsum(prob / sum(prob))
+  })
   obs_idx_by_year <- split(seq_along(obs_wyear), obs_wyear)
 
   for (y in seq_len(n_years)) {
@@ -486,27 +431,20 @@ resample_weather_dates <- function(
     obs_weight_by_month <- split(obs_weight_sub, obs_month_sub)
 
     month_chr <- as.character(1:12)
-    obs_month_mean_precip <- setNames(rep(NA_real_, 12L), month_chr)
-    obs_month_mean_temp <- setNames(rep(NA_real_, 12L), month_chr)
     obs_month_sd_precip <- setNames(rep(NA_real_, 12L), month_chr)
     obs_month_sd_temp <- setNames(rep(NA_real_, 12L), month_chr)
 
     for (m in month_chr) {
       vals_p <- obs_precip_by_month[[m]]
       if (!is.null(vals_p) && length(vals_p)) {
-        obs_month_mean_precip[m] <- stats::weighted.mean(vals_p, obs_weight_by_month[[m]])
         obs_month_sd_precip[m] <- .weighted_sd(vals_p, obs_weight_by_month[[m]])
       }
 
       vals_t <- obs_temp_by_month[[m]]
       if (!is.null(vals_t) && length(vals_t)) {
-        obs_month_mean_temp[m] <- stats::weighted.mean(vals_t, obs_weight_by_month[[m]])
         obs_month_sd_temp[m] <- .weighted_sd(vals_t, obs_weight_by_month[[m]])
       }
     }
-
-    obs_month_mean_precip[is.na(obs_month_mean_precip)] <- stats::weighted.mean(obs_precip_sub, obs_weight_sub)
-    obs_month_mean_temp[is.na(obs_month_mean_temp)] <- stats::weighted.mean(obs_temp_sub, obs_weight_sub)
 
     # Global fallback
     obs_month_sd_precip[is.na(obs_month_sd_precip)] <- .weighted_sd(obs_precip_sub, obs_weight_sub)
@@ -718,40 +656,19 @@ resample_weather_dates <- function(
       obs_day1_idx <- obs_day0_idx + 1L
       obs_precip_day1 <- obs_precip_sub[obs_day1_idx]
       obs_temp_day1 <- obs_temp_sub[obs_day1_idx]
-      date_day1 <- obs_date_sub[obs_day1_idx]
 
-      # Integer position, not as.character(cur_month): these vectors are built
-      # with names "1".."12" in order, so element cur_month is the same one the
-      # name lookup returned -- four fewer string coercions per simulated day.
-      mean_precip_m <- obs_month_mean_precip[[cur_month]]
-      mean_temp_m <- obs_month_mean_temp[[cur_month]]
-
-      cur_sim_daily_precip_anom <- sim_daily_precip[t_prev] - mean_precip_m
-      cur_sim_daily_temp_anom <- sim_daily_temp[t_prev] - mean_temp_m
-
-      precip_day0_anom <- obs_precip_sub[obs_day0_idx] - mean_precip_m
-      temp_day0_anom <- obs_temp_sub[obs_day0_idx] - mean_temp_m
-
-      knn_daily_k <- max(1L, round(sqrt(length(obs_day0_idx))))
-      knn_daily_k <- min(knn_daily_k, length(obs_day0_idx))
-
-      knn_draw_pos <- .knn_draw_one_rank(
-        candidates = cbind(precip_day0_anom, temp_day0_anom),
-        target = c(cur_sim_daily_precip_anom, cur_sim_daily_temp_anom),
-        k = knn_daily_k,
-        weights = knn_weights_by_month[[m_idx]],
+      w <- knn_weights_by_month[[m_idx]]
+      diff_precip <- obs_precip_sub[obs_day0_idx] - sim_daily_precip[t_prev]
+      diff_temp <- obs_temp_sub[obs_day0_idx] - sim_daily_temp[t_prev]
+      draw_idx <- .knn_draw_one_rank(
+        distance = w[1L] * diff_precip * diff_precip + w[2L] * diff_temp * diff_temp,
+        cum_prob = daily_rank_cum[[max(1, round(sqrt(length(obs_day0_idx))))]],
         u = daily_knn_u[t_sim]
       )
 
-      draw_idx <- get_result_index(idx = knn_draw_pos, candidate_precip = obs_precip_day1)
-
-      if (is.na(draw_idx) || draw_idx < 1L || draw_idx > length(obs_precip_day1)) {
-        draw_idx <- sample(seq_along(obs_precip_day1), 1L)
-      }
-
       sim_daily_precip[t_sim] <- obs_precip_day1[draw_idx]
       sim_daily_temp[t_sim] <- obs_temp_day1[draw_idx]
-      sim_obs_date[t_sim] <- date_day1[draw_idx]
+      sim_obs_date[t_sim] <- obs_date_sub[obs_day1_idx[draw_idx]]
       sim_obs_idx[t_sim] <- obs_day1_idx[draw_idx]
     }
   }
@@ -1452,41 +1369,4 @@ match_transition_positions <- function(
   state_day1 <- (precip_day1 > wet_threshold) + (precip_day1 > extreme_threshold)
 
   which(state_day0 == state_from & state_day1 == state_to)
-}
-
-
-#' Safely Get or Sample an Index from a Vector
-#'
-#' Returns a valid index from `candidate_precip` based on the provided `idx`.
-#' If `idx` is missing, out of bounds, or invalid, a random index is sampled instead.
-#' If `candidate_precip` is empty, `NA_integer_` is returned.
-#'
-#' @param idx Integer-valued scalar. Proposed index for retrieving an element
-#'   from `candidate_precip`. Non-integer or invalid values trigger resampling.
-#' @param candidate_precip Numeric vector. A set of candidate precipitation values (e.g., for the next day).
-#'
-#' @return Integer. A valid index from `candidate_precip`, or `NA_integer_` if `candidate_precip` is empty.
-#'
-#' @examples
-#' candidate_precip <- c(0, 5, 10, 20)
-#' get_result_index(2, candidate_precip)
-#'
-#' set.seed(1)
-#' get_result_index(10, candidate_precip)
-#'
-#' get_result_index(NA, candidate_precip)
-#' get_result_index(1, numeric(0))
-#'
-#' @keywords internal
-#' @noRd
-get_result_index <- function(idx, candidate_precip) {
-  if (!length(candidate_precip)) {
-    return(NA_integer_)
-  }
-
-  if (!.is_int_scalar(idx) || idx < 1L || idx > length(candidate_precip)) {
-    sample.int(length(candidate_precip), 1L)
-  } else {
-    as.integer(idx)
-  }
 }
