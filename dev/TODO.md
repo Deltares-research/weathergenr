@@ -5,12 +5,12 @@ cssclasses: [todo-board]
 
 # TODO
 
-| #   | ID                 | Item                                                              | Area | Status         | Waiting on                                           |
-| --- | ------------------ | ----------------------------------------------------------------- | ---- | -------------- | ---------------------------------------------------- |
-|     | [t018][]           | Simulated wet and dry spells are too short                        |      | backlog (5/6)  | You: say when to continue with the spells            |
-|     | [t016][]           | Release weathergenr 3.0.0                                         | code | backlog (4/8)  | You: name the other features and say when to release |
-|     | [t006][]           | Simulated daily precipitation cannot exceed the observed record   | code | backlog (0/5)  | Agent: compare methods and propose a design          |
-|     | [t013][]           | Decide the unmerged features on feat/optional-temperature-extrema |      | backlog (idea) |                                                      |
+| #   | ID                 | Item                                                              | Area | Status         | Waiting on                                                           |
+| --- | ------------------ | ----------------------------------------------------------------- | ---- | -------------- | -------------------------------------------------------------------- |
+|     | [t018][]           | Simulated wet and dry spells are too short                        |      | backlog (5/6)  | You: say when to continue with the spells                            |
+|     | [t016][]           | Release weathergenr 3.0.0                                         | code | backlog (4/8)  | You: name the other features and say when to release                 |
+|     | [t006][]           | Simulated daily precipitation cannot exceed the observed record   | code | backlog (1/5)  | Agent: prototype the design and compare it with Najibi et al. (2024) |
+|     | [t013][]           | Decide the unmerged features on feat/optional-temperature-extrema |      | backlog (idea) |                                                                      |
 
 [t018]: tasks/t018/t018-simulated-wet-and-dry-spells-are-too.md
 [t016]: tasks/t016/t016-release-3-0-0.md
