@@ -8,7 +8,7 @@ cssclasses: [todo-board]
 | #   | ID                 | Item                                                              | Area | Status         | Waiting on                                                     |
 | --- | ------------------ | ----------------------------------------------------------------- | ---- | -------------- | -------------------------------------------------------------- |
 |     | [t018][]           | Simulated wet and dry spells are too short                        |      | backlog (5/6)  | You: say when to continue, after the release of 3.0.0          |
-|     | [t016][]           | Release weathergenr 3.0.0                                         | code | backlog (5/8)  | You: agree to start the release steps (S5)                     |
+|     | [t016][]           | Release weathergenr 3.0.0                                         | code | backlog (6/8)  | You: approve the push, the tag and the GitHub release (S6)     |
 |     | [t006][]           | Simulated daily precipitation cannot exceed the observed record   | code | backlog (1/5)  | You: say when to continue, after the release of 3.0.0          |
 |     | [t013][]           | Decide the unmerged features on feat/optional-temperature-extrema |      | backlog (idea) | You: decide which features to keep, after the release of 3.0.0 |
 

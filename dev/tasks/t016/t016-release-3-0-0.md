@@ -5,7 +5,7 @@ sequence: 16
 status: backlog
 area: code
 waiting_on: owner
-waiting_for: agree to start the release steps (S5)
+waiting_for: approve the push, the tag and the GitHub release (S6)
 queue:
 created: 2026-12-21
 updated: 2026-12-23
@@ -26,7 +26,7 @@ updated: 2026-12-23
 - [x] S2 Fix t009, so that verbose and variable_labels reach the evaluation
 - [x] S3 Group NEWS into breaking changes, new features and fixes, and add a short upgrade guide — done 2026-12-22 for the changes so far
 - [x] S4 Install the build and run blueearth_cst against it, without changing its pin — done 2026-12-23, see "Run in blueearth_cst"
-- [ ] S5 Follow dev/workflows/release-and-publish.md up to the tag: bump, gates, articles and site
+- [x] S5 Follow dev/workflows/release-and-publish.md up to the tag: bump, gates, articles and site — done 2026-12-23, see "Release preparation"; the tag belongs to S6
 - [ ] S6 Owner approves the push, the tag and the GitHub release
 - [x] S7 Publish the weathergenr-climates-v1 release with the 15 x 15 files — published 2026-12-21
 - [ ] S8 Hand the new pin and the upgrade guide to blueearth_cst
@@ -73,6 +73,20 @@ What CST must change when it moves its pin:
 2. Add `ensemble_check.csv` and `fit_summary.csv` to the output files in `blueearth_cst/shared/layout_paths.py`.
 3. Correct the legend of `monthly_cycle` in `style_cst_time_series()` (`blueearth_cst/weathergen/plot_style.R`): it shows the title "colour" and draws the observed line in the color of a realization.
 4. Expect a new collection id and record the baseline again, because generated weather differs for the same seed.
+
+## Release preparation
+
+Done 2026-12-23 on local `main`, commits `5abe5b3` (version), `356c143` (articles) and `4847e57` (site). Nothing is pushed or tagged.
+
+- The numeric baseline passed without a moved value, including the parallel case.
+- The release check with the articles ran on a clean export of `356c143`: 0 errors, 0 warnings, 0 notes. `4847e57` changes only `docs/` and `vignettes/_freeze/`, which the package does not ship.
+- The first check gave one note, on a link in the getting started article that does not work in the installed package. Both links of this kind now point to the site.
+- The numbers in the getting started article were compared with a fresh run. The range of the tail mass was still that of the figure before `6c147a2`; it is corrected. The other numbers were right.
+- The articles draw their figures with the cairo device on Windows, because the default device drew thin blue lines partly black.
+- 20 help pages of functions removed since 2.2.2 are gone from the site. `quick_site()` does not remove such pages.
+- `quick_site()` builds the articles before it installs the package, so the new version must be installed first. Here it was installed in a separate library.
+
+The text for the GitHub release is in `release-notes-3-0-0.md`. Pushing `main` also publishes the new site, because GitHub Pages serves `docs/`.
 
 ## Not planned so far
 
