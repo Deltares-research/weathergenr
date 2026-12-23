@@ -5,7 +5,7 @@ sequence: 18
 status: backlog
 area: 
 waiting_on: owner
-waiting_for: say when to continue with the spells
+waiting_for: say when to continue, after the release of 3.0.0
 queue:
 created: 2026-12-21
 updated: 2026-12-23
@@ -44,6 +44,8 @@ Next: Improve the spells on the new baseline, when the owner takes this up: redu
 2026-12-22, owner: approved the differences from 2.2.2 as the design for 3.0.0, including the return to the daily step of `b502f68`. Built on a session branch, so that the remaining tests use complete `generate_weather()` runs. Landing and re-recording the baseline wait for the results.
 
 2026-12-22, owner, with the repeated days known: the new baseline is (1) the original daily step in which the Markov chain draws every day, (2) observed years weighted exactly by rank instead of 100 random draws, (3) principal components of annual rain. Improve the spells later.
+
+2026-12-23, owner: the improvement of the spells (S6) moves to a release after 3.0.0.
 
 ## Evidence
 

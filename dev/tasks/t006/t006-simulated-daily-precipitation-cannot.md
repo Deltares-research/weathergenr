@@ -5,7 +5,7 @@ sequence: 6
 status: backlog
 area: code
 waiting_on: owner
-waiting_for: second method review of the prototype design
+waiting_for: say when to continue, after the release of 3.0.0
 origin: Return-level figure review, 2026-12-10
 queue:
 created: 2026-12-10
@@ -26,7 +26,7 @@ updated: 2026-12-23
 - [x] S1 Review the method in Najibi et al. (2024) and simpler alternatives, and choose a design
 - [ ] S2 Test the tail fit on long records, then prototype on the eight climates and Ntoum
 
-Next: the owner sends `prototype-design.md` to a second review; then settle its findings and build the prototype. No implementation before that.
+Next: the owner moved this to a release after 3.0.0 (2026-12-23). To continue, send `prototype-design.md` to a second review, settle its findings, then build the prototype.
 
 - [ ] S3 Decide with the owner whether it belongs in the generator and what the default is
 - [ ] S4 Implement as an opt-in setting with tests, and confirm the numeric baseline is unchanged when it is off

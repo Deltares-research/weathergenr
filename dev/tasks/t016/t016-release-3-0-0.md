@@ -8,11 +8,11 @@ waiting_on: owner
 waiting_for: name the other features and say when to release
 queue:
 created: 2026-12-21
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 > [!note] Overview
-> **Problem** — All work since v2.2.2 is unreleased and unpushed, and it changes results, defaults and returned columns.
+> **Problem** — All work since v2.2.2 is unreleased, and it changes results, defaults and returned columns.
 >
 > **Outcome** — weathergenr 3.0.0 is tagged and published on GitHub, and blueearth_cst has what it needs to move its pin from 2.2.2.
 >
@@ -37,6 +37,8 @@ updated: 2026-12-22
 
 2026-12-22, owner: 3.0.0 includes t018 (annual model on 3 principal components, daily step of commit `b502f68`). Consolidate these revisions first; the scope stays open, because more features may follow.
 
+2026-12-23, owner: rainfall above the observed record (t006) and better wet and dry spells (the open part of t018) move to a later release. 3.0.0 ships without them.
+
 ## Why 3.0.0
 
 The policy in `.git-workflow.yml` counts an incompatible change as major. These changes since v2.2.2 are incompatible:
@@ -55,4 +57,4 @@ The policy in `.git-workflow.yml` counts an incompatible change as major. These 
 
 ## Not planned so far
 
-The owner may still add features. t001 (splitting large files) and t006 (rainfall above the observed record) are not planned for it. t006 is opt-in, so it fits here or in 3.1.0. t013 (the unmerged temperature-extrema branch) needs an owner decision, not a place in this release.
+t006 (rainfall above the observed record) and the open part of t018 (longer spells) are for a later release. t013 (the unmerged temperature-extrema branch) needs an owner decision, not a place in this release.
