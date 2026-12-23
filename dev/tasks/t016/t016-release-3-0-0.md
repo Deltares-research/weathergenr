@@ -59,12 +59,12 @@ The policy in `.git-workflow.yml` counts an incompatible change as major. These 
 
 ## Run in blueearth_cst
 
-Done 2026-12-23 with CST at `c1c3e4c0` and its R 4.4.3: the rapid case (2 grid cells, 2 realizations of 40 years, 10 scenario members) through model build, scenario generation and Wflow simulation. It ran once with this build from a separate R library and once with the pinned 2.2.2, in separate project folders. The pin, the installed 2.2.2 and the checkout of CST did not change.
+Done 2026-12-23 with CST at `c1c3e4c0` and its R 4.4.3: the rapid case (2 grid cells, 2 realizations of 40 years, 10 scenario members) through model build, scenario generation and Wflow simulation. It ran once with commit `4db77ee` from a separate R library and once with the pinned 2.2.2, in separate project folders. The pin, the installed 2.2.2 and the checkout of CST did not change.
 
-- Both runs finished without errors and with the same 7 warnings, none from weather generation. Generation took 39 s with this build and 85 s with 2.2.2, one run each.
-- 438 tests of CST that touch the generator passed with this build.
-- Generated weather agrees between the versions. Over 40 realizations of the 9 simulated years, the mean longest dry spell per year is 16.4 days (2.2.2: 16.6, observed 18), the driest 60 days 58.8 mm (58.4, observed 57.3) and the wettest day 52.3 mm (51.1, observed 51.6).
-- Flood and low-flow indicators of the two runs differ: the mean annual maximum flow by 5 to 10%, the 7-day minimum flow by up to 82%. This follows from other random draws in only 2 realizations, and the low flows are near zero (below 0.2 m3/s). This case is too small to judge low flows.
+- Both runs finished without errors and with 7 warnings each in the model build and simulation steps. CST turns R warnings off, so the generation script ran again with warnings shown: the new build warns about `annual_knn_n` and, like 2.2.2, about the convergence of one ARIMA fit.
+- 438 tests of CST that touch the generator passed with `4db77ee` plus the heading fix below.
+- Generated weather agrees between the versions. Over 40 realizations of the 9 simulated years, the mean longest dry spell per year is 16.4 days (2.2.2: 16.6, observed 18), the driest 60 days 58.8 mm (58.4, observed 57.3) and the wettest day 52.3 mm (51.1, observed 51.6). Both versions are too wet over the driest 90 days: 137 mm (136, observed 124).
+- Flood and low-flow indicators of the two runs differ: the mean annual maximum flow is 5 to 10% lower than with 2.2.2, the 10-year flood 11 to 15% lower and the 7-day minimum flow up to 82% lower. This is consistent with other random draws in only 2 realizations, given the agreement of the weather above, but flow itself was not tested with more realizations. The low flows are near zero (below 0.2 m3/s). This case is too small to judge low flows.
 - The run showed one fault in this package: the panels of most figures lost their headings, because CST hides figure titles with a blank `plot.title`. Fixed in `b62689e`, and checked by drawing CST's figures again with the fix. The resampled dates stayed the same.
 
 What CST must change when it moves its pin:
