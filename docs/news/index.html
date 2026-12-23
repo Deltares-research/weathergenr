@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,6 +32,129 @@
       <small>Source: <a href="https://github.com/Deltares-research/weathergenr/blob/HEAD/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="3.0.0" id="weathergenr-300">weathergenr 3.0.0<a class="anchor" aria-label="anchor" href="#weathergenr-300"></a></h2>
+<p>This version changes generated weather, some defaults and the evaluation tables. Results differ from those of 2.2.2 for the same seed and settings, so review the evaluation of your own data before you replace an existing ensemble.</p>
+<div class="section level3">
+<h3 id="upgrade-guide-3-0-0">Upgrade guide<a class="anchor" aria-label="anchor" href="#upgrade-guide-3-0-0"></a></h3>
+<ul><li>
+<strong>Compare ensembles by their evaluation, not by seed.</strong> The annual model and the daily resampling both changed.</li>
+<li>
+<strong>Set <code>wet_q = 0.3</code> in <code><a href="../reference/generate_weather.html">generate_weather()</a></code></strong> if you relied on the old default. <code><a href="../reference/run_weather_generator.html">run_weather_generator()</a></code> always took <code>wet_q</code> from <code>config</code>; without the entry it now uses 0.2.</li>
+<li>
+<strong>Set <code>n_components = 0</code></strong> to simulate the area average alone, as before.</li>
+<li>
+<strong>Remove <code>annual_knn_n</code>.</strong> It is ignored, with a warning.</li>
+<li>
+<strong>Replace code that reads <code>rank</code>, <code>overall_score</code> or <code>mae_*</code></strong> from <code>attr(out, "fit_summary")</code>. The table now has one row per statistic and one column per realization. The realizations are no longer ranked, and there is no replacement for the rank.</li>
+<li>
+<strong>Set <code>wet_threshold = NULL</code></strong> in the evaluation for the previous definition of a wet day, or another number when precipitation is not in mm/day.</li>
+<li>
+<strong>Read <code>attr(out, "statistics")</code></strong> instead of the data or layers of a returned figure. Most figures now consist of several panels.</li>
+<li>
+<strong>Expect new files in <code>out_dir</code>:</strong> <code>ensemble_check.csv</code>, <code>fit_summary.csv</code>, and with saved figures also <code>warm_annual_components.png</code> and <code>figure_captions.md</code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="breaking-changes-3-0-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-3-0-0"></a></h3>
+<ul><li>
+<code><a href="../reference/generate_weather.html">generate_weather()</a></code> now simulates several principal components of annual precipitation (or <code>warm_var</code>) over the grid cells instead of one area average, each with its own WARM simulation, and picks the observed years closest over all components. Years that are wet in different parts of the domain are kept apart, so year-to-year variability of the area average and differences between cells are closer to the observed record on large grids. The new argument <code>n_components</code>, also <code>config$n_components</code> in <code><a href="../reference/run_weather_generator.html">run_weather_generator()</a></code>, sets the number of components and defaults to 3; a single grid cell uses one. The WARM figures show the area average implied by the components.</li>
+<li>Daily resampling in <code><a href="../reference/generate_weather.html">generate_weather()</a></code> and <code><a href="../reference/resample_weather_dates.html">resample_weather_dates()</a></code> now scales precipitation and temperature differences by their monthly standard deviations, so results no longer depend on the temperature unit and temperature counts as much as precipitation. Candidate days from the observed year of the previous day are selected before the nearest-neighbour step. A neighbour from another year was previously replaced by a random day.</li>
+<li>
+<code>annual_knn_n</code> is deprecated and ignored in <code><a href="../reference/generate_weather.html">generate_weather()</a></code> and <code><a href="../reference/resample_weather_dates.html">resample_weather_dates()</a></code>, with a warning when supplied. The nearest observed years are now weighted exactly by their rank instead of being drawn at random, which is faster and removes a source of random noise.</li>
+<li>
+<code><a href="../reference/generate_weather.html">generate_weather()</a></code> now defaults to <code>wet_q = 0.2</code>, the default of <code><a href="../reference/resample_weather_dates.html">resample_weather_dates()</a></code> and <code><a href="../reference/evaluate_weather_generator.html">evaluate_weather_generator()</a></code>. It was 0.3.</li>
+<li>
+<code><a href="../reference/evaluate_weather_generator.html">evaluate_weather_generator()</a></code> no longer scores or ranks the realizations. <code>attr(out, "fit_summary")</code> loses <code>rank</code>, <code>overall_score</code> and the <code>mae_*</code> columns, and the printed fit table is gone. The score counted every difference from the observed record as an error, although any series of the same climate differs from the record by chance, and it held no annual or multi-year statistic, so the rank said nothing about droughts or wet periods. <code>fit_summary</code> now has one row per statistic of the ensemble check below and one column per realization (<code>rlz_1</code>, <code>rlz_2</code>, …) with its difference from the record, in percent or in the unit of the statistic. <code>outside_range</code> names the realizations outside the sampling range of the record.</li>
+<li>
+<code><a href="../reference/evaluate_weather_generator.html">evaluate_weather_generator()</a></code> gains <code>wet_threshold</code>, the precipitation above which a day is wet, with a default of 1: a day is wet above 1 mm/day in every grid cell and month. Wet days were previously set by the <code>wet_q</code> quantile of each cell and month, which gives every month a similar share of wet days and hides the dry season. Wet-day counts, spell lengths and conditional correlations change. In the <code>config</code> of <code><a href="../reference/run_weather_generator.html">run_weather_generator()</a></code>, <code>list(wet_threshold = NULL)</code> restores the previous definition.</li>
+<li>
+<code><a href="../reference/evaluate_weather_generator.html">evaluate_weather_generator()</a></code> now measures wet and dry spells on the continuous daily series. Each spell counts once, at its full length, in the month it starts. Spells were previously cut at month ends and joined across consecutive years. Spells cut off by the start or end of the series, or by missing data, are left out. Spell lengths change.</li>
+<li>
+<code><a href="../reference/style_weather_plot.html">style_weather_plot()</a></code> now draws a returned diagnostic again from its data with other colors, theme settings or panel sizes. Changes made to a plot with <code>+</code> beforehand are not kept, and plots saved by earlier versions can’t be restyled. Most multi-panel diagnostics are now patchwork objects with lettered panels, so code that reads <code>plot$data</code> should use <code>attr(out, "statistics")</code> instead.</li>
+<li>
+<code>plot_style</code> colors: the agreement line of the comparison figures now takes the <code>observed</code> color instead of <code>reference</code>, and <code>ensemble_palette</code> colors the realizations of <code>warm_annual_precip</code> instead of <code>monthly_cycle</code>, which now shows their range as a band.</li>
+<li>
+<code><a href="../reference/plot_filter_diagnostics.html">plot_filter_diagnostics()</a></code> and <code><a href="../reference/filter_warm_pool.html">filter_warm_pool()</a></code> now draw the full range of the simulated wavelet spectra: the default of <code>wavelet_q</code> and <code>plot_wavelet_q</code> is <code>c(0, 1)</code>, and 0 and 1 are accepted. It was 0.05 to 0.95 and 0.50 to 0.95.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="new-features-3-0-0">New features<a class="anchor" aria-label="anchor" href="#new-features-3-0-0"></a></h3>
+<div class="section level4">
+<h4 id="generation-3-0-0">Generation<a class="anchor" aria-label="anchor" href="#generation-3-0-0"></a></h4>
+<ul><li>
+<code><a href="../reference/generate_weather.html">generate_weather()</a></code> gains <code>obs_period</code>, the first and last observed year to use, such as <code>c(1991, 2020)</code>. <code><a href="../reference/run_weather_generator.html">run_weather_generator()</a></code> takes it as <code>config$obs_period</code> and applies it to both generation and evaluation. Years follow <code>year_start_month</code>, every year in the period must be complete, and the period must span at least 16 years. The default <code>NULL</code> still uses the longest run of complete years.</li>
+<li>
+<code><a href="../reference/generate_weather.html">generate_weather()</a></code> draws a new figure, <code>warm_annual_components</code>: for each principal component a map of its correlation with the annual series of every grid cell, its share of the variance, and its yearly scores.</li>
+<li>
+<code><a href="../reference/resample_weather_dates.html">resample_weather_dates()</a></code> accepts matrices for <code>sim_annual_precip</code> and <code>obs_annual_precip</code>, with one row per year and one column per component. Vectors still work.</li>
+<li>
+<code><a href="../reference/evaluate_weather_generator.html">evaluate_weather_generator()</a></code> with <code>parallel = TRUE</code> now sends each core only its own realizations instead of all of them, which uses less memory. <code><a href="../reference/run_weather_generator.html">run_weather_generator()</a></code> still evaluates on one core; <code>config$parallel</code> and <code>config$n_cores</code> apply to the generation.</li>
+<li>The log of a run is shorter and reads in the order of the steps. The first line names the package version and build, for example <code>Starting weathergenr v3.0.0 (build 2026-12-23 14:04 UTC) in sequential mode</code>; the build is the commit for an installation from GitHub, and otherwise the time the package was built. Lines of the annual model and of the filter start with the principal component they belong to, such as <code>PC 1/3</code>. The log reports the significant periods of the area average and of every component, and the progress of the resampling and of the evaluation. <code><a href="../reference/filter_warm_pool.html">filter_warm_pool()</a></code> writes two or three lines instead of a table for every relaxation step; the single steps are in <code>diagnostics$relax_log</code>.</li>
+<li>Adds daily weather for eight contrasting climates, from hot desert to tropical rainforest, in <code>inst/extdata/climates</code>. Each NetCDF file holds precipitation and mean, minimum and maximum temperature for 2 x 2 grid cells over 1981–2025, from NASA POWER, and can be read with <code><a href="../reference/read_netcdf.html">read_netcdf()</a></code>. The folder’s <code>README.md</code> lists the climates, source and licence, and where to download the same climates for 15 x 15 grid cells.</li>
+<li>
+<code><a href="../reference/filter_warm_pool.html">filter_warm_pool()</a></code> is about seven times faster and selects the same series: 1 s instead of 8 s for 50,000 candidates of 45 years. All candidates are now analyzed at once on one core, so <code>parallel</code> and <code>n_cores</code> have no effect in <code><a href="../reference/filter_warm_pool.html">filter_warm_pool()</a></code> and <code><a href="../reference/compute_spectral_metrics.html">compute_spectral_metrics()</a></code>, and <code>parallel</code> in <code><a href="../reference/generate_weather.html">generate_weather()</a></code> applies to the daily resampling only.</li>
+<li>The daily resampling in <code><a href="../reference/generate_weather.html">generate_weather()</a></code> and <code><a href="../reference/resample_weather_dates.html">resample_weather_dates()</a></code> takes about half the time, with the same results.</li>
+</ul></div>
+<div class="section level4">
+<h4 id="evaluation-3-0-0">Evaluation<a class="anchor" aria-label="anchor" href="#evaluation-3-0-0"></a></h4>
+<ul><li>
+<code><a href="../reference/evaluate_weather_generator.html">evaluate_weather_generator()</a></code> returns an ensemble check as <code>attr(out, "ensemble_check")</code>. For each statistic of a series as a whole it gives the observed value with its 95 percent confidence interval, and the range, median and bias of the realizations. Bias is the median minus the observed value. The table draws no conclusion, because what counts as a good match depends on the study; the numbers of realizations above the observed value and outside the interval are in the returned table. The statistics are the mean, standard deviation and lag-1 correlation of annual precipitation; the driest and wettest year and 3-, 5- and 10-year means; wet and very wet days per year; mean and longest dry and wet spells; the wettest day and wettest 5 days of a year and the wettest day of the series; the annual mean of every other variable and its standard deviation without a linear trend; and heat waves and cold spells. A k-year mean needs an observed record of at least 3k years, and statistics that depend on the length of a series are not compared when the observed and simulated series differ in length.</li>
+<li>The confidence interval of the ensemble check is the sampling range of the record: the central 95 percent of each statistic over 1000 series of observed years drawn with replacement, each as long as a realization. It shows how far a statistic can differ from the record by chance. Set <code>seed</code> to reproduce it.</li>
+<li>
+<code><a href="../reference/evaluate_weather_generator.html">evaluate_weather_generator()</a></code> gains <code>heat_var</code>, <code>cold_var</code>, <code>hot_q</code> and <code>cold_q</code> for the heat waves and cold spells of the ensemble check, which are runs of at least 3 days above the <code>hot_q</code> quantile (default 0.95) or below the <code>cold_q</code> quantile (default 0.05) of a grid cell’s observed daily values. The variables default to <code>temp_max</code> and <code>temp_min</code>, or <code>temp</code>; without them the statistics are left out. <code><a href="../reference/run_weather_generator.html">run_weather_generator()</a></code> takes the four settings from <code>config</code>.</li>
+<li>
+<code><a href="../reference/run_weather_generator.html">run_weather_generator()</a></code> now saves the ensemble check and the realization summary in <code>out_dir</code>, as <code>ensemble_check.csv</code> and <code>fit_summary.csv</code>. The files are laid out for reading, with rounded numbers and the 95 percent confidence interval of the observed value. <code>ensemble_check.csv</code> adds the range, median and bias of the realizations, and <code>fit_summary.csv</code> the number of realizations outside the interval and the difference of each. The returned tables have the full numbers.</li>
+<li>
+<code><a href="../reference/evaluate_weather_generator.html">evaluate_weather_generator()</a></code> also compares very wet days, above the 95th percentile of the observed wet days of each grid cell, and the longest dry and wet spell of each year. They are in the <code>spell_length</code> and <code>wetdry_days_count</code> tables of <code>attr(out, "statistics")</code>, as <code>stat == "Very wet"</code> and <code>type == "longest"</code>.</li>
+<li>
+<code><a href="../reference/evaluate_weather_generator.html">evaluate_weather_generator()</a></code> returns the statistics behind each diagnostic plot as <code>attr(out, "statistics")</code>, a list named like the plots, so a figure of your own no longer has to read them from the layers of a returned plot. <code><a href="../reference/evaluate_weather_generator.html">?evaluate_weather_generator</a></code> describes each table and the rows its plot uses.</li>
+<li>
+<code><a href="../reference/evaluate_weather_generator.html">evaluate_weather_generator()</a></code> and <code><a href="../reference/prepare_evaluation_data.html">prepare_evaluation_data()</a></code> are about four times faster together on large grids and need less memory. For 11 realizations of 45 years with 100 of 169 grid cells evaluated, the time fell from 5 minutes to 1 minute 15 seconds, figures included.</li>
+</ul></div>
+<div class="section level4">
+<h4 id="climate-perturbation-3-0-0">Climate perturbation<a class="anchor" aria-label="anchor" href="#climate-perturbation-3-0-0"></a></h4>
+<ul><li>
+<code><a href="../reference/run_climate_perturbations.html">run_climate_perturbations()</a></code> gains <code>template_path</code>. With it, each perturbed realization is written to a NetCDF file instead of being kept in memory, so memory use hardly grows with the number of realizations and scenarios, and the function returns the file paths.</li>
+<li>
+<code><a href="../reference/apply_climate_perturbations.html">apply_climate_perturbations()</a></code>, <code><a href="../reference/run_climate_perturbations.html">run_climate_perturbations()</a></code> and <code><a href="../reference/adjust_precipitation_qm.html">adjust_precipitation_qm()</a></code> are several times faster, with the same results. On 40 grid cells and 45 years, one realization and scenario took 0.4 to 1 s instead of 3 to 7 s.</li>
+</ul></div>
+<div class="section level4">
+<h4 id="figures-3-0-0">Figures<a class="anchor" aria-label="anchor" href="#figures-3-0-0"></a></h4>
+<ul><li>All diagnostic figures of <code><a href="../reference/generate_weather.html">generate_weather()</a></code> and <code><a href="../reference/evaluate_weather_generator.html">evaluate_weather_generator()</a></code> have a new design, and the saved figure is now the returned plot. Figures of one type share their page width (up to 180 mm) and panel proportions, and all share 7 pt type, line widths and point sizes. Points show the median realization and bars the full range. <code>spell_length</code> shows mean and longest spells on logarithmic axes, <code>wetdry_days_count</code> shows dry, wet and very wet days, <code>warm_annual_stats</code> adds the driest and wettest means over 3 and 5 years, and <code>warm_annual_wavelet</code> covers the same periods as <code>obs_power_spectra</code>. Figures have no title by default: use <code>show_title = TRUE</code> in <code><a href="../reference/evaluate_weather_generator.html">evaluate_weather_generator()</a></code>.</li>
+<li>The annual precipitation figure of <code><a href="../reference/evaluate_weather_generator.html">evaluate_weather_generator()</a></code> (<code>annual_precip</code>) draws each series in its own panel on shared axes, the observed record first and then one panel per realization, each against the observed mean (line) and range (band). It previously drew every series on one serial-year axis, which invited a year-by-year comparison between series whose years do not correspond.</li>
+<li>Each diagnostic figure has a short caption for use in a report. <code><a href="../reference/figure_captions.html">figure_captions()</a></code> returns the captions, and saved figures come with a <code>figure_captions.md</code> file. <code>plot_caption = TRUE</code> in <code><a href="../reference/generate_weather.html">generate_weather()</a></code> and <code><a href="../reference/evaluate_weather_generator.html">evaluate_weather_generator()</a></code>, <code>config$plot_caption</code> in <code><a href="../reference/run_weather_generator.html">run_weather_generator()</a></code>, or <code>caption = TRUE</code> in <code><a href="../reference/export_weather_plot.html">export_weather_plot()</a></code> also draws the caption below the figure, as wide as the panels. The figures of <code><a href="../reference/run_climate_perturbations.html">run_climate_perturbations()</a></code>, <code><a href="../reference/plot_perturbation_ensemble.html">plot_perturbation_ensemble()</a></code> and <code>apply_climate_perturbations(return_plots = TRUE)</code> have captions too; <code><a href="../reference/run_climate_perturbations.html">run_climate_perturbations()</a></code> saves them in <code>figure_captions.md</code> and gains <code>plot_caption</code> to draw them.</li>
+<li>The climate perturbation figures label precipitation in mm/day, like all other figures.</li>
+<li>
+<code><a href="../reference/plot_wavelet_power.html">plot_wavelet_power()</a></code> labels power in the squared unit of the series, with <code>unit = "mm/day"</code> as the default, and gains <code>signif_level</code> to name the significance level in the legend.</li>
+<li>The simulated series in the figure <code>warm_annual_precip</code> are more transparent, so the observed series stands out.</li>
+</ul></div>
+<div class="section level4">
+<h4 id="documentation-3-0-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-3-0-0"></a></h4>
+<ul><li>
+<code><a href="../reference/weathergenr-package.html">?weathergenr</a></code> gives an overview of the workflow and the example data. The main functions have examples that run on the packaged data, <code><a href="../reference/run_weather_generator.html">?run_weather_generator</a></code> lists the settings that <code>config</code> accepts, and <code><a href="../reference/read_netcdf.html">?read_netcdf</a></code> describes the returned list, which it previously described wrongly.</li>
+</ul></div>
+</div>
+<div class="section level3">
+<h3 id="bug-fixes-3-0-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-3-0-0"></a></h3>
+<ul><li>
+<code><a href="../reference/apply_climate_perturbations.html">apply_climate_perturbations()</a></code> now names its argument <code>date</code> when a grid cell has another number of days. The message named <code>sim.dates</code>, which does not exist.</li>
+<li>
+<code>apply_climate_perturbations(diagnostic = TRUE)</code> now returns one entry per grid cell when the last cell has too few wet days to fit. The list was too short before.</li>
+<li>
+<code><a href="../reference/evaluate_weather_generator.html">evaluate_weather_generator()</a></code> now splits days into wet and dry on their actual precipitation for the conditional correlations (<code>precip_cond_cor</code>). It previously applied the wet-day threshold to precipitation after subtracting the monthly mean, so “wet” meant wetter than usual for the month and many rainy days counted as dry. Monthly means are now subtracted within the wet or dry days. The wet and dry correlations change.</li>
+<li>
+<code><a href="../reference/evaluate_weather_generator.html">evaluate_weather_generator()</a></code> now includes every pair of grid cells in the correlations between cells (<code>crossgrid</code>). With ten or more evaluated cells it left out pairs such as cells 2 and 10, more than a third of all pairs with 25 cells. The figure and its table gain points; the other values do not change.</li>
+<li>
+<code><a href="../reference/filter_warm_pool.html">filter_warm_pool()</a></code> now switches off the wavelet criterion when relaxing it is not enough, as intended. The step had no effect, so the filter ran to its iteration limit and then chose the series with the closest mean, whatever their standard deviation and extremes. Selected series change only when that point was reached.</li>
+<li>
+<code><a href="../reference/run_weather_generator.html">run_weather_generator()</a></code> now passes <code>config$verbose</code> to the evaluation, so <code>verbose = FALSE</code>, or no <code>verbose</code> at all, also silences the evaluation’s messages.</li>
+<li>
+<code>variable_labels</code> in <code><a href="../reference/evaluate_weather_generator.html">evaluate_weather_generator()</a></code>, also as <code>config$variable_labels</code> in <code><a href="../reference/run_weather_generator.html">run_weather_generator()</a></code>, now sets the variable names in the figures. It was accepted but the figures ignored it. Give one label for each variable in <code>vars</code>, in the same order or named by variable; other lengths or names are now an error.</li>
+<li>The conditional precipitation correlation figure (<code>precip_cond_cor</code>) leaves out a precipitation regime that has too few days to report a correlation, such as wet days in an arid climate. It previously drew an empty panel with warnings, and <code><a href="../reference/style_weather_plot.html">style_weather_plot()</a></code> stopped with an error.</li>
+<li>The annual statistics figure (<code>warm_annual_stats</code>) now shows the full difference in lower-tail and upper-tail mass, in percent of the observed value. It drew half the difference for the lower tail and too small a difference for the upper tail. The selection of the series was not affected.</li>
+<li>
+<code><a href="../reference/generate_weather.html">generate_weather()</a></code> and <code><a href="../reference/simulate_warm.html">simulate_warm()</a></code> no longer pass on “NaNs produced” warnings from fitting the annual model. They came from trial points of the optimizer and did not affect the fitted model. Warnings about non-convergence are still shown.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2.2.2" id="weathergenr-222">weathergenr 2.2.2<a class="anchor" aria-label="anchor" href="#weathergenr-222"></a></h2>
 <ul><li>
@@ -217,7 +340,7 @@
 <li><p><code><a href="../reference/run_weather_generator.html">run_weather_generator()</a></code> no longer fails when <code>config</code> omits <code>warm_filter_bounds</code> or <code>relax_priority</code>. An absent entry arrives as <code>NULL</code> rather than as a missing argument, so the formal defaults never applied and validation rejected the <code>NULL</code>; both now fall back to their documented defaults.</p></li>
 <li><p><code><a href="../reference/generate_weather.html">generate_weather()</a></code> validates <code>relax_priority</code> against its documented contract (each of <code>mean</code>, <code>sd</code>, <code>tail_low</code>, <code>tail_high</code>, <code>wavelet</code> exactly once) on entry. <code><a href="../reference/filter_warm_pool.html">filter_warm_pool()</a></code> already enforced this, but only after the wavelet analysis and pool simulation had run.</p></li>
 <li>
-<p><code><a href="../reference/evaluate_weather_generator.html">evaluate_weather_generator()</a></code>’s fit metrics were computed against the wrong observed statistics. <code><a href="../reference/dot-summarize_realization_fit.html">.summarize_realization_fit()</a></code> filtered the <em>simulated</em> side to one statistic but joined the <em>observed</em> side unfiltered, so <code>stat</code> and <code>type</code> were missing from the join keys. Observed <code>stats.season</code> holds a <code>mean</code>, an <code>sd</code> and a <code>skewness</code> row per grid-month-variable, and observed <code>wetdry</code> holds a <code>days</code> and a <code>spells</code> row per grid-month-stat – so every simulated mean was differenced against all three observed statistics, and every wet-day count against spell lengths too, with the results averaged together.</p>
+<p><code><a href="../reference/evaluate_weather_generator.html">evaluate_weather_generator()</a></code>’s fit metrics were computed against the wrong observed statistics. <code>.summarize_realization_fit()</code> filtered the <em>simulated</em> side to one statistic but joined the <em>observed</em> side unfiltered, so <code>stat</code> and <code>type</code> were missing from the join keys. Observed <code>stats.season</code> holds a <code>mean</code>, an <code>sd</code> and a <code>skewness</code> row per grid-month-variable, and observed <code>wetdry</code> holds a <code>days</code> and a <code>spells</code> row per grid-month-stat – so every simulated mean was differenced against all three observed statistics, and every wet-day count against spell lengths too, with the results averaged together.</p>
 <p>Four of the six metrics in <code>fit_summary</code> were affected, and with them <code>overall_score</code> and <code>rank</code>. The errors were large and inflated the apparent error: on the bundled fixture <code>mae_mean_precip</code> falls from 2.38 to 0.25, <code>mae_days_Wet</code> from 9.32 to 0.52, and <code>mae_mean_temp</code> from 17.11 to 0.04 (temperature means had been compared against temperature skewness). Realization <em>ranking</em> also changes in some cases. <code>mae_cor_crossgrid</code> and <code>mae_cor_intervariable</code> were already correct and are unchanged.</p>
 <p><strong>Any previously recorded fit metrics or realization rankings should be regenerated.</strong> Simulated output itself is unaffected: <code><a href="../reference/generate_weather.html">generate_weather()</a></code> is byte-identical, as the end-to-end baseline confirms – only the evaluation summary changes.</p>
 </li>
@@ -297,7 +420,7 @@
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 2.2.2. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 3.0.0. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

@@ -99,3 +99,30 @@ write_netcdf(
 ## Value
 
 Invisibly returns the written file path.
+
+## See also
+
+[`read_netcdf`](https://deltares-research.github.io/weathergenr/reference/read_netcdf.md),
+and
+[`prepare_evaluation_data`](https://deltares-research.github.io/weathergenr/reference/prepare_evaluation_data.md)
+for the daily values of a realization.
+
+## Examples
+
+``` r
+nc_file <- system.file("extdata", "ntoum_era5_data.nc", package = "weathergenr")
+obs <- read_netcdf(nc_file, var = c("precip", "temp"))
+path <- write_netcdf(
+  data = lapply(obs$data, as.list),
+  grid = obs$grid,
+  out_dir = tempdir(),
+  origin_date = obs$date[1],
+  dates = obs$date,
+  calendar = "standard",
+  template_path = nc_file,
+  file_prefix = "example",
+  verbose = FALSE
+)
+basename(path)
+#> [1] "example.nc"
+```

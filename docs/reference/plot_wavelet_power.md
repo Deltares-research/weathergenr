@@ -17,8 +17,9 @@ plot_wavelet_power(
   gws_signif,
   coi,
   signif_mask,
-  unit = "mm",
-  plot_style = NULL
+  unit = "mm/day",
+  plot_style = NULL,
+  signif_level = NULL
 )
 ```
 
@@ -69,14 +70,19 @@ plot_wavelet_power(
 
 - unit:
 
-  Character. Unit label used in the global spectrum axis label (default:
-  `"mm"`).
+  Character. Unit of `series`, used in the power labels (default:
+  `"mm/day"`).
 
 - plot_style:
 
   Optional presentation list; see the Plot styles section of
   [`export_weather_plot`](https://deltares-research.github.io/weathergenr/reference/export_weather_plot.md).
-  Default NULL preserves existing styling.
+  Default NULL uses the package's design.
+
+- signif_level:
+
+  Optional number between 0 and 1, the significance level behind
+  `gws_signif` and `signif_mask`, named in the legend and the caption.
 
 ## Value
 
@@ -96,8 +102,11 @@ spectrum panel.
 
 **Key plotting choices**
 
-- Power is shown on a \\\log_2\\ scale after discarding non-finite
-  values and non-positive power.
+- Power is colored on a \\\log_2\\ scale after discarding non-finite
+  values and non-positive power. Periods are on a \\\log_2\\ axis.
+
+- Below the dashed line, the cone of influence, the ends of the record
+  bias the power. That area is drawn paler in both panels.
 
 - The power field is drawn on the native wavelet grid (no interpolation)
   using explicit cell boundaries, which avoids smoothing artifacts.

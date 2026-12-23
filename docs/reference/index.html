@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,7 +32,7 @@
     </div>
 
     <div class="section level2">
-      <h2 id="package-functions">Package functions<a class="anchor" aria-label="anchor" href="#package-functions"></a></h2>
+      <h2 id="read-and-write-data">Read and write data<a class="anchor" aria-label="anchor" href="#read-and-write-data"></a></h2>
 
 
 
@@ -43,122 +43,33 @@
 
       <dl><dt>
 
-          <code><a href="adjust_precipitation_qm.html">adjust_precipitation_qm()</a></code>
+          <code><a href="read_netcdf.html">read_netcdf()</a></code>
 
         </dt>
-        <dd>Adjust Daily Precipitation with Gamma Quantile Mapping Under Monthly Scenario Factors</dd>
+        <dd>Read gridded daily weather from a NetCDF file</dd>
 
         <dt>
 
-          <code><a href="analyze_wavelet_additive.html">analyze_wavelet_additive()</a></code>
+          <code><a href="write_netcdf.html">write_netcdf()</a></code>
 
         </dt>
-        <dd>Additive wavelet analysis with CWT diagnostics</dd>
+        <dd>Write Gridded Data to a NetCDF File (Template-Based)</dd>
+      </dl></div><div class="section level2">
+      <h2 id="generate-weather">Generate weather<a class="anchor" aria-label="anchor" href="#generate-weather"></a></h2>
 
-        <dt>
 
-          <code><a href="analyze_wavelet_spectrum.html">analyze_wavelet_spectrum()</a></code>
 
-        </dt>
-        <dd>Continuous Wavelet Spectral Analysis with COI-Aware Significance</dd>
+      <dl></dl></div><div class="section level2">
 
-        <dt>
 
-          <code><a href="apply_climate_perturbations.html">apply_climate_perturbations()</a></code>
 
-        </dt>
-        <dd>Apply Monthly Climate Perturbations to Gridded Daily Weather Series</dd>
 
-        <dt>
+      <dl><dt>
 
-          <code><a href="arrange_weather_panels.html">arrange_weather_panels()</a></code>
+          <code><a href="run_weather_generator.html">run_weather_generator()</a></code>
 
         </dt>
-        <dd>Arrange plots at a fixed physical panel size</dd>
-
-        <dt>
-
-          <code><a href="build_historical_dates.html">build_historical_dates()</a></code>
-
-        </dt>
-        <dd>Build Historical Date Table</dd>
-
-        <dt>
-
-          <code><a href="calculate_monthly_pet.html">calculate_monthly_pet()</a></code>
-
-        </dt>
-        <dd>Calculate Monthly Potential Evapotranspiration (PET)</dd>
-
-        <dt>
-
-          <code><a href="compute_area_averages.html">compute_area_averages()</a></code>
-
-        </dt>
-        <dd>Compute Area-Averaged Daily and Annual Climate Series</dd>
-
-        <dt>
-
-          <code><a href="compute_water_year.html">compute_water_year()</a></code>
-
-        </dt>
-        <dd>Calculate water year from a date vector</dd>
-
-        <dt>
-
-          <code><a href="create_all_diagnostic_plots.html">create_all_diagnostic_plots()</a></code>
-
-        </dt>
-        <dd>Create all diagnostic plots</dd>
-
-        <dt>
-
-          <code><a href="diagnose_precip_qm.html">diagnose_precip_qm()</a></code>
-
-        </dt>
-        <dd>Compute Diagnostics for Precipitation Quantile Mapping</dd>
-
-        <dt>
-
-          <code><a href="estimate_monthly_markov_probs.html">estimate_monthly_markov_probs()</a></code>
-
-        </dt>
-        <dd>Estimate Monthly Occurrence-State Markov Transition Probabilities</dd>
-
-        <dt>
-
-          <code><a href="evaluate_weather_generator.html">evaluate_weather_generator()</a></code>
-
-        </dt>
-        <dd>Evaluate Stochastic Weather Generator Performance</dd>
-
-        <dt>
-
-          <code><a href="export_weather_plot.html">export_weather_plot()</a></code>
-
-        </dt>
-        <dd>Export a weather diagnostic figure</dd>
-
-        <dt>
-
-          <code><a href="filter_warm_pool.html">filter_warm_pool()</a></code>
-
-        </dt>
-        <dd>Filter and sample WARM realizations using distributional, tail, and spectral criteria</dd>
-
-        <dt>
-
-          <code><a href="find_leap_day_indices.html">find_leap_day_indices()</a></code>
-
-        </dt>
-        <dd>Find leap-day (Feb 29) indices in a date vector</dd>
-
-        <dt>
-
-          <code><a href="generate_noleap_dates.html">generate_noleap_dates()</a></code>
-
-        </dt>
-        <dd>Generate a no-leap (365-day) daily date sequence</dd>
+        <dd>Run weathergenr end-to-end (generate and evaluate)</dd>
 
         <dt>
 
@@ -169,31 +80,56 @@
 
         <dt>
 
-          <code><a href="knn_sample.html">knn_sample()</a></code>
+          <code><a href="prepare_evaluation_data.html">prepare_evaluation_data()</a></code>
 
         </dt>
-        <dd>K-Nearest Neighbor (KNN) Sampling from Candidates</dd>
+        <dd>Prepare Generator Output for Evaluation</dd>
+      </dl></div><div class="section level2">
+      <h2 id="evaluate-an-ensemble">Evaluate an ensemble<a class="anchor" aria-label="anchor" href="#evaluate-an-ensemble"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="evaluate_weather_generator.html">evaluate_weather_generator()</a></code>
+
+        </dt>
+        <dd>Evaluate Stochastic Weather Generator Performance</dd>
 
         <dt>
 
-          <code><a href="markov_next_state.html">markov_next_state()</a></code>
+          <code><a href="create_all_diagnostic_plots.html">create_all_diagnostic_plots()</a></code>
 
         </dt>
-        <dd>Determine Next State in a First-Order Markov Chain</dd>
+        <dd>Create all diagnostic plots</dd>
+      </dl></div><div class="section level2">
+      <h2 id="climate-change-scenarios">Climate change scenarios<a class="anchor" aria-label="anchor" href="#climate-change-scenarios"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="run_climate_perturbations.html">run_climate_perturbations()</a></code>
+
+        </dt>
+        <dd>Perturb a weather ensemble and export its comparison figures</dd>
 
         <dt>
 
-          <code><a href="modwt_mra.html">modwt_mra()</a></code>
+          <code><a href="apply_climate_perturbations.html">apply_climate_perturbations()</a></code>
 
         </dt>
-        <dd>MODWT multiresolution analysis (MRA)</dd>
-
-        <dt>
-
-          <code><a href="normalize_calendar.html">normalize_calendar()</a></code>
-
-        </dt>
-        <dd>Normalize Calendar to 365 Days</dd>
+        <dd>Apply Monthly Climate Perturbations to Gridded Daily Weather Series</dd>
 
         <dt>
 
@@ -204,94 +140,17 @@
 
         <dt>
 
-          <code><a href="plot_wavelet_global_spectrum.html">plot_wavelet_global_spectrum()</a></code>
+          <code><a href="adjust_precipitation_qm.html">adjust_precipitation_qm()</a></code>
 
         </dt>
-        <dd>Plot Global Wavelet Spectrum</dd>
+        <dd>Adjust Daily Precipitation with Gamma Quantile Mapping Under Monthly Scenario Factors</dd>
 
         <dt>
 
-          <code><a href="plot_wavelet_power.html">plot_wavelet_power()</a></code>
+          <code><a href="diagnose_precip_qm.html">diagnose_precip_qm()</a></code>
 
         </dt>
-        <dd>Plot Wavelet Power and Global Wavelet Spectrum</dd>
-
-        <dt>
-
-          <code><a href="prepare_evaluation_data.html">prepare_evaluation_data()</a></code>
-
-        </dt>
-        <dd>Prepare Generator Output for Evaluation</dd>
-
-        <dt>
-
-          <code><a href="print.precip_qm_diagnostics.html">print(<i>&lt;precip_qm_diagnostics&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Print method for precipitation QM diagnostics</dd>
-
-        <dt>
-
-          <code><a href="print.wavelet_additive.html">print(<i>&lt;wavelet_additive&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Print method for additive wavelet analysis</dd>
-
-        <dt>
-
-          <code><a href="read_netcdf.html">read_netcdf()</a></code>
-
-        </dt>
-        <dd>Read NetCDF variables into tidy data frames</dd>
-
-        <dt>
-
-          <code><a href="resample_weather_dates.html">resample_weather_dates()</a></code>
-
-        </dt>
-        <dd>Resample Daily Weather Dates Using Annual KNN and Markov Chain Logic</dd>
-
-        <dt>
-
-          <code><a href="run_climate_perturbations.html">run_climate_perturbations()</a></code>
-
-        </dt>
-        <dd>Perturb a weather ensemble and export its comparison figures</dd>
-
-        <dt>
-
-          <code><a href="run_weather_generator.html">run_weather_generator()</a></code>
-
-        </dt>
-        <dd>Run weathergenr end-to-end (generate and evaluate)</dd>
-
-        <dt>
-
-          <code><a href="simulate_warm.html">simulate_warm()</a></code>
-
-        </dt>
-        <dd>Simulate synthetic series with Wavelet Autoregressive Modeling (WARM)</dd>
-
-        <dt>
-
-          <code><a href="style_weather_plot.html">style_weather_plot()</a></code>
-
-        </dt>
-        <dd>Apply the compact diagnostic presentation profile</dd>
-
-        <dt>
-
-          <code><a href="summary.precip_qm_diagnostics.html">summary(<i>&lt;precip_qm_diagnostics&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Summarize precipitation QM diagnostics</dd>
-
-        <dt>
-
-          <code><a href="theme_weathergenr.html">theme_weathergenr()</a></code>
-
-        </dt>
-        <dd>weathergenr house theme</dd>
+        <dd>Compute Diagnostics for Precipitation Quantile Mapping</dd>
 
         <dt>
 
@@ -302,16 +161,235 @@
 
         <dt>
 
-          <code><a href="write_netcdf.html">write_netcdf()</a></code>
+          <code><a href="print.precip_qm_diagnostics.html">print(<i>&lt;precip_qm_diagnostics&gt;</i>)</a></code>
 
         </dt>
-        <dd>Write Gridded Data to a NetCDF File (Template-Based)</dd>
+        <dd>Print method for precipitation QM diagnostics</dd>
+
+        <dt>
+
+          <code><a href="summary.precip_qm_diagnostics.html">summary(<i>&lt;precip_qm_diagnostics&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Summarize precipitation QM diagnostics</dd>
+
+        <dt>
+
+          <code><a href="calculate_monthly_pet.html">calculate_monthly_pet()</a></code>
+
+        </dt>
+        <dd>Calculate Monthly Potential Evapotranspiration (PET)</dd>
+      </dl></div><div class="section level2">
+      <h2 id="figures">Figures<a class="anchor" aria-label="anchor" href="#figures"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="export_weather_plot.html">export_weather_plot()</a></code>
+
+        </dt>
+        <dd>Export a weather diagnostic figure</dd>
+
+        <dt>
+
+          <code><a href="style_weather_plot.html">style_weather_plot()</a></code>
+
+        </dt>
+        <dd>Restyle a diagnostic figure</dd>
+
+        <dt>
+
+          <code><a href="arrange_weather_panels.html">arrange_weather_panels()</a></code>
+
+        </dt>
+        <dd>Arrange plots at a fixed physical panel size</dd>
+
+        <dt>
+
+          <code><a href="figure_captions.html">figure_captions()</a></code>
+
+        </dt>
+        <dd>Captions of the diagnostic figures</dd>
+
+        <dt>
+
+          <code><a href="theme_weathergenr.html">theme_weathergenr()</a></code>
+
+        </dt>
+        <dd>weathergenr house theme</dd>
+      </dl></div><div class="section level2">
+      <h2 id="annual-model">Annual model<a class="anchor" aria-label="anchor" href="#annual-model"></a></h2>
+
+      <div class="section-desc"><p>The steps of the wavelet autoregressive model (WARM) inside generate_weather().</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="simulate_warm.html">simulate_warm()</a></code>
+
+        </dt>
+        <dd>Simulate synthetic series with Wavelet Autoregressive Modeling (WARM)</dd>
+
+        <dt>
+
+          <code><a href="filter_warm_pool.html">filter_warm_pool()</a></code>
+
+        </dt>
+        <dd>Filter and sample WARM realizations using distributional, tail, and spectral criteria</dd>
+
+        <dt>
+
+          <code><a href="filter_warm_bounds_defaults.html">filter_warm_bounds_defaults()</a></code>
+
+        </dt>
+        <dd>WARM filtering default bounds</dd>
+
+        <dt>
+
+          <code><a href="analyze_wavelet_additive.html">analyze_wavelet_additive()</a></code>
+
+        </dt>
+        <dd>Additive wavelet analysis with CWT diagnostics</dd>
+
+        <dt>
+
+          <code><a href="print.wavelet_additive.html">print(<i>&lt;wavelet_additive&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Print method for additive wavelet analysis</dd>
+
+        <dt>
+
+          <code><a href="analyze_wavelet_spectrum.html">analyze_wavelet_spectrum()</a></code>
+
+        </dt>
+        <dd>Continuous Wavelet Spectral Analysis with COI-Aware Significance</dd>
+
+        <dt>
+
+          <code><a href="modwt_mra.html">modwt_mra()</a></code>
+
+        </dt>
+        <dd>MODWT multiresolution analysis (MRA)</dd>
+
+        <dt>
+
+          <code><a href="plot_wavelet_power.html">plot_wavelet_power()</a></code>
+
+        </dt>
+        <dd>Plot Wavelet Power and Global Wavelet Spectrum</dd>
+
+        <dt>
+
+          <code><a href="plot_wavelet_global_spectrum.html">plot_wavelet_global_spectrum()</a></code>
+
+        </dt>
+        <dd>Plot Global Wavelet Spectrum</dd>
+      </dl></div><div class="section level2">
+      <h2 id="daily-resampling">Daily resampling<a class="anchor" aria-label="anchor" href="#daily-resampling"></a></h2>
+
+      <div class="section-desc"><p>The steps of the Markov chain and nearest-neighbour resampling inside generate_weather().</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="resample_weather_dates.html">resample_weather_dates()</a></code>
+
+        </dt>
+        <dd>Resample Daily Weather Dates Using Annual KNN and Markov Chain Logic</dd>
+
+        <dt>
+
+          <code><a href="estimate_monthly_markov_probs.html">estimate_monthly_markov_probs()</a></code>
+
+        </dt>
+        <dd>Estimate Monthly Occurrence-State Markov Transition Probabilities</dd>
+
+        <dt>
+
+          <code><a href="markov_next_state.html">markov_next_state()</a></code>
+
+        </dt>
+        <dd>Determine Next State in a First-Order Markov Chain</dd>
+
+        <dt>
+
+          <code><a href="knn_sample.html">knn_sample()</a></code>
+
+        </dt>
+        <dd>K-Nearest Neighbor (KNN) Sampling from Candidates</dd>
+
+        <dt>
+
+          <code><a href="compute_area_averages.html">compute_area_averages()</a></code>
+
+        </dt>
+        <dd>Compute Area-Averaged Daily and Annual Climate Series</dd>
+      </dl></div><div class="section level2">
+      <h2 id="calendar">Calendar<a class="anchor" aria-label="anchor" href="#calendar"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="normalize_calendar.html">normalize_calendar()</a></code>
+
+        </dt>
+        <dd>Normalize Calendar to 365 Days</dd>
+
+        <dt>
+
+          <code><a href="generate_noleap_dates.html">generate_noleap_dates()</a></code>
+
+        </dt>
+        <dd>Generate a no-leap (365-day) daily date sequence</dd>
+
+        <dt>
+
+          <code><a href="find_leap_day_indices.html">find_leap_day_indices()</a></code>
+
+        </dt>
+        <dd>Find leap-day (Feb 29) indices in a date vector</dd>
+
+        <dt>
+
+          <code><a href="build_historical_dates.html">build_historical_dates()</a></code>
+
+        </dt>
+        <dd>Build Historical Date Table</dd>
+
+        <dt>
+
+          <code><a href="compute_water_year.html">compute_water_year()</a></code>
+
+        </dt>
+        <dd>Calculate water year from a date vector</dd>
       </dl></div>
-  </main></div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 2.2.2. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 3.0.0. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

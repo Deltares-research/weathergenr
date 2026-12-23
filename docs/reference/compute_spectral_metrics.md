@@ -13,11 +13,6 @@ simulated realization is then analyzed on that grid and is scored using:
 
 2.  significant peak match fraction and magnitude agreement.
 
-If `parallel = TRUE`, the per realization computation can run in
-parallel. Parallel execution uses a PSOCK cluster created by the base
-parallel package, which is typically the most portable option across
-operating systems.
-
 ## Usage
 
 ``` r
@@ -77,15 +72,10 @@ compute_spectral_metrics(
   Numeric scalar. Positive constant used for numerical stability in log
   transforms and ratios.
 
-- parallel:
+- parallel, n_cores:
 
-  Logical scalar. If TRUE, compute per realization spectra and metrics
-  in parallel.
-
-- n_cores:
-
-  Integer scalar or NULL. Number of worker processes to use when
-  `parallel = TRUE`. If NULL, an internal default is used.
+  Not used. All series are analyzed at once on one core, which is faster
+  than starting worker processes.
 
 - cache_gws:
 

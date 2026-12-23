@@ -11,7 +11,8 @@ Relaxation is adaptive. At each iteration, the currently most restrictive
 active filter is relaxed, defined as the filter with the lowest pass rate
 among the active filters. This is constrained by the relaxation order given
 in relax_order, which sets which filters are eligible to be relaxed
-and how wavelet relaxation is parameterized.
+and how wavelet relaxation is parameterized. The wavelet criterion is
+switched off when it still admits too few series at its loosest bounds.
 If the pool is still smaller than n_select after relaxation, a
 deterministic fallback selects the n_select realizations with the
 smallest absolute relative mean difference."><meta property="og:description" content="Filters an ensemble of annual WARM realizations against an observed annual
@@ -26,7 +27,8 @@ Relaxation is adaptive. At each iteration, the currently most restrictive
 active filter is relaxed, defined as the filter with the lowest pass rate
 among the active filters. This is constrained by the relaxation order given
 in relax_order, which sets which filters are eligible to be relaxed
-and how wavelet relaxation is parameterized.
+and how wavelet relaxation is parameterized. The wavelet criterion is
+switched off when it still admits too few series at its loosest bounds.
 If the pool is still smaller than n_select after relaxation, a
 deterministic fallback selects the n_select realizations with the
 smallest absolute relative mean difference."></head><body>
@@ -37,7 +39,7 @@ smallest absolute relative mean difference."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -76,7 +78,8 @@ the maximum number of relaxation iterations is reached.</p>
 active filter is relaxed, defined as the filter with the lowest pass rate
 among the active filters. This is constrained by the relaxation order given
 in <code>relax_order</code>, which sets which filters are eligible to be relaxed
-and how wavelet relaxation is parameterized.</p>
+and how wavelet relaxation is parameterized. The wavelet criterion is
+switched off when it still admits too few series at its loosest bounds.</p>
 <p>If the pool is still smaller than <code>n_select</code> after relaxation, a
 deterministic fallback selects the <code>n_select</code> realizations with the
 smallest absolute relative mean difference.</p>
@@ -157,14 +160,9 @@ the observed record length.</p></dd>
 selected realizations and return them in <code>plots</code>.</p></dd>
 
 
-<dt id="arg-parallel">parallel<a class="anchor" aria-label="anchor" href="#arg-parallel"></a></dt>
-<dd><p>Logical scalar. If TRUE, allows spectral metrics to be
-computed in parallel inside <code><a href="compute_spectral_metrics.html">compute_spectral_metrics()</a></code>.</p></dd>
-
-
-<dt id="arg-n-cores">n_cores<a class="anchor" aria-label="anchor" href="#arg-n-cores"></a></dt>
-<dd><p>Integer scalar or NULL. Number of worker processes to use for
-parallel execution. If NULL, an internal default is used.</p></dd>
+<dt id="arg-parallel-n-cores">parallel, n_cores<a class="anchor" aria-label="anchor" href="#arg-parallel-n-cores"></a></dt>
+<dd><p>Not used. All series are analyzed at once on one core,
+which is faster than starting worker processes.</p></dd>
 
 
 <dt id="arg-cache-gws">cache_gws<a class="anchor" aria-label="anchor" href="#arg-cache-gws"></a></dt>
@@ -173,13 +171,14 @@ spectra for diagnostics; this can increase memory use.</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
-<dd><p>Logical scalar. If TRUE, logs setup information, per iteration
-pass rates, and relaxation actions.</p></dd>
+<dd><p>Logical scalar. If TRUE, logs a short summary: the bounds
+that were relaxed, the pass rate of each criterion, and how many candidates
+pass. The single relaxation steps are in <code>diagnostics$relax_log</code>.</p></dd>
 
 
 <dt id="arg-plot-style">plot_style<a class="anchor" aria-label="anchor" href="#arg-plot-style"></a></dt>
 <dd><p>Optional presentation list; see the Plot styles section of
-<code><a href="export_weather_plot.html">export_weather_plot</a></code>. Default NULL preserves existing styling.</p></dd>
+<code><a href="export_weather_plot.html">export_weather_plot</a></code>. Default NULL uses the package's design.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -237,7 +236,7 @@ the moment criteria less often purely through its larger sampling error.</p>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 2.2.2. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 3.0.0. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

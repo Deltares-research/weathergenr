@@ -14,7 +14,8 @@ export_weather_plot(
   height = NULL,
   dpi = 300,
   device = NULL,
-  bg = "white"
+  bg = "white",
+  caption = FALSE
 )
 ```
 
@@ -31,8 +32,9 @@ export_weather_plot(
 - width, height:
 
   Positive dimensions in millimetres. Either may be omitted to use that
-  dimension from automatic geometry. Package-produced plots retain their
-  figure family and explicit canvas size; other plots use square panels.
+  dimension from automatic geometry: the page size of a package
+  diagnostic, or square panels for other plots. Without the caption: see
+  `caption`.
 
 - dpi:
 
@@ -45,6 +47,13 @@ export_weather_plot(
 - bg:
 
   Background color. Default white; use "transparent" for transparency.
+
+- caption:
+
+  Whether to draw the figure's caption below it. The page grows by the
+  height of the text and the panels keep their size. Default FALSE; see
+  [`figure_captions()`](https://deltares-research.github.io/weathergenr/reference/figure_captions.md)
+  for the text itself.
 
 ## Value
 
@@ -59,36 +68,51 @@ Plotting entry points accept `plot_style = NULL` or a named list with:
   A partial
   [`ggplot2::theme()`](https://ggplot2.tidyverse.org/reference/theme.html).
   Applied after local settings, so unspecified layout choices survive.
-  Explicit font sizes win over automatic export scaling. No global theme
-  or options are changed.
+  Explicit font sizes win over automatic export scaling. A blank
+  `plot.title` hides the title of the figure, not the headings of its
+  panels. No global theme or options are changed.
 
 - colors:
 
   A named character vector, with any of `observed`, `simulated`,
   `reference`, `baseline`, or `perturbed`. Observed covers measured
-  series; simulated covers ensemble summaries, monochrome members and
-  ribbons; reference covers identity/zero guides, significance
-  thresholds, contours and cone-of-influence lines. Baseline and
-  perturbed apply to the paired climate perturbation plots. Omitted
-  roles retain each plot's original colors, which can differ between
-  figures. Invisible layout points do not carry semantic colors.
+  series and the agreement and zero lines of comparisons; simulated
+  covers points, ensemble summaries, monochrome members and ribbons;
+  reference covers significance thresholds and the limit of reliable
+  wavelet periods. Baseline and perturbed apply to the paired climate
+  perturbation plots. Omitted roles retain each plot's original colors,
+  which can differ between figures.
 
 - ensemble_palette:
 
-  Color vector interpolated across realization IDs in the evaluation
-  monthly-cycle plot, or used for the scenarios in
+  Color vector for the realizations in `warm_annual_precip`,
+  interpolated when there are more realizations than colors, or for the
+  scenarios in
   [`plot_perturbation_ensemble()`](https://deltares-research.github.io/weathergenr/reference/plot_perturbation_ensemble.md).
   Omitted roles use each plot's default colors.
 
 - power_palette:
 
-  Color vector interpolated across log2 wavelet power. Existing limits,
-  squishing and white missing-value cells are preserved. Omitted: retain
-  the existing viridis C scale.
+  Color vector interpolated across log2 wavelet power. Omitted: the
+  viridis C scale.
 
 These are presentation settings only. YAML parsing and any
 consumer-specific translation belong to the caller. Unknown fields and
 color roles are errors.
+
+## Saved diagnostics
+
+[`generate_weather()`](https://deltares-research.github.io/weathergenr/reference/generate_weather.md),
+[`evaluate_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/evaluate_weather_generator.md)
+and
+[`run_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/run_weather_generator.md)
+save their diagnostics at fixed page sizes with 7 pt labels: 180 mm wide
+or less. A page grows with its number of panels, so that panels and text
+keep the same proportion. Figures of one type share their panel
+proportions, and all figures share their line widths and point sizes.
+The figures are the returned plots. Their captions are written to
+`figure_captions.md` in the same folder, and also below each figure with
+`plot_caption = TRUE`.
 
 ## Examples
 

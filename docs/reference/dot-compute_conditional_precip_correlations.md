@@ -1,6 +1,9 @@
 # Conditional precip-X correlations within each grid
 
-Conditional precip-X correlations within each grid
+Days are split into wet and dry on their actual precipitation. Monthly
+means are then subtracted within the days of each regime, so a
+correlation reflects day-to-day departures and not the seasonal cycle of
+that regime.
 
 ## Usage
 
@@ -12,7 +15,6 @@ Conditional precip-X correlations within each grid
   wet_def = c("gt0", "monthly_quantile"),
   use_anom = TRUE,
   use_log_precip_on_wet = TRUE,
-  method = "pearson",
   min_pairs = 50
 )
 ```
@@ -21,7 +23,7 @@ Conditional precip-X correlations within each grid
 
 - data:
 
-  Data frame with daily values and `date`/`id` columns.
+  Data frame with daily values and `date`/`id`/`mon` columns.
 
 - variables:
 
@@ -38,16 +40,12 @@ Conditional precip-X correlations within each grid
 
 - use_anom:
 
-  Logical; subtract monthly means before correlation.
+  Logical; subtract the monthly means of the regime's days before
+  correlation.
 
 - use_log_precip_on_wet:
 
   Logical; apply `log1p` to precip on wet days.
-
-- method:
-
-  Correlation method passed to
-  [`stats::cor`](https://rdrr.io/r/stats/cor.html).
 
 - min_pairs:
 

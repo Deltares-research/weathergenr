@@ -28,8 +28,12 @@ create_all_diagnostic_plots(
 
 - plot_config:
 
-  List of plotting configuration options (theme, alpha, colors,
-  subtitle).
+  List of plotting settings. Recognized entries are `dpi`, `device`,
+  `plot_style`, `plot_caption` (draw the caption below each saved
+  figure) and `wet_rule`, the wet-day definition as worded in the
+  captions, such as `"precipitation above 1 mm/day"`, and
+  `variable_labels`, names for the variables, named by variable. All are
+  optional.
 
 - variables:
 
@@ -38,12 +42,13 @@ create_all_diagnostic_plots(
 
 - show_title:
 
-  Logical; if `TRUE`, titles/subtitles are added to plots where
-  supported.
+  Logical; if `TRUE`, adds a title above each figure.
 
 - save_plots:
 
-  Logical; if `TRUE`, plots are written to `out_dir`.
+  Logical; if `TRUE`, writes the figures and their captions to
+  `out_dir`; see the Saved diagnostics section of
+  [`export_weather_plot`](https://deltares-research.github.io/weathergenr/reference/export_weather_plot.md).
 
 - out_dir:
 
@@ -58,7 +63,7 @@ create_all_diagnostic_plots(
 
   Optional presentation list; see the Plot styles section of
   [`export_weather_plot`](https://deltares-research.github.io/weathergenr/reference/export_weather_plot.md).
-  Default NULL preserves existing styling.
+  Default NULL uses the package's design.
 
 ## Value
 
@@ -74,15 +79,9 @@ downstream plotting.
 
 ``` r
 if (FALSE) { # \dontrun{
-  plot_data <- list()
-  plot_config <- list(
-    subtitle = "Example",
-    alpha = 0.4,
-    colors = c(Observed = "blue3", Simulated = "gray40")
-  )
   plots <- create_all_diagnostic_plots(
     plot_data = plot_data,
-    plot_config = plot_config,
+    plot_config = list(dpi = 300),
     variables = c("precip", "temp"),
     show_title = FALSE,
     save_plots = FALSE,

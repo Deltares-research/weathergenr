@@ -24,10 +24,13 @@ weather with the historical record.
 ## How it works
 
 The generator combines year-to-year climate variability with daily
-weather resampling. It is designed to represent seasonality, wet and dry
-spells, and relationships between variables and locations. Generated
-sequences provide alternative realizations of climate variability; they
-are not forecasts.
+weather resampling. An annual model simulates the main patterns of wet
+and dry years over the area, so that different parts can be wet in
+different years. A daily step then builds each year from observed days.
+The generator is designed to represent seasonality, wet and dry spells,
+and relationships between variables and locations. Generated sequences
+provide alternative realizations of climate variability; they are not
+forecasts.
 
 For climate stress testing, first generate and evaluate weather under
 historical conditions. Then apply controlled climate changes in a
@@ -58,7 +61,10 @@ A typical workflow is:
     calendar, excluding 29 February.
 2.  **Generate an ensemble.** Create multiple weather sequences with
     [`run_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/run_weather_generator.md).
-3.  **Evaluate the results.** Check the statistics and diagnostics that
+3.  **Evaluate the results.**
+    [`run_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/run_weather_generator.md)
+    also compares the ensemble with the observed record. Check the
+    figures and the table `ensemble_check.csv` for the statistics that
     matter for your application, including seasonality, spell lengths
     and spatial relationships.
 4.  **Build climate change scenarios.** Use
@@ -82,6 +88,16 @@ outcome.
 - [Climate
   perturbations](https://deltares-research.github.io/weathergenr/articles/climate_perturbation.html)
   — setting up climate stress scenarios and their required inputs.
+- [Perturbation
+  parameters](https://deltares-research.github.io/weathergenr/articles/perturbation_parameters.html)
+  — how the settings for variability, extremes and gradual change shape
+  a scenario.
+- [Sample
+  climates](https://github.com/Deltares-research/weathergenr/blob/main/inst/extdata/climates/README.md)
+  — daily weather for eight contrasting climates, to try the generator
+  on.
+- [Changes](https://deltares-research.github.io/weathergenr/news/index.html)
+  — what is new in each version, and what to check when you upgrade.
 - [Function
   reference](https://deltares-research.github.io/weathergenr/reference/index.html)
   — arguments, data formats and available tools.

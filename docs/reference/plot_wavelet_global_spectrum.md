@@ -43,7 +43,7 @@ plot_wavelet_global_spectrum(
 
   Optional presentation list; see the Plot styles section of
   [`export_weather_plot`](https://deltares-research.github.io/weathergenr/reference/export_weather_plot.md).
-  Default NULL preserves existing styling.
+  Default NULL uses the package's design.
 
 ## Value
 

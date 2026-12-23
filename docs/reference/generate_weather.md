@@ -4,8 +4,9 @@ Generates stochastic gridded daily weather by coupling an annual-scale
 low-frequency generator with daily-scale resampling and persistence
 logic. The workflow combines:
 
-- Wavelet Autoregressive Modeling (WARM) on an annual aggregate of
-  `warm_var` to simulate low-frequency variability,
+- principal components of annual `warm_var` over the grid cells, and
+  Wavelet Autoregressive Modeling (WARM) of each leading component to
+  simulate low-frequency variability,
 
 - annual K-nearest-neighbor (KNN) matching to select historical analogue
   years,
@@ -40,8 +41,8 @@ generate_weather(
   warm_filter_bounds = list(),
   relax_order = c("wavelet", "sd", "tail_low", "tail_high", "mean"),
   relax_priority = NULL,
-  annual_knn_n = 120,
-  wet_q = 0.3,
+  annual_knn_n = NULL,
+  wet_q = 0.2,
   extreme_q = 0.8,
   dry_spell_factor = rep(1, 12),
   wet_spell_factor = rep(1, 12),
@@ -54,7 +55,10 @@ generate_weather(
   plot_dpi = 300,
   plot_device = NULL,
   plot_style = NULL,
-  return_plots = FALSE
+  return_plots = FALSE,
+  obs_period = NULL,
+  plot_caption = FALSE,
+  n_components = 3
 )
 ```
 
@@ -161,8 +165,10 @@ generate_weather(
 
 - annual_knn_n:
 
-  Integer number of historical analogue years considered in the annual
-  KNN step of the disaggregation.
+  Deprecated and ignored, with a warning when supplied. The annual KNN
+  step now gives each of the nearest observed years its exact weight
+  instead of drawing years at random; see
+  [`resample_weather_dates`](https://deltares-research.github.io/weathergenr/reference/resample_weather_dates.md).
 
 - wet_q:
 
@@ -188,10 +194,15 @@ generate_weather(
   Note these are not independent of wet-day frequency: in a Markov
   chain, time spent dry and time spent wet must trade off, so
   lengthening dry spells alone lowers the wet-day fraction (on the
-  packaged example, a `dry_spell_factor` of 2 lowers it by about 10
-  percent). That is a property of the chain rather than an artefact.
-  Adjust both factors together to lengthen spells while holding the
-  wet-day fraction roughly fixed.
+  packaged example, a `dry_spell_factor` of 2 lowers it by about 14
+  percent), and with it mean precipitation. That is a property of the
+  chain rather than an artefact, and nothing later in the generator
+  corrects it. Adjust both factors together to lengthen spells while
+  holding the wet-day fraction roughly fixed.
+
+  Both factors act on the spells of the area average, as classified by
+  `wet_q`. Spells in single grid cells change by less, and by less again
+  on larger domains.
 
 - out_dir:
 
@@ -220,16 +231,14 @@ generate_weather(
 
 - save_plots:
 
-  Logical; if `TRUE`, writes plot to `out_dir`.
+  Logical; if `TRUE`, writes plot to `out_dir`. See the Saved
+  diagnostics section of
+  [`export_weather_plot`](https://deltares-research.github.io/weathergenr/reference/export_weather_plot.md).
 
 - plot_dpi:
 
   Numeric; raster resolution for the diagnostic plots this function
-  writes (default 300). Ignored when `save_plots = FALSE`. Matches the
-  argument of the same name on
-  [`evaluate_weather_generator`](https://deltares-research.github.io/weathergenr/reference/evaluate_weather_generator.md);
-  before it existed here, the four figures written by this function
-  ignored the setting entirely.
+  writes (default 300). Ignored when `save_plots = FALSE`.
 
 - plot_device:
 
@@ -251,10 +260,37 @@ generate_weather(
 - return_plots:
 
   Logical; if TRUE, add a named `plots` list containing
-  `obs_power_spectra`, `warm_annual_precip`, `warm_annual_stats`, and
-  `warm_annual_wavelet`. Works independently of `save_plots`; FALSE
+  `obs_power_spectra`, `warm_annual_precip`, `warm_annual_stats`,
+  `warm_annual_wavelet`, and `warm_annual_components` (not with
+  `n_components = 0`). Works independently of `save_plots`; FALSE
   preserves the original return shape and avoids plot construction when
   saving is also disabled.
+
+- obs_period:
+
+  Observed years to use, as `c(first, last)`, for example
+  `c(1991, 2020)`. Both years are included and follow
+  `year_start_month`: with `year_start_month = 10`, year 1991 runs from
+  October 1990 to September 1991. Every year in the range must be
+  complete, and the range must span at least 16 years. `NULL` (default)
+  uses the longest run of complete years. When `n_years` is `NULL`, the
+  simulation is as long as this period.
+
+- plot_caption:
+
+  Logical; if TRUE, also draw each caption below its saved figure. The
+  captions are always written to `figure_captions.md`; see
+  [`figure_captions`](https://deltares-research.github.io/weathergenr/reference/figure_captions.md).
+  Default FALSE.
+
+- n_components:
+
+  Integer. Number of principal components of annual `warm_var` to
+  simulate; default 3. Fewer are used when the grid cells or years
+  support fewer, so a single grid cell always uses one. Use 0 to leave
+  out the principal components: WARM then simulates the area average,
+  and analogue years are chosen by the area average alone, as in
+  Steinschneider & Brown (2013).
 
 ## Value
 
@@ -271,6 +307,15 @@ A list with:
   Vector of class `Date` giving the simulated daily time axis (Feb 29
   excluded).
 
+- plots:
+
+  Only with `return_plots = TRUE`: the named list of figures described
+  under that argument.
+
+The output holds dates, not weather values.
+[`prepare_evaluation_data`](https://deltares-research.github.io/weathergenr/reference/prepare_evaluation_data.md)
+turns them into daily values per grid cell.
+
 ## Details
 
 **Calendar handling (robust Gregorian input):** Inputs may be on the
@@ -285,20 +330,37 @@ downstream processing and outputs therefore use a 365-day calendar.
     calendar/water-year indices, and build a historical dates table used
     for KNN matching and Markov chain sequencing.
 
-2.  **Annual WARM simulation:** Aggregate historical daily data to
-    annual means (by water year if applicable), run wavelet analysis on
-    the annual series, simulate candidate annual traces via
+2.  **Annual WARM simulation:** Aggregate `warm_var` to annual means per
+    grid cell (by water year if applicable), standardize each cell, and
+    take the leading `n_components` principal components. For each
+    component, run the wavelet analysis, simulate candidate annual
+    traces via
     [`simulate_warm`](https://deltares-research.github.io/weathergenr/reference/simulate_warm.md),
     and subset traces using
     [`filter_warm_pool`](https://deltares-research.github.io/weathergenr/reference/filter_warm_pool.md).
+    The components are simulated independently.
 
-3.  **Daily disaggregation:** For each realization, call
+3.  **Analogue years:** For each simulated year, select the observed
+    years whose component scores are closest over all components.
+    Components keep their variance, so the leading ones count most.
+
+4.  **Daily disaggregation:** For each realization, call
     [`resample_weather_dates`](https://deltares-research.github.io/weathergenr/reference/resample_weather_dates.md)
     to generate a simulated sequence of historical analogue dates (in
     the internal 365-day calendar).
 
-4.  **Output construction:** Map resampled internal dates back to
+5.  **Output construction:** Map resampled internal dates back to
     historical observation dates (`dateo`) and return simulated dates.
+
+**Principal components of the annual field:** Steinschneider & Brown
+(2013) simulate one annual series, the area average. It can't tell a
+year that is wet in one part of the domain from a year that is wet in
+another. Several components keep such differences. The first component
+is close to the area average; on a domain of a few neighbouring cells it
+explains nearly all variance, and further components change little
+there. Three components are the default: tests on eight climates and
+grids of 5 x 5 to 15 x 15 cells needed at least two, and more than three
+gave no further gain.
 
 **WARM, and how it relates to Steinschneider & Brown (2013):** The
 annual generator follows the wavelet autoregressive model (WARM) of Kwon
@@ -328,22 +390,40 @@ record yields `D1`, `D2`, `S2` and no band plays that role.
 Significance is therefore *not* used to select components, for two
 reasons. There is no residual term to relegate a non-significant band
 to, so dropping one would discard variance rather than reclassify it –
-on the packaged example `D1` carries 23 percent of the total. And on
-records of this length the CWT global-power test against a red-noise
-background detects nothing at any conventional level, so a selection
-rule would either never fire or would collapse the model to a single
-ARMA on the whole series, discarding the scale structure the method
-exists to represent.
+in the area average of the packaged example `D1` carries about a fifth
+of the total. And on records of this length the CWT global-power test
+against a red-noise background detects nothing at any conventional
+level, so a selection rule would either never fire or would collapse the
+model to a single ARMA on the whole series, discarding the scale
+structure the method exists to represent.
 
 Note that MODWT MRA components are additive but not orthogonal, so their
 variances do not sum to the total; on the packaged example the
-cross-covariance accounts for 18 percent.
+cross-covariance accounts for about a fifth.
 [`simulate_warm`](https://deltares-research.github.io/weathergenr/reference/simulate_warm.md)
 corrects for this when recombining simulated components.
 
 Daily disaggregation currently requires `vars` to include `"precip"` and
 `"temp"`, which are used as precipitation and temperature drivers in
 KNN + Markov resampling.
+
+## Saved files
+
+The function writes these files to `out_dir`:
+
+- `resampled_dates.csv`:
+
+  `resampled`, the observed date behind each simulated day, with one
+  column per realization.
+
+- `sim_dates.csv`:
+
+  `dates`, the simulated date of each row.
+
+- `*.png` and `figure_captions.md`:
+
+  Only with `save_plots = TRUE`: the figures named under `return_plots`
+  and their captions.
 
 ## References
 
@@ -358,33 +438,44 @@ multisite weather generator with low-frequency variability for use in
 climate risk assessments. *Water Resources Research*, 49(11), 7205-7220.
 [doi:10.1002/wrcr.20528](https://doi.org/10.1002/wrcr.20528)
 
+## See also
+
+[`run_weather_generator`](https://deltares-research.github.io/weathergenr/reference/run_weather_generator.md)
+to generate and evaluate in one call,
+[`prepare_evaluation_data`](https://deltares-research.github.io/weathergenr/reference/prepare_evaluation_data.md)
+for daily values, and
+[`evaluate_weather_generator`](https://deltares-research.github.io/weathergenr/reference/evaluate_weather_generator.md).
+
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-# obs_data: list of grid-cell data.frames with columns precip/temp
-# obs_grid: data.frame with xind/yind/x/y
-# obs_dates: Date vector aligned with rows of each obs_data[[i]]
+# \donttest{
+nc_file <- system.file("extdata", "ntoum_era5_data.nc", package = "weathergenr")
+obs <- read_netcdf(nc_file)
+
+# A small candidate pool keeps the example quick; use the default or more
 out <- generate_weather(
-  obs_data = obs_data,
-  obs_grid = obs_grid,
-  obs_dates = obs_dates,
+  obs_data = obs$data,
+  obs_grid = obs$grid,
+  obs_dates = obs$date,
   vars = c("precip", "temp"),
+  n_years = 20,
   start_year = 2020,
-  n_years = 30,
-  year_start_month = 10,
-  n_realizations = 20,
-  warm_var = "precip",
-  warm_signif = 0.90,
-  warm_pool_size = 5000,
-  annual_knn_n = 120,
-  wet_q = 0.30,
-  extreme_q = 0.80,
+  n_realizations = 2,
+  warm_pool_size = 500,
   out_dir = tempdir(),
-  seed = 123,
-  parallel = TRUE,
-  n_cores = 4,
-  verbose = TRUE
+  save_plots = FALSE,
+  seed = 123
 )
-} # }
+head(out$resampled)
+#> # A tibble: 6 × 2
+#>   rlz_1      rlz_2     
+#>   <date>     <date>    
+#> 1 2018-01-01 2012-01-01
+#> 2 2018-01-06 2012-01-02
+#> 3 2018-01-05 2012-01-02
+#> 4 2018-01-03 2012-01-03
+#> 5 2018-01-04 2012-01-07
+#> 6 2018-01-07 2002-01-07
+# }
 ```

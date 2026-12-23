@@ -23,7 +23,7 @@
 
     <a class="navbar-brand me-2" href="index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,7 +65,7 @@
 <div class="section level2">
 <h2 id="how-it-works">How it works<a class="anchor" aria-label="anchor" href="#how-it-works"></a>
 </h2>
-<p>The generator combines year-to-year climate variability with daily weather resampling. It is designed to represent seasonality, wet and dry spells, and relationships between variables and locations. Generated sequences provide alternative realizations of climate variability; they are not forecasts.</p>
+<p>The generator combines year-to-year climate variability with daily weather resampling. An annual model simulates the main patterns of wet and dry years over the area, so that different parts can be wet in different years. A daily step then builds each year from observed days. The generator is designed to represent seasonality, wet and dry spells, and relationships between variables and locations. Generated sequences provide alternative realizations of climate variability; they are not forecasts.</p>
 <p>For climate stress testing, first generate and evaluate weather under historical conditions. Then apply controlled climate changes in a separate perturbation step. This lets you explore conditions that would challenge a water system without tying the assessment to a single climate projection.</p>
 </div>
 <div class="section level2">
@@ -83,7 +83,7 @@
 <li>
 <strong>Generate an ensemble.</strong> Create multiple weather sequences with <code><a href="reference/run_weather_generator.html">run_weather_generator()</a></code>.</li>
 <li>
-<strong>Evaluate the results.</strong> Check the statistics and diagnostics that matter for your application, including seasonality, spell lengths and spatial relationships.</li>
+<strong>Evaluate the results.</strong> <code><a href="reference/run_weather_generator.html">run_weather_generator()</a></code> also compares the ensemble with the observed record. Check the figures and the table <code>ensemble_check.csv</code> for the statistics that matter for your application, including seasonality, spell lengths and spatial relationships.</li>
 <li>
 <strong>Build climate change scenarios.</strong> Use <code><a href="reference/run_climate_perturbations.html">run_climate_perturbations()</a></code> to perturb an ensemble and save the seasonal, annual and return-level comparison figures. Use <code><a href="reference/apply_climate_perturbations.html">apply_climate_perturbations()</a></code> for a single realization, then run your impact model on the resulting weather.</li>
 </ol>
@@ -97,6 +97,12 @@
 <a href="https://deltares-research.github.io/weathergenr/articles/getting_started.html">Getting started</a> — a worked generation and evaluation example.</li>
 <li>
 <a href="https://deltares-research.github.io/weathergenr/articles/climate_perturbation.html">Climate perturbations</a> — setting up climate stress scenarios and their required inputs.</li>
+<li>
+<a href="https://deltares-research.github.io/weathergenr/articles/perturbation_parameters.html">Perturbation parameters</a> — how the settings for variability, extremes and gradual change shape a scenario.</li>
+<li>
+<a href="https://github.com/Deltares-research/weathergenr/blob/main/inst/extdata/climates/README.md" class="external-link">Sample climates</a> — daily weather for eight contrasting climates, to try the generator on.</li>
+<li>
+<a href="https://deltares-research.github.io/weathergenr/news/index.html">Changes</a> — what is new in each version, and what to check when you upgrade.</li>
 <li>
 <a href="https://deltares-research.github.io/weathergenr/reference/index.html">Function reference</a> — arguments, data formats and available tools.</li>
 </ul>
@@ -151,7 +157,7 @@
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 2.2.2. See the <a href="news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 3.0.0. See the <a href="news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

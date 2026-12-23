@@ -9,10 +9,7 @@ analyzed on that grid and is scored using:
 correlation between log transformed spectra, and
 significant peak match fraction and magnitude agreement.
 
-
-If parallel = TRUE, the per realization computation can run in parallel.
-Parallel execution uses a PSOCK cluster created by the base parallel package,
-which is typically the most portable option across operating systems."><meta property="og:description" content="Computes wavelet based spectral similarity metrics between an observed annual
+"><meta property="og:description" content="Computes wavelet based spectral similarity metrics between an observed annual
 series and each realization in a simulated ensemble.
 The observed series is analyzed once to obtain a period grid, an observed
 global wavelet spectrum, a significance curve, and a set of significant peaks.
@@ -22,10 +19,7 @@ analyzed on that grid and is scored using:
 correlation between log transformed spectra, and
 significant peak match fraction and magnitude agreement.
 
-
-If parallel = TRUE, the per realization computation can run in parallel.
-Parallel execution uses a PSOCK cluster created by the base parallel package,
-which is typically the most portable option across operating systems."></head><body>
+"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -33,7 +27,7 @@ which is typically the most portable option across operating systems."></head><b
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -55,7 +49,7 @@ which is typically the most portable option across operating systems."></head><b
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Compute spectral metrics for an ensemble of realizations</h1>
-      <small class="dont-index">Source: <a href="https://github.com/Deltares-research/weathergenr/blob/HEAD/R/warm_filtering.R" class="external-link"><code>R/warm_filtering.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/Deltares-research/weathergenr/blob/HEAD/R/warm_filter_metrics.R" class="external-link"><code>R/warm_filter_metrics.R</code></a></small>
       <div class="d-none name"><code>compute_spectral_metrics.Rd</code></div>
     </div>
 
@@ -68,10 +62,7 @@ The grid is limited to periods inside the cone of influence of the shorter of
 the observed and simulated series. Each simulated realization is then
 analyzed on that grid and is scored using:</p><ol><li><p>correlation between log transformed spectra, and</p></li>
 <li><p>significant peak match fraction and magnitude agreement.</p></li>
-</ol><p>If <code>parallel = TRUE</code>, the per realization computation can run in parallel.
-Parallel execution uses a PSOCK cluster created by the base parallel package,
-which is typically the most portable option across operating systems.</p>
-    </div>
+</ol></div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
@@ -134,14 +125,9 @@ absolute log ratio.</p></dd>
 log transforms and ratios.</p></dd>
 
 
-<dt id="arg-parallel">parallel<a class="anchor" aria-label="anchor" href="#arg-parallel"></a></dt>
-<dd><p>Logical scalar. If TRUE, compute per realization spectra and
-metrics in parallel.</p></dd>
-
-
-<dt id="arg-n-cores">n_cores<a class="anchor" aria-label="anchor" href="#arg-n-cores"></a></dt>
-<dd><p>Integer scalar or NULL. Number of worker processes to use when
-<code>parallel = TRUE</code>. If NULL, an internal default is used.</p></dd>
+<dt id="arg-parallel-n-cores">parallel, n_cores<a class="anchor" aria-label="anchor" href="#arg-parallel-n-cores"></a></dt>
+<dd><p>Not used. All series are analyzed at once on one core,
+which is faster than starting worker processes.</p></dd>
 
 
 <dt id="arg-cache-gws">cache_gws<a class="anchor" aria-label="anchor" href="#arg-cache-gws"></a></dt>
@@ -191,7 +177,7 @@ and observed spectrum summary statistics.</p></dd>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 2.2.2. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 3.0.0. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

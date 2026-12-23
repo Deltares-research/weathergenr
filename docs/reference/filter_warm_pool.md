@@ -15,7 +15,9 @@ Relaxation is adaptive. At each iteration, the currently most
 restrictive active filter is relaxed, defined as the filter with the
 lowest pass rate among the active filters. This is constrained by the
 relaxation order given in `relax_order`, which sets which filters are
-eligible to be relaxed and how wavelet relaxation is parameterized.
+eligible to be relaxed and how wavelet relaxation is parameterized. The
+wavelet criterion is switched off when it still admits too few series at
+its loosest bounds.
 
 If the pool is still smaller than `n_select` after relaxation, a
 deterministic fallback selects the `n_select` realizations with the
@@ -94,16 +96,10 @@ filter_warm_pool(
   Logical scalar. If TRUE, compute diagnostic plots for the selected
   realizations and return them in `plots`.
 
-- parallel:
+- parallel, n_cores:
 
-  Logical scalar. If TRUE, allows spectral metrics to be computed in
-  parallel inside
-  [`compute_spectral_metrics()`](https://deltares-research.github.io/weathergenr/reference/compute_spectral_metrics.md).
-
-- n_cores:
-
-  Integer scalar or NULL. Number of worker processes to use for parallel
-  execution. If NULL, an internal default is used.
+  Not used. All series are analyzed at once on one core, which is faster
+  than starting worker processes.
 
 - cache_gws:
 
@@ -112,14 +108,15 @@ filter_warm_pool(
 
 - verbose:
 
-  Logical scalar. If TRUE, logs setup information, per iteration pass
-  rates, and relaxation actions.
+  Logical scalar. If TRUE, logs a short summary: the bounds that were
+  relaxed, the pass rate of each criterion, and how many candidates
+  pass. The single relaxation steps are in `diagnostics$relax_log`.
 
 - plot_style:
 
   Optional presentation list; see the Plot styles section of
   [`export_weather_plot`](https://deltares-research.github.io/weathergenr/reference/export_weather_plot.md).
-  Default NULL preserves existing styling.
+  Default NULL uses the package's design.
 
 ## Value
 

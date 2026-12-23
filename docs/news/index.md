@@ -1,5 +1,376 @@
 # Changelog
 
+## weathergenr 3.0.0
+
+This version changes generated weather, some defaults and the evaluation
+tables. Results differ from those of 2.2.2 for the same seed and
+settings, so review the evaluation of your own data before you replace
+an existing ensemble.
+
+### Upgrade guide
+
+- **Compare ensembles by their evaluation, not by seed.** The annual
+  model and the daily resampling both changed.
+- **Set `wet_q = 0.3` in
+  [`generate_weather()`](https://deltares-research.github.io/weathergenr/reference/generate_weather.md)**
+  if you relied on the old default.
+  [`run_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/run_weather_generator.md)
+  always took `wet_q` from `config`; without the entry it now uses 0.2.
+- **Set `n_components = 0`** to simulate the area average alone, as
+  before.
+- **Remove `annual_knn_n`.** It is ignored, with a warning.
+- **Replace code that reads `rank`, `overall_score` or `mae_*`** from
+  `attr(out, "fit_summary")`. The table now has one row per statistic
+  and one column per realization. The realizations are no longer ranked,
+  and there is no replacement for the rank.
+- **Set `wet_threshold = NULL`** in the evaluation for the previous
+  definition of a wet day, or another number when precipitation is not
+  in mm/day.
+- **Read `attr(out, "statistics")`** instead of the data or layers of a
+  returned figure. Most figures now consist of several panels.
+- **Expect new files in `out_dir`:** `ensemble_check.csv`,
+  `fit_summary.csv`, and with saved figures also
+  `warm_annual_components.png` and `figure_captions.md`.
+
+### Breaking changes
+
+- [`generate_weather()`](https://deltares-research.github.io/weathergenr/reference/generate_weather.md)
+  now simulates several principal components of annual precipitation (or
+  `warm_var`) over the grid cells instead of one area average, each with
+  its own WARM simulation, and picks the observed years closest over all
+  components. Years that are wet in different parts of the domain are
+  kept apart, so year-to-year variability of the area average and
+  differences between cells are closer to the observed record on large
+  grids. The new argument `n_components`, also `config$n_components` in
+  [`run_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/run_weather_generator.md),
+  sets the number of components and defaults to 3; a single grid cell
+  uses one. The WARM figures show the area average implied by the
+  components.
+- Daily resampling in
+  [`generate_weather()`](https://deltares-research.github.io/weathergenr/reference/generate_weather.md)
+  and
+  [`resample_weather_dates()`](https://deltares-research.github.io/weathergenr/reference/resample_weather_dates.md)
+  now scales precipitation and temperature differences by their monthly
+  standard deviations, so results no longer depend on the temperature
+  unit and temperature counts as much as precipitation. Candidate days
+  from the observed year of the previous day are selected before the
+  nearest-neighbour step. A neighbour from another year was previously
+  replaced by a random day.
+- `annual_knn_n` is deprecated and ignored in
+  [`generate_weather()`](https://deltares-research.github.io/weathergenr/reference/generate_weather.md)
+  and
+  [`resample_weather_dates()`](https://deltares-research.github.io/weathergenr/reference/resample_weather_dates.md),
+  with a warning when supplied. The nearest observed years are now
+  weighted exactly by their rank instead of being drawn at random, which
+  is faster and removes a source of random noise.
+- [`generate_weather()`](https://deltares-research.github.io/weathergenr/reference/generate_weather.md)
+  now defaults to `wet_q = 0.2`, the default of
+  [`resample_weather_dates()`](https://deltares-research.github.io/weathergenr/reference/resample_weather_dates.md)
+  and
+  [`evaluate_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/evaluate_weather_generator.md).
+  It was 0.3.
+- [`evaluate_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/evaluate_weather_generator.md)
+  no longer scores or ranks the realizations. `attr(out, "fit_summary")`
+  loses `rank`, `overall_score` and the `mae_*` columns, and the printed
+  fit table is gone. The score counted every difference from the
+  observed record as an error, although any series of the same climate
+  differs from the record by chance, and it held no annual or multi-year
+  statistic, so the rank said nothing about droughts or wet periods.
+  `fit_summary` now has one row per statistic of the ensemble check
+  below and one column per realization (`rlz_1`, `rlz_2`, …) with its
+  difference from the record, in percent or in the unit of the
+  statistic. `outside_range` names the realizations outside the sampling
+  range of the record.
+- [`evaluate_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/evaluate_weather_generator.md)
+  gains `wet_threshold`, the precipitation above which a day is wet,
+  with a default of 1: a day is wet above 1 mm/day in every grid cell
+  and month. Wet days were previously set by the `wet_q` quantile of
+  each cell and month, which gives every month a similar share of wet
+  days and hides the dry season. Wet-day counts, spell lengths and
+  conditional correlations change. In the `config` of
+  [`run_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/run_weather_generator.md),
+  `list(wet_threshold = NULL)` restores the previous definition.
+- [`evaluate_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/evaluate_weather_generator.md)
+  now measures wet and dry spells on the continuous daily series. Each
+  spell counts once, at its full length, in the month it starts. Spells
+  were previously cut at month ends and joined across consecutive years.
+  Spells cut off by the start or end of the series, or by missing data,
+  are left out. Spell lengths change.
+- [`style_weather_plot()`](https://deltares-research.github.io/weathergenr/reference/style_weather_plot.md)
+  now draws a returned diagnostic again from its data with other colors,
+  theme settings or panel sizes. Changes made to a plot with `+`
+  beforehand are not kept, and plots saved by earlier versions can’t be
+  restyled. Most multi-panel diagnostics are now patchwork objects with
+  lettered panels, so code that reads `plot$data` should use
+  `attr(out, "statistics")` instead.
+- `plot_style` colors: the agreement line of the comparison figures now
+  takes the `observed` color instead of `reference`, and
+  `ensemble_palette` colors the realizations of `warm_annual_precip`
+  instead of `monthly_cycle`, which now shows their range as a band.
+- [`plot_filter_diagnostics()`](https://deltares-research.github.io/weathergenr/reference/plot_filter_diagnostics.md)
+  and
+  [`filter_warm_pool()`](https://deltares-research.github.io/weathergenr/reference/filter_warm_pool.md)
+  now draw the full range of the simulated wavelet spectra: the default
+  of `wavelet_q` and `plot_wavelet_q` is `c(0, 1)`, and 0 and 1 are
+  accepted. It was 0.05 to 0.95 and 0.50 to 0.95.
+
+### New features
+
+#### Generation
+
+- [`generate_weather()`](https://deltares-research.github.io/weathergenr/reference/generate_weather.md)
+  gains `obs_period`, the first and last observed year to use, such as
+  `c(1991, 2020)`.
+  [`run_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/run_weather_generator.md)
+  takes it as `config$obs_period` and applies it to both generation and
+  evaluation. Years follow `year_start_month`, every year in the period
+  must be complete, and the period must span at least 16 years. The
+  default `NULL` still uses the longest run of complete years.
+- [`generate_weather()`](https://deltares-research.github.io/weathergenr/reference/generate_weather.md)
+  draws a new figure, `warm_annual_components`: for each principal
+  component a map of its correlation with the annual series of every
+  grid cell, its share of the variance, and its yearly scores.
+- [`resample_weather_dates()`](https://deltares-research.github.io/weathergenr/reference/resample_weather_dates.md)
+  accepts matrices for `sim_annual_precip` and `obs_annual_precip`, with
+  one row per year and one column per component. Vectors still work.
+- [`evaluate_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/evaluate_weather_generator.md)
+  with `parallel = TRUE` now sends each core only its own realizations
+  instead of all of them, which uses less memory.
+  [`run_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/run_weather_generator.md)
+  still evaluates on one core; `config$parallel` and `config$n_cores`
+  apply to the generation.
+- The log of a run is shorter and reads in the order of the steps. The
+  first line names the package version and build, for example
+  `Starting weathergenr v3.0.0 (build 2026-12-23 14:04 UTC) in sequential mode`;
+  the build is the commit for an installation from GitHub, and otherwise
+  the time the package was built. Lines of the annual model and of the
+  filter start with the principal component they belong to, such as
+  `PC 1/3`. The log reports the significant periods of the area average
+  and of every component, and the progress of the resampling and of the
+  evaluation.
+  [`filter_warm_pool()`](https://deltares-research.github.io/weathergenr/reference/filter_warm_pool.md)
+  writes two or three lines instead of a table for every relaxation
+  step; the single steps are in `diagnostics$relax_log`.
+- Adds daily weather for eight contrasting climates, from hot desert to
+  tropical rainforest, in `inst/extdata/climates`. Each NetCDF file
+  holds precipitation and mean, minimum and maximum temperature for 2 x
+  2 grid cells over 1981–2025, from NASA POWER, and can be read with
+  [`read_netcdf()`](https://deltares-research.github.io/weathergenr/reference/read_netcdf.md).
+  The folder’s `README.md` lists the climates, source and licence, and
+  where to download the same climates for 15 x 15 grid cells.
+- [`filter_warm_pool()`](https://deltares-research.github.io/weathergenr/reference/filter_warm_pool.md)
+  is about seven times faster and selects the same series: 1 s instead
+  of 8 s for 50,000 candidates of 45 years. All candidates are now
+  analyzed at once on one core, so `parallel` and `n_cores` have no
+  effect in
+  [`filter_warm_pool()`](https://deltares-research.github.io/weathergenr/reference/filter_warm_pool.md)
+  and
+  [`compute_spectral_metrics()`](https://deltares-research.github.io/weathergenr/reference/compute_spectral_metrics.md),
+  and `parallel` in
+  [`generate_weather()`](https://deltares-research.github.io/weathergenr/reference/generate_weather.md)
+  applies to the daily resampling only.
+- The daily resampling in
+  [`generate_weather()`](https://deltares-research.github.io/weathergenr/reference/generate_weather.md)
+  and
+  [`resample_weather_dates()`](https://deltares-research.github.io/weathergenr/reference/resample_weather_dates.md)
+  takes about half the time, with the same results.
+
+#### Evaluation
+
+- [`evaluate_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/evaluate_weather_generator.md)
+  returns an ensemble check as `attr(out, "ensemble_check")`. For each
+  statistic of a series as a whole it gives the observed value with its
+  95 percent confidence interval, and the range, median and bias of the
+  realizations. Bias is the median minus the observed value. The table
+  draws no conclusion, because what counts as a good match depends on
+  the study; the numbers of realizations above the observed value and
+  outside the interval are in the returned table. The statistics are the
+  mean, standard deviation and lag-1 correlation of annual
+  precipitation; the driest and wettest year and 3-, 5- and 10-year
+  means; wet and very wet days per year; mean and longest dry and wet
+  spells; the wettest day and wettest 5 days of a year and the wettest
+  day of the series; the annual mean of every other variable and its
+  standard deviation without a linear trend; and heat waves and cold
+  spells. A k-year mean needs an observed record of at least 3k years,
+  and statistics that depend on the length of a series are not compared
+  when the observed and simulated series differ in length.
+- The confidence interval of the ensemble check is the sampling range of
+  the record: the central 95 percent of each statistic over 1000 series
+  of observed years drawn with replacement, each as long as a
+  realization. It shows how far a statistic can differ from the record
+  by chance. Set `seed` to reproduce it.
+- [`evaluate_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/evaluate_weather_generator.md)
+  gains `heat_var`, `cold_var`, `hot_q` and `cold_q` for the heat waves
+  and cold spells of the ensemble check, which are runs of at least 3
+  days above the `hot_q` quantile (default 0.95) or below the `cold_q`
+  quantile (default 0.05) of a grid cell’s observed daily values. The
+  variables default to `temp_max` and `temp_min`, or `temp`; without
+  them the statistics are left out.
+  [`run_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/run_weather_generator.md)
+  takes the four settings from `config`.
+- [`run_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/run_weather_generator.md)
+  now saves the ensemble check and the realization summary in `out_dir`,
+  as `ensemble_check.csv` and `fit_summary.csv`. The files are laid out
+  for reading, with rounded numbers and the 95 percent confidence
+  interval of the observed value. `ensemble_check.csv` adds the range,
+  median and bias of the realizations, and `fit_summary.csv` the number
+  of realizations outside the interval and the difference of each. The
+  returned tables have the full numbers.
+- [`evaluate_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/evaluate_weather_generator.md)
+  also compares very wet days, above the 95th percentile of the observed
+  wet days of each grid cell, and the longest dry and wet spell of each
+  year. They are in the `spell_length` and `wetdry_days_count` tables of
+  `attr(out, "statistics")`, as `stat == "Very wet"` and
+  `type == "longest"`.
+- [`evaluate_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/evaluate_weather_generator.md)
+  returns the statistics behind each diagnostic plot as
+  `attr(out, "statistics")`, a list named like the plots, so a figure of
+  your own no longer has to read them from the layers of a returned
+  plot.
+  [`?evaluate_weather_generator`](https://deltares-research.github.io/weathergenr/reference/evaluate_weather_generator.md)
+  describes each table and the rows its plot uses.
+- [`evaluate_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/evaluate_weather_generator.md)
+  and
+  [`prepare_evaluation_data()`](https://deltares-research.github.io/weathergenr/reference/prepare_evaluation_data.md)
+  are about four times faster together on large grids and need less
+  memory. For 11 realizations of 45 years with 100 of 169 grid cells
+  evaluated, the time fell from 5 minutes to 1 minute 15 seconds,
+  figures included.
+
+#### Climate perturbation
+
+- [`run_climate_perturbations()`](https://deltares-research.github.io/weathergenr/reference/run_climate_perturbations.md)
+  gains `template_path`. With it, each perturbed realization is written
+  to a NetCDF file instead of being kept in memory, so memory use hardly
+  grows with the number of realizations and scenarios, and the function
+  returns the file paths.
+- [`apply_climate_perturbations()`](https://deltares-research.github.io/weathergenr/reference/apply_climate_perturbations.md),
+  [`run_climate_perturbations()`](https://deltares-research.github.io/weathergenr/reference/run_climate_perturbations.md)
+  and
+  [`adjust_precipitation_qm()`](https://deltares-research.github.io/weathergenr/reference/adjust_precipitation_qm.md)
+  are several times faster, with the same results. On 40 grid cells and
+  45 years, one realization and scenario took 0.4 to 1 s instead of 3 to
+  7 s.
+
+#### Figures
+
+- All diagnostic figures of
+  [`generate_weather()`](https://deltares-research.github.io/weathergenr/reference/generate_weather.md)
+  and
+  [`evaluate_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/evaluate_weather_generator.md)
+  have a new design, and the saved figure is now the returned plot.
+  Figures of one type share their page width (up to 180 mm) and panel
+  proportions, and all share 7 pt type, line widths and point sizes.
+  Points show the median realization and bars the full range.
+  `spell_length` shows mean and longest spells on logarithmic axes,
+  `wetdry_days_count` shows dry, wet and very wet days,
+  `warm_annual_stats` adds the driest and wettest means over 3 and 5
+  years, and `warm_annual_wavelet` covers the same periods as
+  `obs_power_spectra`. Figures have no title by default: use
+  `show_title = TRUE` in
+  [`evaluate_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/evaluate_weather_generator.md).
+- The annual precipitation figure of
+  [`evaluate_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/evaluate_weather_generator.md)
+  (`annual_precip`) draws each series in its own panel on shared axes,
+  the observed record first and then one panel per realization, each
+  against the observed mean (line) and range (band). It previously drew
+  every series on one serial-year axis, which invited a year-by-year
+  comparison between series whose years do not correspond.
+- Each diagnostic figure has a short caption for use in a report.
+  [`figure_captions()`](https://deltares-research.github.io/weathergenr/reference/figure_captions.md)
+  returns the captions, and saved figures come with a
+  `figure_captions.md` file. `plot_caption = TRUE` in
+  [`generate_weather()`](https://deltares-research.github.io/weathergenr/reference/generate_weather.md)
+  and
+  [`evaluate_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/evaluate_weather_generator.md),
+  `config$plot_caption` in
+  [`run_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/run_weather_generator.md),
+  or `caption = TRUE` in
+  [`export_weather_plot()`](https://deltares-research.github.io/weathergenr/reference/export_weather_plot.md)
+  also draws the caption below the figure, as wide as the panels. The
+  figures of
+  [`run_climate_perturbations()`](https://deltares-research.github.io/weathergenr/reference/run_climate_perturbations.md),
+  [`plot_perturbation_ensemble()`](https://deltares-research.github.io/weathergenr/reference/plot_perturbation_ensemble.md)
+  and `apply_climate_perturbations(return_plots = TRUE)` have captions
+  too;
+  [`run_climate_perturbations()`](https://deltares-research.github.io/weathergenr/reference/run_climate_perturbations.md)
+  saves them in `figure_captions.md` and gains `plot_caption` to draw
+  them.
+- The climate perturbation figures label precipitation in mm/day, like
+  all other figures.
+- [`plot_wavelet_power()`](https://deltares-research.github.io/weathergenr/reference/plot_wavelet_power.md)
+  labels power in the squared unit of the series, with `unit = "mm/day"`
+  as the default, and gains `signif_level` to name the significance
+  level in the legend.
+- The simulated series in the figure `warm_annual_precip` are more
+  transparent, so the observed series stands out.
+
+#### Documentation
+
+- [`?weathergenr`](https://deltares-research.github.io/weathergenr/reference/weathergenr-package.md)
+  gives an overview of the workflow and the example data. The main
+  functions have examples that run on the packaged data,
+  [`?run_weather_generator`](https://deltares-research.github.io/weathergenr/reference/run_weather_generator.md)
+  lists the settings that `config` accepts, and
+  [`?read_netcdf`](https://deltares-research.github.io/weathergenr/reference/read_netcdf.md)
+  describes the returned list, which it previously described wrongly.
+
+### Bug fixes
+
+- [`apply_climate_perturbations()`](https://deltares-research.github.io/weathergenr/reference/apply_climate_perturbations.md)
+  now names its argument `date` when a grid cell has another number of
+  days. The message named `sim.dates`, which does not exist.
+- `apply_climate_perturbations(diagnostic = TRUE)` now returns one entry
+  per grid cell when the last cell has too few wet days to fit. The list
+  was too short before.
+- [`evaluate_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/evaluate_weather_generator.md)
+  now splits days into wet and dry on their actual precipitation for the
+  conditional correlations (`precip_cond_cor`). It previously applied
+  the wet-day threshold to precipitation after subtracting the monthly
+  mean, so “wet” meant wetter than usual for the month and many rainy
+  days counted as dry. Monthly means are now subtracted within the wet
+  or dry days. The wet and dry correlations change.
+- [`evaluate_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/evaluate_weather_generator.md)
+  now includes every pair of grid cells in the correlations between
+  cells (`crossgrid`). With ten or more evaluated cells it left out
+  pairs such as cells 2 and 10, more than a third of all pairs with 25
+  cells. The figure and its table gain points; the other values do not
+  change.
+- [`filter_warm_pool()`](https://deltares-research.github.io/weathergenr/reference/filter_warm_pool.md)
+  now switches off the wavelet criterion when relaxing it is not enough,
+  as intended. The step had no effect, so the filter ran to its
+  iteration limit and then chose the series with the closest mean,
+  whatever their standard deviation and extremes. Selected series change
+  only when that point was reached.
+- [`run_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/run_weather_generator.md)
+  now passes `config$verbose` to the evaluation, so `verbose = FALSE`,
+  or no `verbose` at all, also silences the evaluation’s messages.
+- `variable_labels` in
+  [`evaluate_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/evaluate_weather_generator.md),
+  also as `config$variable_labels` in
+  [`run_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/run_weather_generator.md),
+  now sets the variable names in the figures. It was accepted but the
+  figures ignored it. Give one label for each variable in `vars`, in the
+  same order or named by variable; other lengths or names are now an
+  error.
+- The conditional precipitation correlation figure (`precip_cond_cor`)
+  leaves out a precipitation regime that has too few days to report a
+  correlation, such as wet days in an arid climate. It previously drew
+  an empty panel with warnings, and
+  [`style_weather_plot()`](https://deltares-research.github.io/weathergenr/reference/style_weather_plot.md)
+  stopped with an error.
+- The annual statistics figure (`warm_annual_stats`) now shows the full
+  difference in lower-tail and upper-tail mass, in percent of the
+  observed value. It drew half the difference for the lower tail and too
+  small a difference for the upper tail. The selection of the series was
+  not affected.
+- [`generate_weather()`](https://deltares-research.github.io/weathergenr/reference/generate_weather.md)
+  and
+  [`simulate_warm()`](https://deltares-research.github.io/weathergenr/reference/simulate_warm.md)
+  no longer pass on “NaNs produced” warnings from fitting the annual
+  model. They came from trial points of the optimizer and did not affect
+  the fitted model. Warnings about non-convergence are still shown.
+
 ## weathergenr 2.2.2
 
 - [`filter_warm_pool()`](https://deltares-research.github.io/weathergenr/reference/filter_warm_pool.md)
@@ -722,15 +1093,14 @@
 
 - [`evaluate_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/evaluate_weather_generator.md)’s
   fit metrics were computed against the wrong observed statistics.
-  [`.summarize_realization_fit()`](https://deltares-research.github.io/weathergenr/reference/dot-summarize_realization_fit.md)
-  filtered the *simulated* side to one statistic but joined the
-  *observed* side unfiltered, so `stat` and `type` were missing from the
-  join keys. Observed `stats.season` holds a `mean`, an `sd` and a
-  `skewness` row per grid-month-variable, and observed `wetdry` holds a
-  `days` and a `spells` row per grid-month-stat – so every simulated
-  mean was differenced against all three observed statistics, and every
-  wet-day count against spell lengths too, with the results averaged
-  together.
+  `.summarize_realization_fit()` filtered the *simulated* side to one
+  statistic but joined the *observed* side unfiltered, so `stat` and
+  `type` were missing from the join keys. Observed `stats.season` holds
+  a `mean`, an `sd` and a `skewness` row per grid-month-variable, and
+  observed `wetdry` holds a `days` and a `spells` row per
+  grid-month-stat – so every simulated mean was differenced against all
+  three observed statistics, and every wet-day count against spell
+  lengths too, with the results averaged together.
 
   Four of the six metrics in `fit_summary` were affected, and with them
   `overall_score` and `rank`. The errors were large and inflated the

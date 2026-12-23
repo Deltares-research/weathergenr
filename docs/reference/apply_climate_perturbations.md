@@ -240,7 +240,10 @@ apply_climate_perturbations(
   365-day years, numbered from the first input month. Both show mean
   daily precipitation (mm/day) and mean temperature (degC), averaged
   across grid cells on paired days. Years with incomplete dates or
-  paired values appear as gaps.
+  paired values appear as gaps. Their captions, see
+  [`figure_captions()`](https://deltares-research.github.io/weathergenr/reference/figure_captions.md),
+  call `data` a realization, so adapt the text if you perturb
+  observations.
 
 - plot_style:
 
@@ -297,5 +300,28 @@ vector and remains accepted.
 
 ## See also
 
+[`run_climate_perturbations()`](https://deltares-research.github.io/weathergenr/reference/run_climate_perturbations.md)
+for several scenarios over an ensemble,
 [`adjust_precipitation_qm()`](https://deltares-research.github.io/weathergenr/reference/adjust_precipitation_qm.md),
 [`calculate_monthly_pet()`](https://deltares-research.github.io/weathergenr/reference/calculate_monthly_pet.md)
+
+## Examples
+
+``` r
+nc_file <- system.file("extdata", "ntoum_era5_data.nc", package = "weathergenr")
+obs <- read_netcdf(nc_file, var = c("precip", "temp", "temp_min", "temp_max"),
+                   keep_leap_day = FALSE)
+
+# 20 percent less rain on wet days and 2 degrees warmer, for two grid cells
+future <- apply_climate_perturbations(
+  data = obs$data[1:2], grid = obs$grid[1:2, ], date = obs$date,
+  precip_mean_factor = rep(0.8, 12), precip_var_factor = rep(1, 12),
+  temp_delta = rep(2, 12), seed = 1, verbose = FALSE
+)
+colMeans(obs$data[[1]])
+#>    precip      temp  temp_min  temp_max 
+#>  7.618749 25.895051 24.315888 27.957239 
+colMeans(future$data[[1]])
+#>    precip      temp  temp_min  temp_max       pet 
+#>  6.094999 27.895051 26.315888 29.957239  2.936906 
+```

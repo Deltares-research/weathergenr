@@ -1,7 +1,13 @@
 # Create diagnostic plots for filtered pool
 
 Internal function used by filter_warm_pool() to create diagnostic plots.
-Shows time series, statistics scatter, and wavelet GWS comparisons.
+Shows time series, relative differences in summary statistics (including
+the driest and wettest means over 3 and 5 consecutive years), and
+wavelet GWS comparisons. Differences in multi-year extremes also reflect
+the length of the series: a longer simulation reaches further extremes
+than a short record. The filter compares spectra only up to the longest
+period the shorter series supports, which can be less than the figure
+shows.
 
 ## Usage
 
@@ -17,8 +23,9 @@ plot_filter_diagnostics(
   power_obs,
   power_signif,
   wavelet_pars,
-  wavelet_q = c(0.05, 0.95),
-  plot_style = NULL
+  wavelet_q = c(0, 1),
+  plot_style = NULL,
+  tail_p = c(0.2, 0.8)
 )
 ```
 
@@ -71,13 +78,19 @@ plot_filter_diagnostics(
 
 - wavelet_q:
 
-  Two quantiles for ribbon (e.g., c(0.50, 0.95))
+  Two probabilities, the quantiles of the simulated spectra that bound
+  the shaded band. The default `c(0, 1)` is their full range.
 
 - plot_style:
 
   Optional presentation list; see the Plot styles section of
   [`export_weather_plot`](https://deltares-research.github.io/weathergenr/reference/export_weather_plot.md).
-  Default NULL preserves existing styling.
+  Default NULL uses the package's design.
+
+- tail_p:
+
+  Two probabilities, the observed quantiles that bound the lower and the
+  upper tail in `tail_metrics`. Used in the caption only.
 
 ## Value
 

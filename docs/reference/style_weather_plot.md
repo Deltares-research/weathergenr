@@ -1,8 +1,9 @@
-# Apply the compact diagnostic presentation profile
+# Restyle a diagnostic figure
 
-Restyles returned package plots without regenerating weather or
-statistics. This explicit opt-in leaves all plotting entry-point
-defaults unchanged.
+Redraws a returned package figure with other colors, theme settings or
+panel sizes, without generating weather or computing statistics again.
+The diagnostics already have the package's design; use this function to
+adapt them to a report.
 
 ## Usage
 
@@ -24,15 +25,16 @@ style_weather_plot(plot, id, plot_style = NULL, panel_layout = NULL)
 
   Partial theme and semantic colors, as documented in
   [`export_weather_plot`](https://deltares-research.github.io/weathergenr/reference/export_weather_plot.md).
-  Explicit theme entries win over this profile.
+  NULL keeps the style the figure was made with.
 
 - panel_layout:
 
   Optional named arguments for
   [`arrange_weather_panels`](https://deltares-research.github.io/weathergenr/reference/arrange_weather_panels.md),
-  excluding `plots`. NULL uses its defaults for faceted diagnostics.
-  Local wavelet, WARM summary and paired perturbation layouts are
-  preserved.
+  excluding `plots`, to give the panels a fixed physical size. NULL
+  keeps the standard page. It has no effect on figures with one panel,
+  on `annual_precip`, on `obs_power_spectra`, `warm_annual_components`
+  and the perturbation comparisons.
 
 ## Value
 
@@ -40,29 +42,28 @@ A styled ggplot or patchwork with automatic export geometry.
 
 ## Details
 
-Observations and agreement guides use `observed` (blue by default).
-Members and ribbons use `simulated` (gray); central ensemble summaries
-use black. Significance thresholds and cone-of-influence guides use
-`reference` (red); significant wavelet regions retain black contours.
-These semantics apply only to this profile. Boxplots retain medians,
-quartiles, whiskers and outliers; their diamonds are means. Comparison
-circles are ensemble medians. No new ensemble summary is computed. Line
-widths and point sizes are fixed in millimetres, fonts in points.
-Existing explicit font sizes in `plot_style` override the profile. Use
-ordinary ggplot additions for further adjustments. Unit labels use
-Unicode; for vector export choose a Unicode-capable device such as
+Diagnostics are drawn again from their data, so changes made to the
+returned object with `+` are not kept. Add them after this function
+instead.
+
+All diagnostics share one set of type sizes, line widths and point
+styles. Pages are 180 mm wide or less. A page grows with its number of
+panels, so that panels and text keep the same proportion. `observed`
+colors observed series and agreement lines (blue by default),
+`simulated` colors realizations, ranges and points (gray), and
+`reference` colors significance thresholds (red) and the limit of
+reliable periods in `obs_power_spectra`. Unit labels use Unicode; for
+vector export choose a Unicode-capable device such as
 [`grDevices::cairo_pdf`](https://rdrr.io/r/grDevices/cairo.html).
 
 ## Examples
 
 ``` r
-# Minimal synthetic annual diagnostic with two supplied series:
-annual <- data.frame(year = 1:6, Simulated = c(4, 5, 3, 4, 6, 5),
-  Observed = c(4.2, 5.1, 3.4, 4.3, 5.8, 5.2))
-p <- ggplot2::ggplot() + theme_weathergenr() +
-  ggplot2::geom_line(data = annual[c("year", "Simulated")],
-    ggplot2::aes(year, Simulated)) +
-  ggplot2::geom_line(data = annual[c("year", "Observed")],
-    ggplot2::aes(year, Observed))
-styled <- style_weather_plot(p, "annual_precip")
+x <- 1:40
+series <- 5 + sin(x / 2)
+w <- analyze_wavelet_spectrum(series, mode = "complete", seed = 1)
+p <- plot_wavelet_power(series, period = w$period, power = w$power, gws = w$gws,
+  gws_signif = w$gws_signif, coi = w$coi, signif_mask = w$sigm)
+styled <- style_weather_plot(p, "obs_power_spectra",
+  plot_style = list(colors = c(observed = "darkgreen")))
 ```

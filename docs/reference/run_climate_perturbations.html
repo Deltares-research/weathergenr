@@ -15,7 +15,7 @@ and each scenario. See plot_perturbation_ensemble() for what the lines show."></
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -60,7 +60,9 @@ and each scenario. See <code><a href="plot_perturbation_ensemble.html">plot_pert
 <span>  realization <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  save_plots <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  plot_dpi <span class="op">=</span> <span class="fl">300</span>,</span>
-<span>  plot_style <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  plot_style <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  template_path <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  plot_caption <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -88,7 +90,8 @@ a named list of arguments for <code><a href="apply_climate_perturbations.html">a
 
 
 <dt id="arg-out-dir">out_dir<a class="anchor" aria-label="anchor" href="#arg-out-dir"></a></dt>
-<dd><p>Run output directory. Required when <code>save_plots = TRUE</code>.</p></dd>
+<dd><p>Run output directory. Required when <code>save_plots = TRUE</code> or
+<code>template_path</code> is supplied.</p></dd>
 
 
 <dt id="arg-realization">realization<a class="anchor" aria-label="anchor" href="#arg-realization"></a></dt>
@@ -108,23 +111,74 @@ default, the median realization, as defined in <code><a href="plot_perturbation_
 <dd><p>Optional partial theme and color settings. See
 <code><a href="export_weather_plot.html">export_weather_plot()</a></code>.</p></dd>
 
+
+<dt id="arg-template-path">template_path<a class="anchor" aria-label="anchor" href="#arg-template-path"></a></dt>
+<dd><p>Optional path of a NetCDF file with the grid of the
+weather data, usually the file the observations were read from. When
+supplied, each perturbed realization is written to a NetCDF file as soon as
+it is finished instead of being kept in memory. See Details.</p></dd>
+
+
+<dt id="arg-plot-caption">plot_caption<a class="anchor" aria-label="anchor" href="#arg-plot-caption"></a></dt>
+<dd><p>Logical. If TRUE, also draw each caption below its saved
+figure. The captions are always written to <code>figure_captions.md</code> beside the
+figures; see <code><a href="figure_captions.html">figure_captions()</a></code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with <code>data</code> (named perturbed ensembles) and <code>plots</code> (the
-comparison figures).</p>
+comparison figures). With <code>template_path</code>, <code>files</code> replaces <code>data</code>: a list
+named by scenario with the file path of each realization.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>By default all perturbed series are returned, which needs a lot of memory for
+large grids: about 120 MB for each realization and scenario with 169 grid cells
+and 45 years. Supply <code>template_path</code> to write them to files instead. Memory use
+then hardly grows with the number of realizations and scenarios.</p>
+<p>The files are <code>out_dir/data/&lt;scenario&gt;_rlz_&lt;realization&gt;.nc</code>, where characters
+of the scenario name other than letters, digits, dots, hyphens and underscores
+become hyphens. Existing files with these names are overwritten. Each file
+holds all numeric variables of the perturbed grid cells in single precision, on
+a 365-day calendar, and can be read with <code><a href="read_netcdf.html">read_netcdf()</a></code>. <code><a href="write_netcdf.html">write_netcdf()</a></code>
+describes the requirements for the template. <code>grid</code> needs its columns <code>xind</code>
+and <code>yind</code>, as returned by <code><a href="read_netcdf.html">read_netcdf()</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="plot_perturbation_ensemble.html">plot_perturbation_ensemble()</a></code>, <code><a href="run_weather_generator.html">run_weather_generator()</a></code></p></div>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
+<span class="r-in"><span><span class="va">nc_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"ntoum_era5_data.nc"</span>, package <span class="op">=</span> <span class="st">"weathergenr"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">obs</span> <span class="op">&lt;-</span> <span class="fu"><a href="read_netcdf.html">read_netcdf</a></span><span class="op">(</span><span class="va">nc_file</span>, var <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"precip"</span>, <span class="st">"temp"</span>, <span class="st">"temp_min"</span>, <span class="st">"temp_max"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                   keep_leap_day <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># The observed record stands in for an ensemble; use `sim_data` of</span></span></span>
+<span class="r-in"><span><span class="co"># prepare_evaluation_data() to perturb generated weather</span></span></span>
+<span class="r-in"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu">run_climate_perturbations</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  baseline <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">obs</span><span class="op">$</span><span class="va">data</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span>, grid <span class="op">=</span> <span class="va">obs</span><span class="op">$</span><span class="va">grid</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, <span class="op">]</span>, date <span class="op">=</span> <span class="va">obs</span><span class="op">$</span><span class="va">date</span>,</span></span>
+<span class="r-in"><span>  scenarios <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    <span class="st">"Warm and dry"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>precip_mean_factor <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0.85</span>, <span class="fl">12</span><span class="op">)</span>, temp_delta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">12</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>    <span class="st">"Hot and wet"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>precip_mean_factor <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1.15</span>, <span class="fl">12</span><span class="op">)</span>, temp_delta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">12</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span>,</span></span>
+<span class="r-in"><span>  save_plots <span class="op">=</span> <span class="cn">FALSE</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">out</span><span class="op">$</span><span class="va">data</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Warm and dry" "Hot and wet" </span>
+<span class="r-in"><span><span class="fu"><a href="export_weather_plot.html">export_weather_plot</a></span><span class="op">(</span><span class="va">out</span><span class="op">$</span><span class="va">plots</span><span class="op">$</span><span class="va">perturbation_seasonal_cycle</span>, <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".png"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># }</span></span></span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 2.2.2. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 3.0.0. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

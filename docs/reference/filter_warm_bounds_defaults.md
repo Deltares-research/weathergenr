@@ -119,7 +119,7 @@ Plot controls:
 - plot_wavelet_q:
 
   Two probabilities used to summarize simulated spectra in diagnostic
-  plots. Default c(0.50, 0.95).
+  plots. Default c(0, 1), their full range.
 
 Relaxation controls:
 
@@ -172,3 +172,39 @@ Relaxation controls:
 - relax_max_iter:
 
   Maximum number of relaxation iterations. Default 20.
+
+## See also
+
+[`filter_warm_pool()`](https://deltares-research.github.io/weathergenr/reference/filter_warm_pool.md)
+
+## Examples
+
+``` r
+str(filter_warm_bounds_defaults())
+#> List of 25
+#>  $ mean                      : num 0.03
+#>  $ sd                        : num 0.03
+#>  $ tail_low_p                : num 0.2
+#>  $ tail_high_p               : num 0.8
+#>  $ tail_tol_log              : num 0.223
+#>  $ tail_eps                  : num 1e-05
+#>  $ spectral_cor_min          : num 0.6
+#>  $ spectral_eps              : num 1e-10
+#>  $ n_sig_peaks_max           : int 2
+#>  $ peak_period_tol           : num 0.5
+#>  $ peak_mag_tol_log          : num 0.405
+#>  $ peak_match_frac_min       : num 1
+#>  $ plot_wavelet_q            : num [1:2] 0 1
+#>  $ relax_mult                : num 1.25
+#>  $ relax_mean_max            : num 0.25
+#>  $ relax_sd_max              : num 0.25
+#>  $ relax_tail_tol_log_max    : num 0.693
+#>  $ relax_tail_p_step         : num 0.02
+#>  $ relax_tail_p_low_max      : num 0.4
+#>  $ relax_tail_p_high_min     : num 0.4
+#>  $ relax_spectral_cor_step   : num 0.05
+#>  $ relax_spectral_cor_min    : num 0.3
+#>  $ relax_peak_match_frac_step: num 0.1
+#>  $ relax_peak_match_frac_min : num 0
+#>  $ relax_max_iter            : int 20
+```

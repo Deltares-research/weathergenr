@@ -5,7 +5,13 @@ Compute time series statistics
 ## Usage
 
 ``` r
-.compute_timeseries_stats(data, variables, mc_thresholds)
+.compute_timeseries_stats(
+  data,
+  variables,
+  mc_thresholds,
+  heat_var = NULL,
+  cold_var = NULL
+)
 ```
 
 ## Arguments

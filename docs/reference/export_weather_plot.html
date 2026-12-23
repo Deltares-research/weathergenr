@@ -9,7 +9,7 @@ or explicit dimensions in millimetres. No scientific data are recomputed."></hea
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -49,7 +49,8 @@ or explicit dimensions in millimetres. No scientific data are recomputed.</p>
 <span>  height <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  dpi <span class="op">=</span> <span class="fl">300</span>,</span>
 <span>  device <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  bg <span class="op">=</span> <span class="st">"white"</span></span>
+<span>  bg <span class="op">=</span> <span class="st">"white"</span>,</span>
+<span>  caption <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -67,8 +68,9 @@ or explicit dimensions in millimetres. No scientific data are recomputed.</p>
 
 <dt id="arg-width-height">width, height<a class="anchor" aria-label="anchor" href="#arg-width-height"></a></dt>
 <dd><p>Positive dimensions in millimetres. Either may be omitted
-to use that dimension from automatic geometry. Package-produced plots retain
-their figure family and explicit canvas size; other plots use square panels.</p></dd>
+to use that dimension from automatic geometry: the page size of a package
+diagnostic, or square panels for other plots. Without the caption: see
+<code>caption</code>.</p></dd>
 
 
 <dt id="arg-dpi">dpi<a class="anchor" aria-label="anchor" href="#arg-dpi"></a></dt>
@@ -82,6 +84,12 @@ their figure family and explicit canvas size; other plots use square panels.</p>
 <dt id="arg-bg">bg<a class="anchor" aria-label="anchor" href="#arg-bg"></a></dt>
 <dd><p>Background color. Default white; use "transparent" for transparency.</p></dd>
 
+
+<dt id="arg-caption">caption<a class="anchor" aria-label="anchor" href="#arg-caption"></a></dt>
+<dd><p>Whether to draw the figure's caption below it. The page grows by
+the height of the text and the panels keep their size. Default FALSE; see
+<code><a href="figure_captions.html">figure_captions()</a></code> for the text itself.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -94,31 +102,43 @@ their figure family and explicit canvas size; other plots use square panels.</p>
 <p>Plotting entry points accept <code>plot_style = NULL</code> or a named list with:</p><dl><dt>theme</dt>
 <dd><p>A partial <code><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">ggplot2::theme()</a></code>. Applied after local settings,
 so unspecified layout choices survive. Explicit font sizes win over
-automatic export scaling. No global theme or options are changed.</p></dd>
+automatic export scaling. A blank <code>plot.title</code> hides the title of the
+figure, not the headings of its panels. No global theme or options are changed.</p></dd>
 
 <dt>colors</dt>
 <dd><p>A named character vector, with any of <code>observed</code>,
-<code>simulated</code>, <code>reference</code>, <code>baseline</code>, or <code>perturbed</code>. Observed covers measured series;
-simulated covers ensemble summaries, monochrome members and ribbons;
-reference covers identity/zero guides, significance thresholds, contours
-and cone-of-influence lines. Baseline and perturbed apply to the paired
+<code>simulated</code>, <code>reference</code>, <code>baseline</code>, or <code>perturbed</code>. Observed covers measured series
+and the agreement and zero lines of comparisons; simulated covers points,
+ensemble summaries, monochrome members and ribbons; reference covers
+significance thresholds and the limit of reliable wavelet periods. Baseline and perturbed apply to the paired
 climate perturbation plots. Omitted roles retain each plot's original
-colors, which can differ between figures. Invisible layout points do not
-carry semantic colors.</p></dd>
+colors, which can differ between figures.</p></dd>
 
 <dt>ensemble_palette</dt>
-<dd><p>Color vector interpolated across realization IDs
-in the evaluation monthly-cycle plot, or used for the scenarios in
-<code><a href="plot_perturbation_ensemble.html">plot_perturbation_ensemble()</a></code>. Omitted roles use each plot's default colors.</p></dd>
+<dd><p>Color vector for the realizations in
+<code>warm_annual_precip</code>, interpolated when there are more realizations than
+colors, or for the scenarios in <code><a href="plot_perturbation_ensemble.html">plot_perturbation_ensemble()</a></code>. Omitted roles use each plot's default colors.</p></dd>
 
 <dt>power_palette</dt>
 <dd><p>Color vector interpolated across log2 wavelet power.
-Existing limits, squishing and white missing-value cells are preserved.
-Omitted: retain the existing viridis C scale.</p></dd>
+Omitted: the viridis C scale.</p></dd>
 
 
 </dl><p>These are presentation settings only. YAML parsing and any consumer-specific
 translation belong to the caller. Unknown fields and color roles are errors.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="saved-diagnostics">Saved diagnostics<a class="anchor" aria-label="anchor" href="#saved-diagnostics"></a></h2>
+
+
+<p><code><a href="generate_weather.html">generate_weather()</a></code>, <code><a href="evaluate_weather_generator.html">evaluate_weather_generator()</a></code> and
+<code><a href="run_weather_generator.html">run_weather_generator()</a></code> save their diagnostics at fixed page sizes with 7 pt
+labels: 180 mm wide or less. A page grows with its number of panels, so that
+panels and text keep the same proportion. Figures of one type share
+their panel proportions, and all figures share their line widths and point sizes.
+The figures are the returned plots. Their captions are written to
+<code>figure_captions.md</code> in the same folder, and also below each figure with
+<code>plot_caption = TRUE</code>.</p>
     </div>
 
     <div class="section level2">
@@ -132,7 +152,7 @@ translation belong to the caller. Unknown fields and color roles are errors.</p>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 2.2.2. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 3.0.0. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

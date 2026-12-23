@@ -18,7 +18,13 @@ Features:
 ## Usage
 
 ``` r
-.log(msg, level = c("info", "warn", "error"), verbose = TRUE, tag = NULL)
+.log(
+  msg,
+  level = c("info", "warn", "error"),
+  verbose = TRUE,
+  tag = NULL,
+  detail = FALSE
+)
 ```
 
 ## Arguments
@@ -39,6 +45,11 @@ Features:
 
   Optional character scalar. Component tag (e.g. "WARM", "KNN"), emitted
   lower-cased.
+
+- detail:
+
+  Logical. If TRUE, the line describes an internal step and is left out
+  while `.with_log_label()` is running.
 
 ## Value
 

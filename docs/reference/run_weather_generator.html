@@ -19,7 +19,7 @@ while continuing to display output on the console."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -89,23 +89,13 @@ while continuing to display output on the console.</p>
 
 
 <dt id="arg-config">config<a class="anchor" aria-label="anchor" href="#arg-config"></a></dt>
-<dd><p>List. Full simulation/evaluation configuration. Entries are
-forwarded to <code><a href="generate_weather.html">generate_weather()</a></code> and <code><a href="evaluate_weather_generator.html">evaluate_weather_generator()</a></code> under
-the same names, including <code>warm_filter_bounds</code>, <code>relax_order</code>,
-<code>variable_labels</code>, <code>plot_dpi</code>, <code>plot_device</code>, <code>plot_style</code> and <code>return_plots</code>.
-With <code>save_plots = FALSE, return_plots = TRUE</code>, generation diagnostics are in
-<code>gen_output$plots</code> and evaluation diagnostics are in <code>evaluation</code>, ready for
-<code><a href="export_weather_plot.html">export_weather_plot()</a></code>. Presentation controls are not scientific parameters.
-<code>config$relax_priority</code> is
-the superseded spelling of <code>config$relax_order</code> and still works, with a
-warning. An entry that is absent
-(<code>NULL</code>) is not forwarded at all, so it falls back to the receiving
-function's default – only <code>vars</code> and <code>n_realizations</code> are required. A
-config therefore needs to name only what it wants to change.</p></dd>
+<dd><p>List of settings. Only <code>vars</code> and <code>n_realizations</code> are required.
+See the Settings section.</p></dd>
 
 
 <dt id="arg-eval-max-grids">eval_max_grids<a class="anchor" aria-label="anchor" href="#arg-eval-max-grids"></a></dt>
-<dd><p>Integer. Maximum number of grids to evaluate.</p></dd>
+<dd><p>Integer. Maximum number of grid cells to evaluate. With
+more cells, a random sample of this size is used.</p></dd>
 
 
 <dt id="arg-log-messages">log_messages<a class="anchor" aria-label="anchor" href="#arg-log-messages"></a></dt>
@@ -118,14 +108,103 @@ config therefore needs to name only what it wants to change.</p></dd>
     <p>A list with components:</p><ul><li><p><code>gen_output</code>: output of <code><a href="generate_weather.html">generate_weather()</a></code></p></li>
 <li><p><code>evaluation</code>: output of <code><a href="evaluate_weather_generator.html">evaluate_weather_generator()</a></code></p></li>
 <li><p><code>log_path</code>: path to the log file (or NULL if <code>log_messages=FALSE</code>)</p></li>
-</ul></div>
+</ul><p>The function also saves <code>ensemble_check.csv</code> and <code>fit_summary.csv</code>, the tables
+described in <code><a href="evaluate_weather_generator.html">evaluate_weather_generator()</a></code>, in <code>out_dir</code>, next to the files
+of <code><a href="generate_weather.html">generate_weather()</a></code>. The files are laid out for reading, with rounded
+numbers. Both give the observed value with its 95 percent confidence interval
+(<code>ci_95</code>). <code>ensemble_check.csv</code> adds the range and median of the realizations
+and the bias, which is the median minus the observed value, in the given
+<code>unit</code>. <code>fit_summary.csv</code> adds the number of realizations outside the interval
+(<code>outside_ci</code>) and the difference of each realization from the observed value
+in the given <code>unit</code>. The returned tables have the full numbers and more
+columns.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="settings">Settings<a class="anchor" aria-label="anchor" href="#settings"></a></h2>
 
+
+<p>The entries of <code>config</code> have the names of the arguments of
+<code><a href="generate_weather.html">generate_weather()</a></code> and <code><a href="evaluate_weather_generator.html">evaluate_weather_generator()</a></code>, where each is
+described. An entry that is absent or <code>NULL</code> takes the default of that
+function, so a config needs to name only what it changes.</p><ul><li><p>Generation and evaluation: <code>vars</code>, <code>n_realizations</code>, <code>year_start_month</code>,
+<code>obs_period</code>, <code>wet_q</code>, <code>extreme_q</code>, <code>seed</code> and <code>verbose</code>.</p></li>
+<li><p>Generation only: <code>n_years</code>, <code>start_year</code>, <code>warm_var</code>, <code>n_components</code>,
+<code>warm_signif</code>, <code>warm_pool_size</code>, <code>warm_filter_bounds</code>, <code>relax_order</code>,
+<code>dry_spell_factor</code>, <code>wet_spell_factor</code>, <code>parallel</code> and <code>n_cores</code>. The
+evaluation always runs on one core.</p></li>
+<li><p>Evaluation only: <code>variable_labels</code>, <code>wet_threshold</code>, <code>heat_var</code>, <code>cold_var</code>,
+<code>hot_q</code> and <code>cold_q</code>. Generation always uses <code>wet_q</code> for its wet days.
+<code>list(wet_threshold = NULL)</code> evaluates with the <code>wet_q</code> quantile; without
+the entry the evaluation uses its default of 1 mm/day.</p></li>
+<li><p>Figures: <code>save_plots</code>, <code>return_plots</code>, <code>plot_dpi</code>, <code>plot_device</code>,
+<code>plot_style</code> and <code>plot_caption</code>. Set <code>save_plots</code> to <code>TRUE</code> or <code>FALSE</code>:
+without the entry only the figures of the annual model are saved. The
+evaluation figures are always in <code>evaluation</code>; <code>return_plots = TRUE</code> adds
+those of the annual model as <code>gen_output$plots</code>.</p></li>
+</ul><p><code>relax_priority</code>, the former name of <code>relax_order</code>, still works with a
+warning. <code>annual_knn_n</code> is ignored, with a warning.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
+    <div class="dont-index"><p><code><a href="generate_weather.html">generate_weather()</a></code>, <code><a href="evaluate_weather_generator.html">evaluate_weather_generator()</a></code>,
+<code><a href="prepare_evaluation_data.html">prepare_evaluation_data()</a></code> for the daily values of the realizations, and
+<code><a href="run_climate_perturbations.html">run_climate_perturbations()</a></code> for climate change scenarios.</p></div>
+    </div>
+
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
+<span class="r-in"><span><span class="va">nc_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"ntoum_era5_data.nc"</span>, package <span class="op">=</span> <span class="st">"weathergenr"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">obs</span> <span class="op">&lt;-</span> <span class="fu"><a href="read_netcdf.html">read_netcdf</a></span><span class="op">(</span><span class="va">nc_file</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># A small candidate pool and few cells keep the example quick</span></span></span>
+<span class="r-in"><span><span class="va">config</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  vars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"precip"</span>, <span class="st">"temp"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  n_realizations <span class="op">=</span> <span class="fl">3</span>,</span></span>
+<span class="r-in"><span>  n_years <span class="op">=</span> <span class="fl">20</span>,</span></span>
+<span class="r-in"><span>  warm_pool_size <span class="op">=</span> <span class="fl">500</span>,</span></span>
+<span class="r-in"><span>  seed <span class="op">=</span> <span class="fl">123</span>,</span></span>
+<span class="r-in"><span>  save_plots <span class="op">=</span> <span class="cn">FALSE</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu">run_weather_generator</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  obs_data <span class="op">=</span> <span class="va">obs</span><span class="op">$</span><span class="va">data</span>, obs_grid <span class="op">=</span> <span class="va">obs</span><span class="op">$</span><span class="va">grid</span>, obs_dates <span class="op">=</span> <span class="va">obs</span><span class="op">$</span><span class="va">date</span>,</span></span>
+<span class="r-in"><span>  out_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, config <span class="op">=</span> <span class="va">config</span>, eval_max_grids <span class="op">=</span> <span class="fl">2</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># The observed date behind each simulated day</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">result</span><span class="op">$</span><span class="va">gen_output</span><span class="op">$</span><span class="va">resampled</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 6 × 3</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   rlz_1      rlz_2      rlz_3     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> 2018-01-01 2012-01-01 2013-01-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> 2018-01-06 2012-01-02 2006-01-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> 2018-01-05 2012-01-02 2006-01-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> 2018-01-03 2012-01-03 2006-01-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> 2018-01-04 2012-01-07 2004-01-08</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> 2018-01-07 2002-01-07 2004-01-08</span>
+<span class="r-in"><span><span class="co"># Observed statistics beside the range of the realizations</span></span></span>
+<span class="r-in"><span><span class="va">check</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">result</span><span class="op">$</span><span class="va">evaluation</span>, <span class="st">"ensemble_check"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">check</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"label"</span>, <span class="st">"observed"</span>, <span class="st">"min"</span>, <span class="st">"median"</span>, <span class="st">"max"</span><span class="op">)</span><span class="op">]</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                     label     observed         min      median</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1              Annual precipitation, mean 2708.4649996 2624.665500 2681.255999</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2                Annual precipitation, SD  221.4121526  207.135692  209.096506</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 Annual precipitation, lag-1 correlation    0.2123765    0.126314    0.161256</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            max</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 2727.7017493</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  266.0240312</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    0.2046133</span>
+<span class="r-in"><span><span class="co"># Save one of the figures</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="export_weather_plot.html">export_weather_plot</a></span><span class="op">(</span><span class="va">result</span><span class="op">$</span><span class="va">evaluation</span><span class="op">$</span><span class="va">monthly_cycle</span>, <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".png"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># }</span></span></span>
+<span class="r-in"><span></span></span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 2.2.2. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 3.0.0. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

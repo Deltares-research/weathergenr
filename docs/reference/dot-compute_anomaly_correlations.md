@@ -1,6 +1,7 @@
-# Compute correlation matrix on monthly anomalies
+# Correlate monthly anomalies between grid cells and between variables
 
-Compute correlation matrix on monthly anomalies
+Computes only the pairs that the evaluation reports: the same variable
+in two grid cells, and two variables in the same grid cell.
 
 ## Usage
 
@@ -12,7 +13,7 @@ Compute correlation matrix on monthly anomalies
 
 - data:
 
-  Data frame with `date`, `id`, and variables.
+  Data frame with `date`, `id`, `mon` and the variables.
 
 - variables:
 
@@ -20,4 +21,5 @@ Compute correlation matrix on monthly anomalies
 
 ## Value
 
-Long-format data frame of upper-triangle pairwise correlations.
+Data frame with one row per pair: `id1`, `variable1`, `id2`, `variable2`
+and `value`.

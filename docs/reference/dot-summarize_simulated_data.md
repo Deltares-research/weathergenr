@@ -11,8 +11,11 @@ Summarize simulated weather data
   variables,
   mc_thresholds,
   year_start_month = 1L,
+  heat_var = NULL,
+  cold_var = NULL,
   parallel = FALSE,
   n_cores = NULL,
-  seed = NULL
+  seed = NULL,
+  verbose = FALSE
 )
 ```

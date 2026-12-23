@@ -37,7 +37,7 @@ preserving realistic daily structure."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -270,7 +270,9 @@ supplied realization. <code>perturbation_seasonal_cycle</code> shows calendar-mo
 means and <code>perturbation_annual_series</code> shows means for complete simulation
 365-day years, numbered from the first input month. Both show mean daily
 precipitation (mm/day) and mean temperature (degC), averaged across grid
-cells on paired days. Years with incomplete dates or paired values appear as gaps.</p></dd>
+cells on paired days. Years with incomplete dates or paired values appear as gaps.
+Their captions, see <code><a href="figure_captions.html">figure_captions()</a></code>, call <code>data</code> a realization, so adapt
+the text if you perturb observations.</p></dd>
 
 
 <dt id="arg-plot-style">plot_style<a class="anchor" aria-label="anchor" href="#arg-plot-style"></a></dt>
@@ -319,15 +321,37 @@ rows are all identical is equivalent to a vector and remains accepted.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="adjust_precipitation_qm.html">adjust_precipitation_qm()</a></code>, <code><a href="calculate_monthly_pet.html">calculate_monthly_pet()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="run_climate_perturbations.html">run_climate_perturbations()</a></code> for several scenarios over an ensemble,
+<code><a href="adjust_precipitation_qm.html">adjust_precipitation_qm()</a></code>, <code><a href="calculate_monthly_pet.html">calculate_monthly_pet()</a></code></p></div>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">nc_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"ntoum_era5_data.nc"</span>, package <span class="op">=</span> <span class="st">"weathergenr"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">obs</span> <span class="op">&lt;-</span> <span class="fu"><a href="read_netcdf.html">read_netcdf</a></span><span class="op">(</span><span class="va">nc_file</span>, var <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"precip"</span>, <span class="st">"temp"</span>, <span class="st">"temp_min"</span>, <span class="st">"temp_max"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                   keep_leap_day <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 20 percent less rain on wet days and 2 degrees warmer, for two grid cells</span></span></span>
+<span class="r-in"><span><span class="va">future</span> <span class="op">&lt;-</span> <span class="fu">apply_climate_perturbations</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  data <span class="op">=</span> <span class="va">obs</span><span class="op">$</span><span class="va">data</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span>, grid <span class="op">=</span> <span class="va">obs</span><span class="op">$</span><span class="va">grid</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, <span class="op">]</span>, date <span class="op">=</span> <span class="va">obs</span><span class="op">$</span><span class="va">date</span>,</span></span>
+<span class="r-in"><span>  precip_mean_factor <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0.8</span>, <span class="fl">12</span><span class="op">)</span>, precip_var_factor <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">12</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  temp_delta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">12</span><span class="op">)</span>, seed <span class="op">=</span> <span class="fl">1</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">obs</span><span class="op">$</span><span class="va">data</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    precip      temp  temp_min  temp_max </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  7.618749 25.895051 24.315888 27.957239 </span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">future</span><span class="op">$</span><span class="va">data</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    precip      temp  temp_min  temp_max       pet </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  6.094999 27.895051 26.315888 29.957239  2.936906 </span>
+<span class="r-in"><span></span></span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 2.2.2. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 3.0.0. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

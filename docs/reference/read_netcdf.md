@@ -1,9 +1,11 @@
-# Read NetCDF variables into tidy data frames
+# Read gridded daily weather from a NetCDF file
 
-Reads one or more variables from a NetCDF file and returns a named list
-of data.frames (one per variable). Each data.frame contains the
-coordinate columns (e.g., lon/lat/time) plus a single value column
-(optionally renamed).
+Reads one or more variables from a NetCDF file with two spatial
+dimensions and time, and returns one data frame per grid cell. The
+elements `data`, `grid` and `date` are the inputs of
+[`run_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/run_weather_generator.md)
+and
+[`generate_weather()`](https://deltares-research.github.io/weathergenr/reference/generate_weather.md).
 
 ## Usage
 
@@ -36,8 +38,8 @@ read_netcdf(
   NULL, or named character vector.
 
   - If named: names are original variable names and values are new
-    names. Renaming applies to output list names and the value-column
-    name.
+    names. Renaming applies to the columns of the data frames. The
+    generator needs the names `precip` and `temp`.
 
 - keep_leap_day:
 
@@ -65,10 +67,58 @@ read_netcdf(
 
 ## Value
 
-Named list of data.frames.
+A list with:
 
-## Details
+- data:
 
-Robust to common NetCDF conventions and avoids the "replacement has N
-rows, data has 0" failure by always building the coordinate table at the
-correct length before assigning values.
+  List with one data frame per grid cell, in the order of the rows of
+  `grid`. It has one row per date and one column per variable.
+
+- grid:
+
+  Data frame with one row per grid cell: `id`, the position `xind` and
+  `yind` in the file, and the coordinates `x` and `y`.
+
+- date:
+
+  `Date` vector, one entry per row of the data frames.
+
+- dimensions:
+
+  List with the coordinate values of the file.
+
+- attributes:
+
+  List with the `global` and `variables` attributes.
+
+## See also
+
+[`write_netcdf()`](https://deltares-research.github.io/weathergenr/reference/write_netcdf.md),
+[`run_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/run_weather_generator.md)
+
+## Examples
+
+``` r
+nc_file <- system.file("extdata", "ntoum_era5_data.nc", package = "weathergenr")
+obs <- read_netcdf(nc_file, var = c("precip", "temp"))
+head(obs$data[[1]])
+#>   precip     temp
+#> 1   9.12 25.89001
+#> 2  15.59 24.89001
+#> 3   4.84 25.64001
+#> 4   5.20 26.13000
+#> 5   1.54 26.13000
+#> 6   8.35 26.34000
+obs$grid
+#> # A tibble: 6 × 5
+#>      id  xind  yind         x         y
+#>   <int> <int> <int> <dbl[1d]> <dbl[1d]>
+#> 1     1     1     1      9.5       0.5 
+#> 2     2     2     1      9.75      0.5 
+#> 3     3     3     1     10         0.5 
+#> 4     4     1     2      9.5       0.25
+#> 5     5     2     2      9.75      0.25
+#> 6     6     3     2     10         0.25
+range(obs$date)
+#> [1] "2000-01-01" "2020-12-31"
+```
