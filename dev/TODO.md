@@ -5,12 +5,12 @@ cssclasses: [todo-board]
 
 # TODO
 
-| #   | ID                 | Item                                                              | Area | Status         | Waiting on                                            |
-| --- | ------------------ | ----------------------------------------------------------------- | ---- | -------------- | ----------------------------------------------------- |
-|     | [t018][]           | Simulated wet and dry spells are too short                        |      | backlog (5/6)  | You: say when to continue, after the release of 3.0.0 |
-|     | [t016][]           | Release weathergenr 3.0.0                                         | code | backlog (4/8)  | You: name the other features and say when to release  |
-|     | [t006][]           | Simulated daily precipitation cannot exceed the observed record   | code | backlog (1/5)  | You: say when to continue, after the release of 3.0.0 |
-|     | [t013][]           | Decide the unmerged features on feat/optional-temperature-extrema |      | backlog (idea) |                                                       |
+| #   | ID                 | Item                                                              | Area | Status         | Waiting on                                                     |
+| --- | ------------------ | ----------------------------------------------------------------- | ---- | -------------- | -------------------------------------------------------------- |
+|     | [t018][]           | Simulated wet and dry spells are too short                        |      | backlog (5/6)  | You: say when to continue, after the release of 3.0.0          |
+|     | [t016][]           | Release weathergenr 3.0.0                                         | code | backlog (5/8)  | You: agree to start the release steps (S5)                     |
+|     | [t006][]           | Simulated daily precipitation cannot exceed the observed record   | code | backlog (1/5)  | You: say when to continue, after the release of 3.0.0          |
+|     | [t013][]           | Decide the unmerged features on feat/optional-temperature-extrema |      | backlog (idea) | You: decide which features to keep, after the release of 3.0.0 |
 
 [t018]: tasks/t018/t018-simulated-wet-and-dry-spells-are-too.md
 [t016]: tasks/t016/t016-release-3-0-0.md

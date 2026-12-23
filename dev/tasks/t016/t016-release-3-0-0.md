@@ -5,7 +5,7 @@ sequence: 16
 status: backlog
 area: code
 waiting_on: owner
-waiting_for: name the other features and say when to release
+waiting_for: agree to start the release steps (S5)
 queue:
 created: 2026-12-21
 updated: 2026-12-23
@@ -25,7 +25,7 @@ updated: 2026-12-23
 - [x] S1 Land t015, the eight test climates and the larger extents
 - [x] S2 Fix t009, so that verbose and variable_labels reach the evaluation
 - [x] S3 Group NEWS into breaking changes, new features and fixes, and add a short upgrade guide — done 2026-12-22 for the changes so far
-- [ ] S4 Install the build and run blueearth_cst against it, without changing its pin
+- [x] S4 Install the build and run blueearth_cst against it, without changing its pin — done 2026-12-23, see "Run in blueearth_cst"
 - [ ] S5 Follow dev/workflows/release-and-publish.md up to the tag: bump, gates, articles and site
 - [ ] S6 Owner approves the push, the tag and the GitHub release
 - [x] S7 Publish the weathergenr-climates-v1 release with the 15 x 15 files — published 2026-12-21
@@ -39,6 +39,8 @@ updated: 2026-12-23
 
 2026-12-23, owner: rainfall above the observed record (t006) and better wet and dry spells (the open part of t018) move to a later release. 3.0.0 ships without them.
 
+2026-12-23, owner: the unmerged branch of t013 also stays out. The scope of 3.0.0 is complete.
+
 ## Why 3.0.0
 
 The policy in `.git-workflow.yml` counts an incompatible change as major. These changes since v2.2.2 are incompatible:
@@ -49,12 +51,29 @@ The policy in `.git-workflow.yml` counts an incompatible change as major. These 
 - The evaluation counts a day as wet above 1 mm instead of above a monthly quantile.
 - Returned figures have a new structure, so code that edits their layers can fail.
 
-`annual_knn_n` is only deprecated: it still works, with a warning. `blueearth_cst` sets it in `config/defaults/weathergenr_config.yml`, so its runs will show that warning.
+`annual_knn_n` is deprecated and ignored, with a warning. `blueearth_cst` sets it in `config/defaults/weathergenr_config.yml`, but its scripts turn R warnings off, so nobody sees the warning there.
 
 ## For the upgrade guide
 
-`run_weather_generator()` now also saves `ensemble_check.csv`, `fit_summary.csv` and `warm_annual_components.png`. `blueearth_cst` lists expected output files in `tests/test_project_tree_inventory.py`, which may need these names.
+`run_weather_generator()` now also saves `ensemble_check.csv`, `fit_summary.csv` and `warm_annual_components.png`. See the list for `blueearth_cst` below.
+
+## Run in blueearth_cst
+
+Done 2026-12-23 with CST at `c1c3e4c0` and its R 4.4.3: the rapid case (2 grid cells, 2 realizations of 40 years, 10 scenario members) through model build, scenario generation and Wflow simulation. It ran once with this build from a separate R library and once with the pinned 2.2.2, in separate project folders. The pin, the installed 2.2.2 and the checkout of CST did not change.
+
+- Both runs finished without errors and with the same 7 warnings, none from weather generation. Generation took 39 s with this build and 85 s with 2.2.2, one run each.
+- 438 tests of CST that touch the generator passed with this build.
+- Generated weather agrees between the versions. Over 40 realizations of the 9 simulated years, the mean longest dry spell per year is 16.4 days (2.2.2: 16.6, observed 18), the driest 60 days 58.8 mm (58.4, observed 57.3) and the wettest day 52.3 mm (51.1, observed 51.6).
+- Flood and low-flow indicators of the two runs differ: the mean annual maximum flow by 5 to 10%, the 7-day minimum flow by up to 82%. This follows from other random draws in only 2 realizations, and the low flows are near zero (below 0.2 m3/s). This case is too small to judge low flows.
+- The run showed one fault in this package: the panels of most figures lost their headings, because CST hides figure titles with a blank `plot.title`. Fixed in `b62689e`, and checked by drawing CST's figures again with the fix. The resampled dates stayed the same.
+
+What CST must change when it moves its pin:
+
+1. Remove `annual_knn_n` from `config/defaults/weathergenr_config.yml`.
+2. Add `ensemble_check.csv` and `fit_summary.csv` to the output files in `blueearth_cst/shared/layout_paths.py`.
+3. Correct the legend of `monthly_cycle` in `style_cst_time_series()` (`blueearth_cst/weathergen/plot_style.R`): it shows the title "colour" and draws the observed line in the color of a realization.
+4. Expect a new collection id and record the baseline again, because generated weather differs for the same seed.
 
 ## Not planned so far
 
-t006 (rainfall above the observed record) and the open part of t018 (longer spells) are for a later release. t013 (the unmerged temperature-extrema branch) needs an owner decision, not a place in this release.
+t006 (rainfall above the observed record) and the open part of t018 (longer spells) are for a later release. t013 (the unmerged temperature-extrema branch) stays out of this release and still needs an owner decision.
