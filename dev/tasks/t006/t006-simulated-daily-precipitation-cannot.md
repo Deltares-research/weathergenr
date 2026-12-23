@@ -5,7 +5,7 @@ sequence: 6
 status: backlog
 area: code
 waiting_on: agent
-waiting_for: prototype the design and compare it with Najibi et al. (2024)
+waiting_for: test the tail fit on long records, then prototype
 origin: Return-level figure review, 2026-12-10
 queue:
 created: 2026-12-10
@@ -24,7 +24,9 @@ updated: 2026-12-23
 ## Progress
 
 - [x] S1 Review the method in Najibi et al. (2024) and simpler alternatives, and choose a design
-- [ ] S2 Prototype on the Ntoum ensemble and measure the effect on annual maxima, monthly totals and spatial correlation
+- [ ] S2 Test the tail fit on long records, then prototype on the eight climates and Ntoum
+
+Next: the tail test described under Design. If the fitted tails fail it, the noise step is not worth building.
 - [ ] S3 Decide with the owner whether it belongs in the generator and what the default is
 - [ ] S4 Implement as an opt-in setting with tests, and confirm the numeric baseline is unchanged when it is off
 - [ ] S5 Document the setting, its assumptions and the minimum record length
@@ -53,12 +55,27 @@ Method in Najibi et al. (2024), Sections 3.2.1 and A.3:
 Agreed with the owner on 2026-12-23: a separate, opt-in function takes the daily precipitation of a realization and returns it with heavier extremes. The other points below are proposals for the prototype.
 
 - **Order:** generate dates, build daily values from them, extend heavy precipitation, evaluate and save, then perturb. It runs once per realization, so all climate scenarios share the same storms. The Markov chain, the dates and the other variables do not change.
-- **Method:** that of Najibi et al. (2024), with a simpler noise formula. Convert each heavy value to a normal score `z` with the fitted tail, set `z_new = rho * z + sqrt(1 - rho^2) * e`, and convert back. The noise `e` is correlated between cells as observed. Start at `rho = 0.9`. There is no accept or reject step, and no link between days.
-- **Tail:** a generalized Pareto fit per cell with one shape for the grid, pulled toward 0.114 (spread 0.045, the global values of Papalexiou and Koutsoyiannis 2013). The threshold gives a fixed number of heavy days per year, for example 3, instead of a percentile.
+- **Noise:** as in Najibi et al. (2024), but with `z_new = rho * z + sqrt(1 - rho^2) * e` on normal scores and no accept or reject step. The noise `e` is correlated between cells. Start at `rho = 0.9`.
+- **Starting scores:** place each heavy value at random within its rank interval among the observed heavy days before adding the noise. Without this the far tail is too thin, because the scores come from a few repeated days.
+- **Noise correlation:** tune it so that joint extremes match the observed ones. The correlation of all days raises them, that of heavy days lowers them.
+- **Tail:** a generalized Pareto fit per cell with one shape for the grid, pulled only weakly toward 0.114 (a spread of about 0.1). One central tail is the default; a low and a high tail are optional. Compare 2, 3 and 5 heavy days per year, and seasonal fits.
+- **Priority:** each cell's distribution comes before the exact storm pattern. Users may supply a longer record for the tail fit.
 - **Grid:** the grid of the climate data, not that of the hydrological model.
 - **Compare with:** the original method, and one storm size for the whole field (Palacios-Rodriguez et al. 2020).
 
-Open: whether each cell's distribution takes priority over the exact storm pattern, and whether users may supply a longer record for the tail fit.
+### Tail test
+
+Set before any result was seen, 2026-12-23. Fit on separate blocks of 20 and 30 years, then count and size the events in all other years of the same record. Data: long gauge records (GHCN-Daily) and a long gridded analysis.
+
+- **Compared:** exponential tail, own shape per site, shape shared across a grid, and the shape pulled toward 0.114 with a spread of 0.045 and 0.1, or fixed at 0.114.
+- **Measures:** withheld events above the predicted 20-, 50- and 100-year levels relative to the expected number, and the quantile loss at those levels, which also responds to the size of a miss.
+- **Pass:** at 50 and 100 years the ratio lies between 0.8 and 1.25 over all sites and between 0.67 and 1.5 in every climate group, and the loss is no larger than that of the exponential tail.
+
+### Checks for the prototype
+
+- Complete generator runs, fitted on short periods and compared with withheld years: rates at 1, 2, 5 and 10 record lengths, and the size of events above the record.
+- Rare 1-, 3- and 5-day totals of the area average, joint extremes by distance, storm edges, and annual totals of the wettest simulated years.
+- The rate of beating the record is not enough on its own: it does not respond to a wrong tail.
 
 ### Consequences
 
@@ -67,25 +84,23 @@ Open: whether each cell's distribution takes priority over the exact storm patte
 
 ### Evidence
 
-Noise step alone, 45 years on the 15x15 grids of the eight climates, observed day order. Similar noise sizes: `rho = 0.9`, and 0.4 for the original method.
+Noise step alone, 45 years on the 15x15 grids of the eight climates, observed day order, `rho = 0.9`. Rates are relative to the fitted tail, at 1, 2 and 5 times the record length; ranges are over climates.
 
-| | Expected | Original method | New formula |
-|---|---|---|---|
-| Cells whose 45-year maximum beats the record | 39% | 26 to 28% | 35 to 39% |
-| Values in the top 1 percent of the tail, relative to the fit | 1.00 | 0.87 to 0.91 | 0.91 to 1.00 |
-| Change of joint extremes between cells | 0 | -6 to 0% | -3 to +13% |
-| Change of the yearly 1-day maximum of the area average | 0 | -0.5 to +0.1% | -0.1 to +2.2% |
+| | Rate at 1 / 2 / 5 lengths | Joint extremes between cells |
+|---|---|---|
+| Expected | 1.00 | 0 |
+| Original method, accept rule as printed (A3.5) | 1.59-1.65 / 2.29-2.47 / 0.99-1.30 | -4 to +8% |
+| New formula, correlation of all days | 0.86-1.02 / 0.76-0.95 / 0.54-0.76 | -7 to +12% |
+| New formula, correlation of heavy days | 0.92-0.98 / 0.79-0.89 / 0.58-0.72 | -7 to -18% |
+| The same with scores spread within ranks | 0.89-1.00 / 0.87-0.99 / 0.84-1.04 | -5 to -17% |
 
-- Noise that is independent between cells lowers joint extremes by about 15 to 30 percent at `rho = 0.9`.
+- The noise changes mean rain by less than 0.1 percent and annual variability by at most 1.3 percent.
+- Noise that is independent between cells lowers joint extremes by about 15 to 30 percent.
+- An earlier comparison used the accept rule the other way round and is withdrawn. Which rule the authors' code uses is unknown.
 - Twenty years do not determine the tail shape: the first and last 20 years give 0.45 and 0.20 in Niamey, 0.13 and -0.21 in Seville (60 wettest days, mean of 4 cells).
+- Two independent method reviews (Fable 5.2 and GPT-6.3-Astra, 2026-12-23) both advised to adopt the design with changes; the changes are included above.
 - The formula is established for Gaussian fields: pCN sampling in groundwater studies (arXiv 2103.13385) and random mixing of rainfall fields (Yan et al. 2021, https://doi.org/10.5194/hess-25-3819-2021). No generator was found that applies it to resampled heavy days.
 - Steinschneider et al. (2019, https://par.nsf.gov/servlets/purl/10170669) warn that Gaussian noise may weaken joint extremes. In GWEX (Evin et al. 2018, https://doi.org/10.5194/hess-22-655-2018) a Student copula helped only slightly, for the largest basins.
-
-## Questions for the design
-
-- The 99th percentile of about 21 years leaves few days per cell. Compare a lower threshold, a tail shape shared across cells, and a longer observed record.
-- Check how much the noise changes monthly and annual totals, since the annual series comes from the wavelet model.
-- Decide where the step runs relative to resampling and perturbation, and how its seed reaches the parallel workers.
 
 ## Refs
 
