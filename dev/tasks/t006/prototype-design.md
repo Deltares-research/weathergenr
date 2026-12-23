@@ -242,7 +242,7 @@ Mean rain changed by less than 0.1 percent and annual variability by at most 1.3
 
 ## 9. Computation and resources
 
-Measured on 2026-12-23 with `cost-estimate.R`: a 12-core Windows laptop, R 4.6.1, one core, Seville, 45 years. Rows marked "estimate" were not measured.
+Measured on 2026-12-23 with `cost-estimate.R`: a Windows machine with 12 logical cores, R 4.6.1, one core used, Seville, 45 years. Rows marked "estimate" were not measured.
 
 | Part | How often | 225 cells |
 |---|---|---|
