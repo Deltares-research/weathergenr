@@ -330,7 +330,9 @@ plot_filter_diagnostics <- function(obs_series, sim_series, pool,
 
   maps <- lapply(seq_len(k), function(q) {
     ggplot(data.frame(x = x, y = y, z = correlation[, q])) +
-      geom_tile(aes(.data$x, .data$y, fill = .data$z), width = cell[[1L]], height = cell[[2L]]) +
+      # Mid-gray outlines separate the cells on dark and on pale colors
+      geom_tile(aes(.data$x, .data$y, fill = .data$z), width = cell[[1L]], height = cell[[2L]],
+                colour = scales::alpha("grey60", 0.6), linewidth = 0.12) +
       scale_fill_gradientn(
         colours = colors, limits = c(-1, 1), na.value = "grey70", name = "Correlation",
         breaks = c(-1, -0.5, 0, 0.5, 1), labels = c("-1", "-0.5", "0", "0.5", "1"),
