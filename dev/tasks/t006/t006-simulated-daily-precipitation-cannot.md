@@ -5,7 +5,7 @@ sequence: 6
 status: backlog
 area: code
 waiting_on: owner
-waiting_for: decide on the tail treatment after the tail test
+waiting_for: second method review of the prototype design
 origin: Return-level figure review, 2026-12-10
 queue:
 created: 2026-12-10
@@ -26,7 +26,8 @@ updated: 2026-12-23
 - [x] S1 Review the method in Najibi et al. (2024) and simpler alternatives, and choose a design
 - [ ] S2 Test the tail fit on long records, then prototype on the eight climates and Ntoum
 
-Next: the tail test is done (Design, Result). The owner decides on the strong pull and on drawing a tail per realization; then prototype.
+Next: the owner sends `prototype-design.md` to a second review; then settle its findings and build the prototype. No implementation before that.
+
 - [ ] S3 Decide with the owner whether it belongs in the generator and what the default is
 - [ ] S4 Implement as an opt-in setting with tests, and confirm the numeric baseline is unchanged when it is off
 - [ ] S5 Document the setting, its assumptions and the minimum record length
@@ -52,16 +53,7 @@ Method in Najibi et al. (2024), Sections 3.2.1 and A.3:
 
 ## Design
 
-Agreed with the owner on 2026-12-23: a separate, opt-in function takes the daily precipitation of a realization and returns it with heavier extremes. The other points below are proposals for the prototype.
-
-- **Order:** generate dates, build daily values from them, extend heavy precipitation, evaluate and save, then perturb. It runs once per realization, so all climate scenarios share the same storms. The Markov chain, the dates and the other variables do not change.
-- **Noise:** as in Najibi et al. (2024), but with `z_new = rho * z + sqrt(1 - rho^2) * e` on normal scores and no accept or reject step. The noise `e` is correlated between cells. Start at `rho = 0.9`.
-- **Starting scores:** place each heavy value at random within its rank interval among the observed heavy days before adding the noise. Without this the far tail is too thin, because the scores come from a few repeated days.
-- **Noise correlation:** tune it so that joint extremes match the observed ones. The correlation of all days raises them, that of heavy days lowers them.
-- **Tail:** a generalized Pareto fit per cell with one shape for the grid, pulled only weakly toward 0.114 (a spread of about 0.1). One central tail is the default; a low and a high tail are optional. Compare 2, 3 and 5 heavy days per year, and seasonal fits.
-- **Priority:** each cell's distribution comes before the exact storm pattern. Users may supply a longer record for the tail fit.
-- **Grid:** the grid of the climate data, not that of the hydrological model.
-- **Compare with:** the original method, and one storm size for the whole field (Palacios-Rodriguez et al. 2020).
+The prototype design is in [prototype-design.md](prototype-design.md). It holds the method, what is agreed and what is proposed, the checks and the open questions. The owner agreed on 2026-12-23 to a separate, opt-in step after the days are chosen, a tail shape pulled strongly toward 0.114, a different tail per realization, and use in the tropics with a warning.
 
 ### Tail test
 
@@ -83,7 +75,7 @@ Not passed as set, but close, and usable outside the tropics. 311 gauges worldwi
 | Pull toward 0.114, spread 0.045 | 1.27 / 1.31 / 1.37 | -11.4% |
 | Fixed at 0.114 | 1.25 / 1.28 / 1.34 | -11.5% |
 
-- **The weak pull in the design above is worse than the strong one.** The order is the same with 30 years and with 2 or 5 days per year.
+- **A weak pull, as first agreed, is worse than the strong one.** The order is the same with 30 years and with 2 or 5 days per year.
 - **The limits ignored fitting error.** In a simulation with a true shape of 0.1, the shape fixed at 0.114 gives 1.10 at 100 years, and the pulls 1.16 and 1.37.
 - **Tropics fail:** 1.70 at 50 and 2.02 at 100 years with the strong pull. Only 23 gauges, 14 of them in Australia. The other groups give 1.26 to 1.42 and 1.27 to 1.43.
 - **A shape shared across a grid does not replace the pull:** 1.78 at 50 and 2.13 at 100 years on 8 regions of the CPC US analysis (0.25 degrees, 1948-2006), against 1.25 and 1.33 for the fixed shape. Neighbouring cells repeat the same storms, and eight regions are weak evidence.
@@ -93,13 +85,9 @@ Explored after the test, so not confirmed by it:
 - Averaging over the uncertainty of shape and scale, with the strong pull, gives 1.16 / 1.15 / 1.14. The 100-year amount is then about 3 percent too low instead of 6. In the tropics the ratio stays at 1.78 at 100 years.
 - A fixed shape of 0.14 fits the gauges best: chosen on half of them, it gives 1.07 / 1.03 / 1.02 on the other half. In the tropics 0.18 to 0.20 fits best.
 
+- On the US grid the strong pull works only if the grid counts as one site: 1.28 / 1.37 at 50 and 100 years, against 1.61 / 1.82 when its cells count through the jackknife error. With tail uncertainty it gives 1.12 / 1.11.
+
 Limits: gauges, not reanalysis cells; single days, not storms; years with fewer than 345 valid days are left out. Scripts: `tail-test/`.
-
-### Checks for the prototype
-
-- Complete generator runs, fitted on short periods and compared with withheld years: rates at 1, 2, 5 and 10 record lengths, and the size of events above the record.
-- Rare 1-, 3- and 5-day totals of the area average, joint extremes by distance, storm edges, and annual totals of the wettest simulated years.
-- The rate of beating the record is not enough on its own: it does not respond to a wrong tail.
 
 ### Consequences
 
