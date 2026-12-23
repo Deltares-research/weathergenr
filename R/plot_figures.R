@@ -125,7 +125,13 @@
       p <- spec$panels[[i]]
       # A single panel needs no letter, nor does one that belongs to the panel above.
       if (length(titled) > 1L && i %in% titled) p <- p + labs(title = paste0(.panel_letter(match(i, titled)), ") ", p$labels$title))
-      .add_plot_theme(p, th)
+      p <- .add_plot_theme(p, th)
+      # A theme without titles hides that of the figure. The headings must stay,
+      # because nothing else says what a panel shows.
+      if (n > 1L && i %in% titled && inherits(th$plot.title, "element_blank")) {
+        p <- p + theme(plot.title = .theme_figure()$plot.title)
+      }
+      p
     })
     if (n == 1L) {
       figure <- panels[[1L]]

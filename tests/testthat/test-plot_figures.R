@@ -271,3 +271,26 @@ test_that("the component figure maps each component above its scores", {
                                  plot_style = list(colors = c(observed = "orange")))
   expect_equal(restyled[[5]]$layers[[2]]$aes_params$colour, "orange")
 })
+
+test_that("a theme without titles keeps the headings of the panels", {
+  statistics <- data.frame(type = rep(c("dry", "wet"), each = 3), x = 1:6)
+  builder <- function(plot_style = NULL, n = 2L) {
+    panel <- function(name) {
+      ggplot2::ggplot(statistics[statistics$type == name, ], ggplot2::aes(x, x)) +
+        ggplot2::geom_point() + ggplot2::labs(title = name) + .theme_figure()
+    }
+    list(panels = lapply(c("dry", "wet")[seq_len(n)], panel), type = "scatter", columns = 2L)
+  }
+  blank <- list(theme = ggplot2::theme(plot.title = ggplot2::element_blank()))
+  heading <- function(figure) ggplot2::calc_element("plot.title", ggplot2::theme_grey() + figure$theme)
+
+  for (layout in list(NULL, list(panel_width_mm = 45, panel_height_mm = 45))) {
+    figure <- .build_figure(builder, list(), blank, layout)
+    panels <- c(figure$patches$plots, list(figure))
+    panels <- Filter(function(p) !is.null(p$labels$title), panels)
+    expect_equal(sort(vapply(panels, function(p) p$labels$title, "")), c("a) dry", "b) wet"))
+    for (p in panels) expect_s3_class(heading(p), "element_text")
+  }
+  # The title of a single panel is that of the figure, and stays hidden.
+  expect_s3_class(heading(.build_figure(builder, list(n = 1L), blank)), "element_blank")
+})

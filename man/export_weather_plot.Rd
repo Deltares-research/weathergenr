@@ -48,7 +48,8 @@ Plotting entry points accept \code{plot_style = NULL} or a named list with:
 \describe{
 \item{theme}{A partial \code{ggplot2::theme()}. Applied after local settings,
 so unspecified layout choices survive. Explicit font sizes win over
-automatic export scaling. No global theme or options are changed.}
+automatic export scaling. A blank \code{plot.title} hides the title of the
+figure, not the headings of its panels. No global theme or options are changed.}
 \item{colors}{A named character vector, with any of \code{observed},
 \code{simulated}, \code{reference}, \code{baseline}, or \code{perturbed}. Observed covers measured series
 and the agreement and zero lines of comparisons; simulated covers points,
