@@ -51,6 +51,7 @@ This version changes generated weather, some defaults and the evaluation tables.
 
 ### Climate perturbation
 
+* `run_climate_perturbations()` gains `template_path`. With it, each perturbed realization is written to a NetCDF file instead of being kept in memory, so memory use hardly grows with the number of realizations and scenarios, and the function returns the file paths.
 * `apply_climate_perturbations()`, `run_climate_perturbations()` and `adjust_precipitation_qm()` are several times faster, with the same results. On 40 grid cells and 45 years, one realization and scenario took 0.4 to 1 s instead of 3 to 7 s.
 
 ### Figures
@@ -95,7 +96,7 @@ This version changes generated weather, some defaults and the evaluation tables.
 
 # weathergenr 2.2.0
 
-* `run_climate_perturbations()` perturbs an ensemble under named scenarios and saves seasonal and annual comparison figures by default. For the baseline and each scenario, a line shows the median realization and a band shows the minimum to maximum across all realizations. The baseline is a heavy dark line above the scenarios, and scenario colors stay distinct for up to eight scenarios. With at least 10 complete years, a third figure shows return levels of the wettest and hottest day of the year for the basin average, from GEV distributions fitted to each realization. With `template_path`, it writes each perturbed realization to a NetCDF file instead of keeping it in memory, so memory use hardly grows with the number of realizations and scenarios.
+* `run_climate_perturbations()` perturbs an ensemble under named scenarios and saves seasonal and annual comparison figures by default. For the baseline and each scenario, a line shows the median realization and a band shows the minimum to maximum across all realizations. The baseline is a heavy dark line above the scenarios, and scenario colors stay distinct for up to eight scenarios. With at least 10 complete years, a third figure shows return levels of the wettest and hottest day of the year for the basin average, from GEV distributions fitted to each realization.
 * `apply_climate_perturbations(return_plots = TRUE)` adds paired seasonal-cycle and annual-series comparisons for precipitation and temperature, styled for CST review and export.
 * Precipitation perturbations now correct wet-day means once per calendar month and grid cell over the full simulation period, retaining differences between wetter and drier years. The `enforce_target_mean` argument has been removed from `apply_climate_perturbations()` and `adjust_precipitation_qm()`.
 * With `scale_var_with_mean = TRUE`, `apply_climate_perturbations()` now uses the supplied variance factor as a multiplier on the squared mean factor for each year. This keeps the fitted Gamma shape fixed throughout a pure mean ramp.
