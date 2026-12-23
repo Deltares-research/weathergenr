@@ -87,6 +87,44 @@ test_that("captions stay outside the figure unless asked for", {
   expect_warning(export_weather_plot(ggplot2::ggplot(), "f.png", caption = TRUE), "no caption")
 })
 
+test_that("a drawn caption is as wide as the panels", {
+  text <- paste(rep("Points show the median of all realizations.", 12), collapse = " ")
+  # Wide axis labels move the panel to the right
+  labelled <- function(label) {
+    ggplot2::ggplot(data.frame(x = 1:2, y = label), ggplot2::aes(x, y)) + ggplot2::geom_point()
+  }
+  narrow <- labelled(c("a", "b"))
+  wide <- labelled(c("a", "a label that takes a lot of room"))
+  devices <- grDevices::dev.list()
+  a <- .fit_caption(narrow, text, 180)
+  b <- .fit_caption(wide, text, 180)
+  expect_identical(grDevices::dev.list(), devices)
+  expect_gt(b$indent, a$indent + 20)
+  expect_gt(length(b$lines), length(a$lines))
+  expect_equal(paste(b$lines, collapse = " "), text)
+
+  # One plot is aligned by ggplot2, a composition by the indent
+  sized <- function(p) {
+    attr(p, "weathergenr_geometry") <- list(size = c(180, 90) / 25.4)
+    p
+  }
+  expect_equal(.annotate_figure(sized(wide), caption = text)$theme$plot.caption.position, "panel")
+  both <- patchwork::wrap_plots(wide, narrow)
+  margin <- .annotate_figure(sized(both), caption = text)$patches$annotation$theme$plot.caption$margin
+  expect_equal(grid::convertUnit(margin[4], "mm", valueOnly = TRUE),
+               .fit_caption(both, text, 180)$indent)
+
+  # The caption starts where the first panel starts
+  table <- patchwork::patchworkGrob(.annotate_figure(sized(both), caption = text))
+  at <- function(name) min(table$layout$l[startsWith(table$layout$name, name)])
+  between <- sum(table$widths[seq(at("caption"), at("panel") - 1L)])
+  expect_equal(grid::convertWidth(between, "mm", valueOnly = TRUE),
+               grid::convertUnit(margin[4], "mm", valueOnly = TRUE), tolerance = 0.1)
+
+  # PDF files draw the text larger, so fewer words fit on a line
+  expect_gt(nchar(a$lines[[1L]]), nchar(.fit_caption(narrow, text, 180, pdf = TRUE)$lines[[1L]]))
+})
+
 test_that("a title and a caption can be drawn together", {
   calls <- list()
   local_mocked_bindings(ggsave = function(...) calls[[length(calls) + 1L]] <<- list(...))

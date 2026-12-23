@@ -193,26 +193,74 @@
   label
 }
 
+.CAPTION_SIZE <- 6.5
+
+# Break a caption into lines that fit between the left edge of the first panel
+# and the right edge of the last one. Gives the lines and the distance in mm by
+# which patchwork has to indent them. page_width is in mm. pdf: whether the figure
+# goes to a PDF or PostScript file, which draw 6.5 pt text at 7 pt.
+.fit_caption <- function(figure, caption, page_width, pdf = FALSE) {
+  # Text can only be measured on an open device.
+  previous <- grDevices::dev.cur()
+  file <- tempfile(fileext = ".png")
+  if (pdf) grDevices::pdf(NULL) else grDevices::png(file, 7, 7, units = "in", res = 300)
+  on.exit({
+    grDevices::dev.off()
+    if (previous > 1L) grDevices::dev.set(previous)
+    unlink(file)
+  })
+  # Drawing the figure gives the same warnings again.
+  suppressWarnings({
+    table <- if (inherits(figure, "patchwork")) patchwork::patchworkGrob(figure) else ggplotGrob(figure)
+    panels <- table$layout[startsWith(table$layout$name, "panel"), ]
+    width <- function(columns) {
+      grid::convertWidth(sum(table$widths[columns]), "mm", valueOnly = TRUE)
+    }
+    left <- width(seq_len(min(panels$l) - 1L))
+    right <- width(seq(max(panels$r) + 1L, length(table$widths)))
+    # Devices differ slightly in text width, so leave 1% free.
+    available <- 0.99 * (page_width - left - right)
+    fits <- function(line) {
+      text <- grid::textGrob(line, gp = grid::gpar(fontsize = .CAPTION_SIZE))
+      grid::convertWidth(grid::grobWidth(text), "mm", valueOnly = TRUE) <= available
+    }
+    lines <- character(0)
+    line <- ""
+    for (word in strsplit(caption, "\\s+")[[1L]]) {
+      longer <- trimws(paste(line, word))
+      if (nzchar(line) && !fits(longer)) {
+        lines <- c(lines, line)
+        longer <- word
+      }
+      line <- longer
+    }
+    # The caption of a patchwork starts after the margins of page and first plot.
+    list(lines = c(lines, line), indent = left - width(1:2))
+  })
+}
+
 # Add a title above or a caption below a figure. The page grows by the height of
-# the text, so the panels keep their size.
-.annotate_figure <- function(figure, title = NULL, caption = NULL) {
+# the text, so the panels keep their size. The caption is as wide as the panels.
+.annotate_figure <- function(figure, title = NULL, caption = NULL, pdf = FALSE) {
   if (is.null(title) && is.null(caption)) return(figure)
   kept <- attributes(figure)
   kept <- kept[startsWith(names(kept), "weathergenr_")]
   size <- kept$weathergenr_geometry$size
   lines <- 0L
+  indent <- 0
   if (!is.null(caption)) {
-    # About 0.86 characters of 6.5 pt text fit on a millimetre.
-    wrapped <- strwrap(caption, width = floor(size[[1L]] * 25.4 * 0.86))
-    lines <- length(wrapped)
-    caption <- paste(wrapped, collapse = "\n")
+    fitted <- .fit_caption(figure, caption, size[[1L]] * 25.4, pdf)
+    lines <- length(fitted$lines)
+    caption <- paste(fitted$lines, collapse = "\n")
+    # patchwork ignores plot.caption.position, so its caption is indented instead.
+    if (inherits(figure, "patchwork")) indent <- fitted$indent
   }
   text <- theme(
     plot.title = element_text(size = 8, colour = .FIGURE_COLORS$ink, hjust = 0),
     plot.title.position = "plot",
-    plot.caption = element_text(size = 6.5, colour = .FIGURE_COLORS$muted, hjust = 0,
-                                margin = margin(t = 4)),
-    plot.caption.position = "plot"
+    plot.caption = element_text(size = .CAPTION_SIZE, colour = .FIGURE_COLORS$muted, hjust = 0,
+                                margin = margin(t = 1.4, l = indent, unit = "mm")),
+    plot.caption.position = "panel"
   )
   # Only what is given: a NULL would remove a title added earlier.
   labels <- list(title = title, caption = caption)

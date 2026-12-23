@@ -307,7 +307,11 @@ export_weather_plot <- function(plot, filename, width = NULL, height = NULL,
   if (caption && !is.null(text)) {
     # Wrap the text to the page it is drawn on.
     attr(drawn, "weathergenr_geometry")$size <- size
-    drawn <- .annotate_figure(drawn, caption = text)
+    pdf <- if (is.function(device)) identical(device, grDevices::pdf) else {
+      type <- if (is.null(device)) tools::file_ext(filename) else device
+      tolower(type) %in% c("pdf", "eps", "ps")
+    }
+    drawn <- .annotate_figure(drawn, caption = text, pdf = pdf)
     size <- attr(drawn, "weathergenr_geometry")$size
   }
   .write_figure(drawn, filename, size, dpi, device, bg)
