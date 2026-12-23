@@ -68,6 +68,7 @@ This version changes generated weather, some defaults and the evaluation tables.
 
 ## Bug fixes
 
+* `apply_climate_perturbations()` now names its argument `date` when a grid cell has another number of days. The message named `sim.dates`, which does not exist.
 * `apply_climate_perturbations(diagnostic = TRUE)` now returns one entry per grid cell when the last cell has too few wet days to fit. The list was too short before.
 * `evaluate_weather_generator()` now splits days into wet and dry on their actual precipitation for the conditional correlations (`precip_cond_cor`). It previously applied the wet-day threshold to precipitation after subtracting the monthly mean, so "wet" meant wetter than usual for the month and many rainy days counted as dry. Monthly means are now subtracted within the wet or dry days. The wet and dry correlations change.
 * `evaluate_weather_generator()` now includes every pair of grid cells in the correlations between cells (`crossgrid`). With ten or more evaluated cells it left out pairs such as cells 2 and 10, more than a third of all pairs with 25 cells. The figure and its table gain points; the other values do not change.

@@ -236,7 +236,7 @@ apply_climate_perturbations <- function(
       stop("Grid cell ", i, " missing columns: ", paste(miss, collapse = ", "), call. = FALSE)
     }
     if (nrow(data[[i]]) != n_day) {
-      stop("Grid cell ", i, " row count does not match 'sim.dates'", call. = FALSE)
+      stop("Grid cell ", i, " row count does not match the length of 'date'", call. = FALSE)
     }
   }
 

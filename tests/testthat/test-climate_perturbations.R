@@ -985,6 +985,15 @@ testthat::test_that("apply_climate_perturbations restores the caller's RNG state
   testthat::expect_equal(stats::runif(3), expected)
 })
 
+test_that("a grid cell with another number of days than date is an error", {
+  inputs <- .cp_valid_inputs(n_years = 2L)
+  inputs$data[[1L]] <- inputs$data[[1L]][-1L, ]
+  expect_error(
+    apply_climate_perturbations(inputs$data, inputs$grid, inputs$date,
+      precip_mean_factor = rep(1, 12), precip_var_factor = rep(1, 12), temp_delta = rep(0, 12)),
+    "does not match the length of 'date'")
+})
+
 testthat::test_that("apply_climate_perturbations names its own arguments in errors", {
   grid <- data.frame(lat = 10)
   dates <- generate_noleap_dates(as.Date("2020-01-01"), 365)
