@@ -332,6 +332,24 @@ scenario_run <- run_climate_perturbations(
 )
 ```
 
+By default the function returns all perturbed series, about 120 MB for each realization and scenario with 169 grid cells and 45 years. For large grids or many scenarios, supply `template_path`, the NetCDF file the observations were read from. Each perturbed realization is then written to `out_dir/data/` as soon as it is finished, and memory use hardly grows with the number of scenarios. The result holds the file paths in `files` instead of the series in `data`:
+
+```{r}
+#| label: ensemble-perturbation-files
+#| eval: false
+scenario_run <- run_climate_perturbations(
+  baseline = eval_data$sim_data,
+  grid = ncdata$grid,
+  date = sim[[1]]$date,
+  out_dir = file.path(tempdir(), "perturbation-run"),
+  scenarios = list(
+    "S1 warm-dry" = list(temp_delta = rep(2, 12), precip_mean_factor = rep(0.85, 12))
+  ),
+  template_path = ncfile
+)
+warm_dry <- read_netcdf(scenario_run$files[["S1 warm-dry"]][1])
+```
+
 ## Three things that catch people
 
 **`vars` must include `temp_min` and `temp_max`.**

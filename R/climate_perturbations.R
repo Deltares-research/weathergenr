@@ -648,16 +648,36 @@ apply_climate_perturbations <- function(
 #' @param scenarios Named list of scenario specifications. Each specification is
 #'   a named list of arguments for [apply_climate_perturbations()], including
 #'   `precip_mean_factor` and `temp_delta`.
-#' @param out_dir Run output directory. Required when `save_plots = TRUE`.
+#' @param out_dir Run output directory. Required when `save_plots = TRUE` or
+#'   `template_path` is supplied.
 #' @param realization Optional index of the realization drawn as a line. By
 #'   default, the median realization, as defined in [plot_perturbation_ensemble()].
 #' @param save_plots Logical. If TRUE (default), write the comparison PNGs.
 #' @param plot_dpi Raster resolution in DPI (default 300).
 #' @param plot_style Optional partial theme and color settings. See
 #'   [export_weather_plot()].
+#' @param template_path Optional path of a NetCDF file with the grid of the
+#'   weather data, usually the file the observations were read from. When
+#'   supplied, each perturbed realization is written to a NetCDF file as soon as
+#'   it is finished instead of being kept in memory. See Details.
+#'
+#' @details
+#' By default all perturbed series are returned, which needs a lot of memory for
+#' large grids: about 120 MB for each realization and scenario with 169 grid cells
+#' and 45 years. Supply `template_path` to write them to files instead. Memory use
+#' then hardly grows with the number of realizations and scenarios.
+#'
+#' The files are `out_dir/data/<scenario>_rlz_<realization>.nc`, where characters
+#' of the scenario name other than letters, digits, dots, hyphens and underscores
+#' become hyphens. Existing files with these names are overwritten. Each file
+#' holds all numeric variables of the perturbed grid cells in single precision, on
+#' a 365-day calendar, and can be read with [read_netcdf()]. [write_netcdf()]
+#' describes the requirements for the template. `grid` needs its columns `xind`
+#' and `yind`, as returned by [read_netcdf()].
 #'
 #' @return A list with `data` (named perturbed ensembles) and `plots` (the
-#'   comparison figures).
+#'   comparison figures). With `template_path`, `files` replaces `data`: a list
+#'   named by scenario with the file path of each realization.
 #' @seealso [plot_perturbation_ensemble()], [run_weather_generator()]
 #'
 #' @examples
@@ -682,16 +702,20 @@ apply_climate_perturbations <- function(
 #' @export
 run_climate_perturbations <- function(baseline, grid, date, scenarios, out_dir = NULL,
                                      realization = NULL, save_plots = TRUE,
-                                     plot_dpi = 300, plot_style = NULL) {
+                                     plot_dpi = 300, plot_style = NULL,
+                                     template_path = NULL) {
   .validate_perturbation_scenarios(scenarios)
   .validate_plot_style(plot_style)
   if (!is.list(baseline) || !length(baseline)) {
     stop("baseline must be a nonempty list of realizations.", call. = FALSE)
   }
-  if (isTRUE(save_plots) && (!is.character(out_dir) || length(out_dir) != 1L ||
-                            is.na(out_dir) || !nzchar(out_dir))) {
-    stop("out_dir must be supplied when save_plots is TRUE.", call. = FALSE)
+  write_files <- !is.null(template_path)
+  if ((isTRUE(save_plots) || write_files) &&
+      (!is.character(out_dir) || length(out_dir) != 1L || is.na(out_dir) || !nzchar(out_dir))) {
+    stop("out_dir must be supplied when save_plots is TRUE or template_path is given.",
+         call. = FALSE)
   }
+  .validate_perturbation_ensemble(date, realization, length(baseline))
   reserved <- c("data", "grid", "date", "diagnostic", "return_plots", "plot_style")
   allowed <- setdiff(names(formals(apply_climate_perturbations)), reserved)
   for (name in names(scenarios)) {
@@ -702,13 +726,36 @@ run_climate_perturbations <- function(baseline, grid, date, scenarios, out_dir =
     }
   }
 
-  perturbed <- lapply(scenarios, function(args) {
-    lapply(baseline, function(member) {
-      do.call(apply_climate_perturbations, c(list(data = member, grid = grid, date = date,
-                                                diagnostic = FALSE), args))
+  if (write_files) {
+    .validate_perturbation_template(template_path, grid, date)
+    files <- .perturbation_file_names(names(scenarios), length(baseline))
+  }
+
+  # The figures need only the daily basin means, so with files the grid cells of
+  # one realization are in memory at a time.
+  data <- daily <- list()
+  for (name in names(scenarios)) {
+    members <- lapply(seq_along(baseline), function(i) {
+      cells <- do.call(apply_climate_perturbations,
+                       c(list(data = baseline[[i]], grid = grid, date = date, diagnostic = FALSE),
+                         scenarios[[name]]))
+      means <- .basin_daily_means(cells)
+      if (write_files) {
+        numeric_columns <- names(cells[[1L]])[vapply(cells[[1L]], is.numeric, logical(1))]
+        cells <- write_netcdf(
+          data = lapply(cells, function(cell) as.list(cell[numeric_columns])),
+          grid = grid, out_dir = file.path(out_dir, "data"), origin_date = date[1L],
+          dates = date, calendar = "noleap", template_path = template_path,
+          file_prefix = files[[name]][i], verbose = FALSE
+        )
+      }
+      list(cells = cells, means = means)
     })
-  })
-  plots <- plot_perturbation_ensemble(baseline, perturbed, date, realization, plot_style)
+    data[[name]] <- stats::setNames(lapply(members, `[[`, "cells"), names(baseline))
+    daily[[name]] <- lapply(members, `[[`, "means")
+  }
+  daily <- c(list(Baseline = lapply(baseline, .basin_daily_means)), daily)
+  plots <- .plot_perturbation_ensemble(daily, date, realization, plot_style)
   if (isTRUE(save_plots)) {
     path <- file.path(out_dir, "plots")
     if (!dir.exists(path)) dir.create(path, recursive = TRUE)
@@ -716,7 +763,45 @@ run_climate_perturbations <- function(baseline, grid, date, scenarios, out_dir =
       export_weather_plot(plots[[name]], file.path(path, paste0(name, ".png")), dpi = plot_dpi)
     }
   }
-  list(data = perturbed, plots = plots)
+  if (write_files) return(list(files = lapply(data, unlist), plots = plots))
+  list(data = data, plots = plots)
+}
+
+# Check what write_netcdf() needs before the first perturbation, not after it.
+.validate_perturbation_template <- function(template_path, grid, date) {
+  if (!is.character(template_path) || length(template_path) != 1L || !file.exists(template_path)) {
+    stop("template_path must be the path of an existing NetCDF file.", call. = FALSE)
+  }
+  if (!all(c("xind", "yind") %in% names(grid))) {
+    stop("grid must contain the columns xind and yind to write files.", call. = FALSE)
+  }
+  if (is.unsorted(date) || any(format(date, "%m-%d") == "02-29")) {
+    stop("date must be increasing and without February 29 to write files.", call. = FALSE)
+  }
+  nc <- ncdf4::nc_open(template_path)
+  on.exit(ncdf4::nc_close(nc))
+  size <- vapply(c("x_dim", "y_dim"), function(attribute) {
+    name <- if ("spatial_ref" %in% names(nc$var)) ncdf4::ncatt_get(nc, "spatial_ref", attribute)$value
+    if (is.character(name)) length(nc$dim[[name]]$vals) else 0L
+  }, integer(1))
+  if (any(size == 0L)) {
+    stop("template_path must have a variable spatial_ref with the attributes x_dim and y_dim.",
+         call. = FALSE)
+  }
+  if (!all(grid$xind %in% seq_len(size[["x_dim"]]) & grid$yind %in% seq_len(size[["y_dim"]]))) {
+    stop("grid has cells outside the grid of template_path.", call. = FALSE)
+  }
+}
+
+# File names without extension, by scenario and realization
+.perturbation_file_names <- function(scenarios, n) {
+  stems <- gsub("[^[:alnum:]._-]+", "-", scenarios)
+  # Upper and lower case are the same file on Windows and macOS
+  if (anyDuplicated(tolower(stems))) {
+    stop("Scenario names must differ in their letters, digits, dots, hyphens or underscores ",
+         "to give each scenario its own files.", call. = FALSE)
+  }
+  lapply(stats::setNames(stems, scenarios), paste0, "_rlz_", seq_len(n))
 }
 
 .validate_perturbation_scenarios <- function(scenarios) {

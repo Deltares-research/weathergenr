@@ -1377,3 +1377,84 @@ testthat::test_that("diagnostics have one entry per grid cell when the last cell
   testthat::expect_named(out$diagnostic[[1]], c("diagnostics", "base_gamma", "target_gamma"))
   testthat::expect_null(out$diagnostic[[2]])
 })
+
+.ensemble_for_files <- function() {
+  template <- system.file("extdata", "ntoum_era5_data.nc", package = "weathergenr")
+  obs <- read_netcdf(template, var = c("precip", "temp", "temp_min", "temp_max"), keep_leap_day = FALSE)
+  days <- seq_len(365L * 3L)
+  member <- lapply(obs$data[1:3], function(cell) {
+    cbind(date = obs$date[days], as.data.frame(cell)[days, ])
+  })
+  list(
+    baseline = list(rlz_1 = member, rlz_2 = lapply(member, function(cell) {
+      cell$temp <- cell$temp + 1
+      cell
+    })),
+    grid = obs$grid[1:3, ], date = obs$date[days], template = template,
+    scenarios = list(
+      "Warm & dry" = list(temp_delta = rep(2, 12), precip_mean_factor = rep(0.8, 12)),
+      # Draws random numbers without a seed of its own
+      "Fewer wet days" = list(temp_delta = rep(1, 12), precip_mean_factor = rep(1, 12),
+                              precip_occurrence_factor = rep(0.8, 12))
+    )
+  )
+}
+
+test_that("perturbed realizations written to files equal those kept in memory", {
+  x <- .ensemble_for_files()
+  run <- function(...) {
+    set.seed(11)
+    suppressMessages(run_climate_perturbations(x$baseline, x$grid, x$date, x$scenarios,
+                                               save_plots = FALSE, ...))
+  }
+  kept <- run()
+  written <- run(out_dir = tempfile("perturbation-files-"), template_path = x$template)
+
+  expect_named(written, c("files", "plots"))
+  expect_named(written$files, names(x$scenarios))
+  expect_named(written$files[[1L]], c("rlz_1", "rlz_2"))
+  expect_identical(basename(unlist(written$files, use.names = FALSE)),
+                   c("Warm-dry_rlz_1.nc", "Warm-dry_rlz_2.nc",
+                     "Fewer-wet-days_rlz_1.nc", "Fewer-wet-days_rlz_2.nc"))
+  for (figure in names(kept$plots)) {
+    expect_identical(written$plots[[figure]]$data, kept$plots[[figure]]$data)
+  }
+  for (name in names(x$scenarios)) {
+    for (i in 1:2) {
+      back <- read_netcdf(written$files[[name]][[i]])
+      expect_equal(back$date, x$date)
+      # The file covers the whole template; other cells are missing
+      cell <- match(paste(x$grid$xind, x$grid$yind), paste(back$grid$xind, back$grid$yind))
+      for (k in 1:3) {
+        expected <- kept$data[[name]][[i]][[k]]
+        variables <- setdiff(names(expected), "date")
+        expect_setequal(names(back$data[[cell[k]]]), variables)
+        # Files are in single precision
+        for (v in variables) {
+          expect_equal(back$data[[cell[k]]][[v]], as.numeric(expected[[v]]), tolerance = 1e-6)
+        }
+      }
+    }
+  }
+})
+
+test_that("problems with the files are found before the first perturbation", {
+  x <- .ensemble_for_files()
+  started <- apply_climate_perturbations
+  body(started) <- quote(stop("perturbation started"))
+  local_mocked_bindings(apply_climate_perturbations = started)
+  run <- function(scenarios = x$scenarios, grid = x$grid, date = x$date, out_dir = tempdir(),
+                  template = x$template, ...) {
+    run_climate_perturbations(x$baseline, grid, date, scenarios, out_dir, template_path = template, ...)
+  }
+  expect_error(run(), "perturbation started")
+  expect_error(run(out_dir = NULL, save_plots = FALSE), "out_dir must be supplied")
+  expect_error(run(template = "missing.nc"), "existing NetCDF file")
+  expect_error(run(grid = x$grid[setdiff(names(x$grid), "xind")]), "columns xind and yind")
+  expect_error(run(grid = transform(x$grid, xind = xind + 1000)), "outside the grid")
+  expect_error(run(date = seq(as.Date("2000-01-01"), by = "day", length.out = length(x$date))),
+               "without February 29")
+  expect_error(run(realization = 3), "realization must be a single valid")
+  expect_error(run(scenarios = stats::setNames(x$scenarios, c("+2 C", "/2 c"))),
+               "Scenario names must differ")
+})

@@ -13,7 +13,8 @@ run_climate_perturbations(
   realization = NULL,
   save_plots = TRUE,
   plot_dpi = 300,
-  plot_style = NULL
+  plot_style = NULL,
+  template_path = NULL
 )
 }
 \arguments{
@@ -28,7 +29,8 @@ run_climate_perturbations(
 a named list of arguments for \code{\link[=apply_climate_perturbations]{apply_climate_perturbations()}}, including
 \code{precip_mean_factor} and \code{temp_delta}.}
 
-\item{out_dir}{Run output directory. Required when \code{save_plots = TRUE}.}
+\item{out_dir}{Run output directory. Required when \code{save_plots = TRUE} or
+\code{template_path} is supplied.}
 
 \item{realization}{Optional index of the realization drawn as a line. By
 default, the median realization, as defined in \code{\link[=plot_perturbation_ensemble]{plot_perturbation_ensemble()}}.}
@@ -39,10 +41,16 @@ default, the median realization, as defined in \code{\link[=plot_perturbation_en
 
 \item{plot_style}{Optional partial theme and color settings. See
 \code{\link[=export_weather_plot]{export_weather_plot()}}.}
+
+\item{template_path}{Optional path of a NetCDF file with the grid of the
+weather data, usually the file the observations were read from. When
+supplied, each perturbed realization is written to a NetCDF file as soon as
+it is finished instead of being kept in memory. See Details.}
 }
 \value{
 A list with \code{data} (named perturbed ensembles) and \code{plots} (the
-comparison figures).
+comparison figures). With \code{template_path}, \code{files} replaces \code{data}: a list
+named by scenario with the file path of each realization.
 }
 \description{
 Applies each named scenario to every baseline realization. The seasonal-cycle,
@@ -50,6 +58,20 @@ annual-series and return-level comparisons are saved by default under
 \verb{out_dir/plots/}. They show precipitation and temperature in separate panels,
 with a line and the range across all realizations as a band for the baseline
 and each scenario. See \code{\link[=plot_perturbation_ensemble]{plot_perturbation_ensemble()}} for what the lines show.
+}
+\details{
+By default all perturbed series are returned, which needs a lot of memory for
+large grids: about 120 MB for each realization and scenario with 169 grid cells
+and 45 years. Supply \code{template_path} to write them to files instead. Memory use
+then hardly grows with the number of realizations and scenarios.
+
+The files are \verb{out_dir/data/<scenario>_rlz_<realization>.nc}, where characters
+of the scenario name other than letters, digits, dots, hyphens and underscores
+become hyphens. Existing files with these names are overwritten. Each file
+holds all numeric variables of the perturbed grid cells in single precision, on
+a 365-day calendar, and can be read with \code{\link[=read_netcdf]{read_netcdf()}}. \code{\link[=write_netcdf]{write_netcdf()}}
+describes the requirements for the template. \code{grid} needs its columns \code{xind}
+and \code{yind}, as returned by \code{\link[=read_netcdf]{read_netcdf()}}.
 }
 \examples{
 \donttest{

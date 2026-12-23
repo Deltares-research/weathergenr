@@ -6,17 +6,25 @@
 .perturbation_scenario_colors <- c("#0083E0", "#FD6324", "#9F0F80", "#566609",
                                    "#13C097", "#BC98F9", "#4838BF", "#C66295")
 
-# Summarize all scenarios on their common finite grid and day support.
-.summarize_perturbation_series <- function(series, date, month, hottest = "temp") {
+# Average the grid cells of a series for each day. The figures need nothing else,
+# so the cells themselves do not have to stay in memory. Gives one column per
+# variable, with temp_max only if every cell has it.
+.basin_daily_means <- function(cells) {
+  columns <- c("precip", "temp")
+  if (all(vapply(cells, function(cell) is.numeric(cell$temp_max), logical(1)))) {
+    columns <- c(columns, "temp_max")
+  }
+  means <- lapply(columns, function(variable) {
+    rowMeans(do.call(cbind, lapply(cells, `[[`, variable)))
+  })
+  do.call(cbind, stats::setNames(means, columns))
+}
+
+# Summarize the daily means of all scenarios on their common finite days.
+.summarize_perturbation_series <- function(daily, date, month, hottest = "temp") {
   variables <- c("precip", "temp")
   columns <- union(variables, hottest)
-  daily_mean <- function(cells) {
-    do.call(cbind, lapply(columns, function(variable) {
-      values <- vapply(cells, `[[`, numeric(length(date)), variable)
-      rowMeans(matrix(values, nrow = length(date)))
-    }))
-  }
-  daily <- lapply(series, daily_mean)
+  daily <- lapply(daily, function(values) unname(values[, columns, drop = FALSE]))
   paired <- Reduce(`&`, lapply(daily, is.finite))
   daily <- lapply(daily, function(values) {
     values[!paired] <- NA_real_
@@ -117,7 +125,8 @@
 
 # Build the paired diagnostics from final daily values on the same grid and dates.
 .plot_perturbation_comparisons <- function(baseline, perturbed, date, month, plot_style) {
-  data <- .summarize_perturbation_series(list(Baseline = baseline, Perturbed = perturbed), date, month)
+  daily <- lapply(list(Baseline = baseline, Perturbed = perturbed), .basin_daily_means)
+  data <- .summarize_perturbation_series(daily, date, month)
   annual <- .perturbation_comparison_plot(data$annual, "Serial year", plot_style) +
     .perturbation_annual_axis(unique(data$annual$period))
   seasonal <- .perturbation_comparison_plot(data$seasonal, "Month", plot_style) +
@@ -267,6 +276,27 @@ plot_perturbation_ensemble <- function(baseline, scenarios, date, realization = 
                   logical(1)))) {
     stop("Each scenario must contain the same realizations as baseline.", call. = FALSE)
   }
+  .validate_perturbation_ensemble(date, realization, n)
+
+  valid_cell <- function(cell) {
+    is.data.frame(cell) && nrow(cell) == length(date) &&
+      is.numeric(cell$precip) && is.numeric(cell$temp)
+  }
+  daily <- lapply(stats::setNames(nm = c("Baseline", names(scenarios))), function(name) {
+    members <- if (name == "Baseline") baseline else scenarios[[name]]
+    lapply(seq_len(n), function(i) {
+      cells <- members[[i]]
+      if (!is.list(cells) || !length(cells) || length(cells) != length(baseline[[i]]) ||
+          !all(vapply(cells, valid_cell, logical(1)))) {
+        stop("Invalid grid-cell series for realization ", i, " in ", name, ".", call. = FALSE)
+      }
+      .basin_daily_means(cells)
+    })
+  })
+  .plot_perturbation_ensemble(daily, date, realization, plot_style)
+}
+
+.validate_perturbation_ensemble <- function(date, realization, n) {
   if (!inherits(date, "Date") || !length(date) || any(!is.finite(date)) || anyDuplicated(date)) {
     stop("date must contain unique finite dates.", call. = FALSE)
   }
@@ -275,26 +305,17 @@ plot_perturbation_ensemble <- function(baseline, scenarios, date, realization = 
        realization < 1 || realization > n || realization %% 1 != 0)) {
     stop("realization must be a single valid realization index.", call. = FALSE)
   }
+}
 
+# Draw the figures from the daily basin means of each series, a list by scenario
+# (the baseline first) and realization.
+.plot_perturbation_ensemble <- function(daily, date, realization, plot_style) {
   month <- .date_parts(date)$month
-  has_maximum <- function(cell) is.data.frame(cell) && is.numeric(cell$temp_max)
-  ensembles <- c(list(baseline), scenarios)
-  hottest <- if (all(vapply(unlist(unlist(ensembles, recursive = FALSE), recursive = FALSE),
-                            has_maximum, logical(1)))) "temp_max" else "temp"
-  valid_cell <- function(cell) {
-    is.data.frame(cell) && nrow(cell) == length(date) &&
-      is.numeric(cell$precip) && is.numeric(cell$temp)
-  }
-  summaries <- lapply(seq_len(n), function(i) {
-    paired <- c(list(Baseline = baseline[[i]]), lapply(scenarios, `[[`, i))
-    for (name in names(paired)) {
-      cells <- paired[[name]]
-      if (!is.list(cells) || !length(cells) || length(cells) != length(baseline[[i]]) ||
-          !all(vapply(cells, valid_cell, logical(1)))) {
-        stop("Invalid grid-cell series for realization ", i, " in ", name, ".", call. = FALSE)
-      }
-    }
-    .summarize_perturbation_series(paired, date, month, hottest)
+  has_maximum <- vapply(unlist(daily, recursive = FALSE),
+                        function(values) "temp_max" %in% colnames(values), logical(1))
+  hottest <- if (all(has_maximum)) "temp_max" else "temp"
+  summaries <- lapply(seq_along(daily[[1L]]), function(i) {
+    .summarize_perturbation_series(lapply(daily, `[[`, i), date, month, hottest)
   })
   if (is.null(realization)) realization <- .median_realization(summaries)
 
