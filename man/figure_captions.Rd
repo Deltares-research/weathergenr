@@ -25,7 +25,8 @@ wet-day threshold.
 Saving diagnostics also writes the captions to \code{figure_captions.md} in the same
 folder. To draw a caption below a figure instead, set \code{plot_caption = TRUE} in
 \code{\link[=generate_weather]{generate_weather()}} or \code{\link[=evaluate_weather_generator]{evaluate_weather_generator()}}, \code{config$plot_caption}
-in \code{\link[=run_weather_generator]{run_weather_generator()}}, or \code{caption = TRUE} in \code{\link[=export_weather_plot]{export_weather_plot()}}.
+in \code{\link[=run_weather_generator]{run_weather_generator()}}, \code{plot_caption = TRUE} in
+\code{\link[=run_climate_perturbations]{run_climate_perturbations()}}, or \code{caption = TRUE} in \code{\link[=export_weather_plot]{export_weather_plot()}}.
 }
 \examples{
 x <- 1:40

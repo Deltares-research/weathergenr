@@ -240,24 +240,26 @@
 }
 
 # Add a title above or a caption below a figure. The page grows by the height of
-# the text, so the panels keep their size. The caption is as wide as the panels.
+# the text, so the panels keep their size. Both start at the first panel, and the
+# caption is as wide as the panels.
 .annotate_figure <- function(figure, title = NULL, caption = NULL, pdf = FALSE) {
   if (is.null(title) && is.null(caption)) return(figure)
   kept <- attributes(figure)
   kept <- kept[startsWith(names(kept), "weathergenr_")]
   size <- kept$weathergenr_geometry$size
   lines <- 0L
-  indent <- 0
+  fitted <- .fit_caption(figure, if (is.null(caption)) "" else caption, size[[1L]] * 25.4, pdf)
   if (!is.null(caption)) {
-    fitted <- .fit_caption(figure, caption, size[[1L]] * 25.4, pdf)
     lines <- length(fitted$lines)
     caption <- paste(fitted$lines, collapse = "\n")
-    # patchwork ignores plot.caption.position, so its caption is indented instead.
-    if (inherits(figure, "patchwork")) indent <- fitted$indent
   }
+  # patchwork ignores plot.title.position and plot.caption.position, so its text
+  # is indented instead.
+  indent <- if (inherits(figure, "patchwork")) fitted$indent else 0
   text <- theme(
-    plot.title = element_text(size = 8, colour = .FIGURE_COLORS$ink, hjust = 0),
-    plot.title.position = "plot",
+    plot.title = element_text(size = 8, colour = .FIGURE_COLORS$ink, hjust = 0,
+                              margin = margin(b = 1.9, l = indent, unit = "mm")),
+    plot.title.position = "panel",
     plot.caption = element_text(size = .CAPTION_SIZE, colour = .FIGURE_COLORS$muted, hjust = 0,
                                 margin = margin(t = 1.4, l = indent, unit = "mm")),
     plot.caption.position = "panel"
@@ -311,7 +313,8 @@
 #' Saving diagnostics also writes the captions to `figure_captions.md` in the same
 #' folder. To draw a caption below a figure instead, set `plot_caption = TRUE` in
 #' [generate_weather()] or [evaluate_weather_generator()], `config$plot_caption`
-#' in [run_weather_generator()], or `caption = TRUE` in [export_weather_plot()].
+#' in [run_weather_generator()], `plot_caption = TRUE` in
+#' [run_climate_perturbations()], or `caption = TRUE` in [export_weather_plot()].
 #'
 #' @param plots A diagnostic figure, or a named list of them, such as the result
 #'   of [evaluate_weather_generator()] or the `plots` element returned by
@@ -362,6 +365,18 @@ figure_captions <- function(plots) {
   }
   paste0("Points show the median and bars the full range of ", n, " realizations; ",
          "the diagonal marks perfect agreement.")
+}
+
+.CAPTION_SPAN <- paste("The axes of all panels are equally wide, so distances from the diagonal",
+                       "can be compared.")
+
+.CAPTION_YEARS <- paste("Years are counted from the start of each series, so simulated years do",
+                        "not correspond to observed ones.")
+
+# "20th", "2.5th" or "91st".
+.ordinal <- function(x) {
+  ending <- if (x %% 100 %in% 11:13) "th" else switch(as.character(x %% 10), "1" = "st", "2" = "nd", "3" = "rd", "th")
+  paste0(x, ending)
 }
 
 # "the realization" or "the 11 realizations".

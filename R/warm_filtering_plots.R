@@ -30,6 +30,8 @@
 #' noise_type, period_lower_limit, detrend).
 #' @param wavelet_q Two probabilities, the quantiles of the simulated spectra that
 #'   bound the shaded band. The default \code{c(0, 1)} is their full range.
+#' @param tail_p Two probabilities, the observed quantiles that bound the lower and
+#'   the upper tail in \code{tail_metrics}. Used in the caption only.
 #' @return List of ggplot objects (timeseries, stats, wavelet_gws)
 #'
 #' @keywords internal
@@ -42,7 +44,8 @@ plot_filter_diagnostics <- function(obs_series, sim_series, pool,
                                     rel_diff_mean, rel_diff_sd, tail_metrics,
                                     power_period, power_obs, power_signif,
                                     wavelet_pars,
-                                    wavelet_q = c(0, 1), plot_style = NULL)
+                                    wavelet_q = c(0, 1), plot_style = NULL,
+                                    tail_p = c(0.2, 0.8))
   {
 
   .validate_plot_style(plot_style)
@@ -85,7 +88,7 @@ plot_filter_diagnostics <- function(obs_series, sim_series, pool,
   list(
     timeseries = .build_figure(".warm_timeseries_figure",
                                list(obs = obs_series, sim = sim_pool), plot_style),
-    stats = .build_figure(".warm_stats_figure", list(stats = stats_df), plot_style),
+    stats = .build_figure(".warm_stats_figure", list(stats = stats_df, tail_p = tail_p), plot_style),
     wavelet_gws = .build_figure(".warm_wavelet_figure", list(
       sim = sim_pool, wavelet_pars = wavelet_pars, period = as.numeric(power_period),
       obs = as.numeric(power_obs), signif = as.numeric(power_signif), wavelet_q = wavelet_q
@@ -137,14 +140,14 @@ plot_filter_diagnostics <- function(obs_series, sim_series, pool,
   list(
     panels = list(plot), type = "wide", title = "Annual mean precipitation of the annual model",
     caption = paste0(
-      "Annual mean precipitation of the observed record (thick line) and of ",
-      .caption_members(n), " selected from the annual model (thin line",
-      if (n > 1L) "s", "). Years are counted from the start of each series.")
+      "Annual mean precipitation, averaged over all grid cells, of the observed record (thick line) ",
+      "and of ", .caption_members(n), " of the annual model (thin line", if (n > 1L) "s", "). ",
+      .CAPTION_YEARS)
   )
 }
 
 # Relative differences of each realization, one row per statistic.
-.warm_stats_figure <- function(stats, plot_style = NULL) {
+.warm_stats_figure <- function(stats, tail_p = c(0.2, 0.8), plot_style = NULL) {
   # Overall, dry and wet statistics, in that order.
   rows <- c(
     mean = "Mean", sd = "Standard\ndeviation",
@@ -198,10 +201,14 @@ plot_filter_diagnostics <- function(obs_series, sim_series, pool,
   list(
     panels = list(plot), type = "tall", title = "Annual statistics of the annual model",
     caption = paste0(
-      "Statistics of simulated annual mean precipitation relative to the observed record. Points ",
-      "show ", .caption_members(n), if (n > 1L) " and shaded boxes their full range",
-      ". Dry and wet extremes are the mass in the lower and upper tails of the distribution; the ",
-      "driest and wettest means are the extremes over 3 and 5 consecutive years.")
+      "Difference between simulated and observed statistics of annual mean precipitation, in ",
+      "percent of the observed value. Points show ", .caption_members(n),
+      if (n > 1L) " and shaded boxes their full range",
+      ". Lower-tail mass measures how often and how far years fall below the observed ",
+      .ordinal(round(100 * tail_p[[1L]], 1)), " percentile, and upper-tail mass how often and how ",
+      "far they exceed the ", .ordinal(round(100 * tail_p[[2L]], 1)), "; for both, positive values ",
+      "mean stronger extremes. The driest and wettest means are the lowest and highest averages ",
+      "over 3 and 5 consecutive years.")
   )
 }
 
@@ -267,14 +274,13 @@ plot_filter_diagnostics <- function(obs_series, sim_series, pool,
     panels = list(plot), type = "wide", title = "Global wavelet spectra of the annual series",
     caption = paste0(
       "Global wavelet spectra of observed and simulated annual mean precipitation. ",
-      if (n > 1L) paste0("The shaded band shows ", if (full) "the full range" else {
+      if (n > 1L) paste0("The simulated line shows the mean and the shaded band ", if (full) "the full range" else {
         paste0("the ", sub("^Simulated ", "", band_key), " range")
       }, " of ", n, " realizations. "),
       "The dashed curve marks the ", if (!is.null(wavelet_pars$signif_level)) {
-        paste0(.percent(wavelet_pars$signif_level), " ")
-      }, "significance threshold",
-      if (faded) "; power beyond the vertical line is affected by the ends of the record",
-      ".")
+        paste0(.percent(wavelet_pars$signif_level, 1L), " ")
+      }, "significance threshold of the observed series.",
+      if (faded) " Power in the faded area is affected by the ends of the record.")
   )
 }
 
@@ -362,14 +368,17 @@ plot_filter_diagnostics <- function(obs_series, sim_series, pool,
     legend_height = 5,
     title = "Principal components of the observed annual field",
     caption = paste0(
-      if (n_used == 1L) "Principal component" else paste("The", n_used, "principal components"),
-      " of the observed annual means per grid cell used by the annual model, ", min(year), "\u2013", max(year),
-      if (n_used > 1L) paste0("; together they explain ", .percent(sum(share)), " of the variance"), ". ",
+      if (n_used == 1L) "Principal component" else "Principal components",
+      " of the observed annual means of all grid cells, ", min(year), "\u2013", max(year),
+      ", as used by the annual model. ",
+      if (n_used > 1L) paste0("The ", n_used, " components together explain ", .percent(sum(share)),
+                              " of the variance. "),
       if (n_used > k) paste0("The first ", k, " are shown. "),
-      if (k == 4L) "Percentages: share of the variance. ",
-      "Maps: correlation between the annual series of each cell and the score of the component",
-      if (anyNA(correlation)) "; gray cells do not vary from year to year", ". ",
-      "Lines below: score of the component in each year, on one scale; it shows how strongly the pattern of the map was present. ",
-      "The sign of a component is arbitrary: reversing both its map and its scores gives the same component.")
+      if (k == 4L) "Percentages are shares of the variance. ",
+      "Maps show the correlation between the annual series of each grid cell and the score of the ",
+      "component. ",
+      if (anyNA(correlation)) "Gray cells do not vary from year to year. ",
+      "Lines show the score in each year, on a common scale; the further from zero, the stronger ",
+      "the pattern of the map in that year. The sign of a component is arbitrary.")
   )
 }

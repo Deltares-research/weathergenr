@@ -664,7 +664,7 @@ test_that("variable labels name the variables in every figure that shows them", 
   expect_equal(titles(plots$intergrid), "Rainfall and mean temp.")
   expect_equal(titles(plots$precip_cond_cor)[[1]], "a) Rainfall and mean temp. | dry")
   expect_match(attr(plots$annual_pattern_temp, "weathergenr_title"), "mean temperature$")
-  expect_match(attr(plots$annual_pattern_temp, "weathergenr_caption"), "daily mean temperature in")
+  expect_match(attr(plots$annual_pattern_temp, "weathergenr_caption"), "daily mean temperature by calendar month")
   # The labels stay when a figure is styled again.
   expect_equal(titles(style_weather_plot(plots$daily_mean, "daily_mean")), titles(plots$daily_mean))
 })

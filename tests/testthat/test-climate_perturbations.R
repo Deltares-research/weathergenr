@@ -541,6 +541,7 @@ test_that("optional comparison plots compare the same realization before and aft
   expect_named(result, c("data", "plots"))
   expect_identical(result$data, plain)
   expect_named(result$plots, c("perturbation_seasonal_cycle", "perturbation_annual_series"))
+  expect_match(figure_captions(result$plots), "single realization before \\(baseline\\)")
   seasonal <- result$plots$perturbation_seasonal_cycle
   annual <- result$plots$perturbation_annual_series
   january <- format(date, "%m") == "01"
@@ -593,7 +594,14 @@ test_that("ensemble perturbation saves the approved comparisons by default", {
   expect_named(result$data, names(configs))
   expect_length(result$data[[1L]], length(baseline))
   expect_named(result$plots, c("perturbation_seasonal_cycle", "perturbation_annual_series"))
-  expect_setequal(list.files(file.path(out_dir, "plots")), paste0(names(result$plots), ".png"))
+  expect_setequal(list.files(file.path(out_dir, "plots")),
+                  c(paste0(names(result$plots), ".png"), "figure_captions.md"))
+  captions <- figure_captions(result$plots)
+  expect_named(captions, names(result$plots))
+  expect_match(captions[[2L]], "baseline and 2 climate scenarios.*full range of 4 realizations")
+  # These scenarios are step changes
+  expect_no_match(captions[[2L]], "gradually")
+  expect_match(.perturbation_captions(4L, 1L, NULL, TRUE)[[2L]], "1 climate scenario,.*gradually")
   expect_true(all(file.info(file.path(out_dir, "plots", paste0(names(result$plots), ".png")))$size > 0))
 
   annual <- result$plots$perturbation_annual_series
@@ -616,6 +624,7 @@ test_that("ensemble perturbation saves the approved comparisons by default", {
     baseline, inputs$grid, inputs$date, configs, save_plots = FALSE, realization = 4L))
   expect_identical(in_memory$data, result$data)
   expect_identical(unique(in_memory$plots$perturbation_seasonal_cycle$data$realization), 4L)
+  expect_match(figure_captions(in_memory$plots)[[1L]], "Lines follow realization 4\\.")
   expect_error(plot_perturbation_ensemble(baseline, result$data, inputs$date, realization = 5),
                "realization must be a single valid")
 })

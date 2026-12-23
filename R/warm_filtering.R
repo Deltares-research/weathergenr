@@ -473,7 +473,8 @@ filter_warm_pool <- function(
         power_signif  = if (is.null(gws_signif_display)) gws_signif else gws_signif_display,
         wavelet_pars  = wavelet_args,
         wavelet_q     = b$plot_wavelet_q,
-        plot_style    = plot_style
+        plot_style    = plot_style,
+        tail_p        = c(b$tail_low_p, b$tail_high_p)
       )
     }
   }

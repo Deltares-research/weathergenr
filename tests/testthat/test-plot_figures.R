@@ -121,6 +121,12 @@ test_that("a drawn caption is as wide as the panels", {
   expect_equal(grid::convertWidth(between, "mm", valueOnly = TRUE),
                grid::convertUnit(margin[4], "mm", valueOnly = TRUE), tolerance = 0.1)
 
+  # A title starts at the same place, with or without a caption
+  title <- .annotate_figure(sized(both), title = "Title")$patches$annotation$theme$plot.title$margin
+  expect_equal(grid::convertUnit(title[4], "mm", valueOnly = TRUE),
+               grid::convertUnit(margin[4], "mm", valueOnly = TRUE))
+  expect_equal(.annotate_figure(sized(wide), title = "Title")$theme$plot.title.position, "panel")
+
   # PDF files draw the text larger, so fewer words fit on a line
   expect_gt(nchar(a$lines[[1L]]), nchar(.fit_caption(narrow, text, 180, pdf = TRUE)$lines[[1L]]))
 })
@@ -152,6 +158,16 @@ test_that("a title and a caption can be drawn together", {
   expect_match(labels$subtitle, "mm/day")
   expect_identical(labels$title, attr(one, "weathergenr_title"))
   expect_match(labels$caption, "single realization")
+})
+
+test_that("captions state the settings of the run", {
+  expect_equal(vapply(c(1, 2, 3, 11, 20, 82, 2.5), .ordinal, ""),
+               c("1st", "2nd", "3rd", "11th", "20th", "82nd", "2.5th"))
+  stats <- data.frame(mean = 1:2, sd = 1:2, tail_low = 1:2, tail_high = 1:2, min3 = 1:2,
+                      max3 = 1:2, min5 = 1:2, max5 = 1:2)
+  expect_match(.warm_stats_figure(stats, tail_p = c(0.1, 0.9))$caption, "10th percentile.*the 90th;")
+  expect_equal(.significance_label(0.975), "97.5% significance")
+  expect_equal(.significance_label(0.8), "80% significance")
 })
 
 test_that("the caption file keeps the entries of earlier calls", {
@@ -233,10 +249,10 @@ test_that("the component figure maps each component above its scores", {
   expect_equal(.degree_labels("E", "W")(c(-6, 0, 2.5, 354, NA)),
                c("6\u00b0W", "0\u00b0", "2.5\u00b0E", "6\u00b0W", NA))
   expect_equal(p[[6]]$data$score, scores[, 2])
-  expect_match(attr(p, "weathergenr_caption"), "together they explain 60% of the variance")
+  expect_match(attr(p, "weathergenr_caption"), "3 components together explain 60% of the variance")
 
   # Four at most are drawn, and the caption says so
-  expect_match(attr(build(5), "weathergenr_caption"), "5 principal components.*The first 4 are shown")
+  expect_match(attr(build(5), "weathergenr_caption"), "5 components together.*The first 4 are shown")
   # One cell, a single row of cells, and projected coordinates
   file <- tempfile(fileext = ".png")
   on.exit(unlink(file), add = TRUE)

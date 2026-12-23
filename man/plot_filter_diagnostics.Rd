@@ -16,7 +16,8 @@ plot_filter_diagnostics(
   power_signif,
   wavelet_pars,
   wavelet_q = c(0, 1),
-  plot_style = NULL
+  plot_style = NULL,
+  tail_p = c(0.2, 0.8)
 )
 }
 \arguments{
@@ -50,6 +51,9 @@ bound the shaded band. The default \code{c(0, 1)} is their full range.}
 
 \item{plot_style}{Optional presentation list; see the Plot styles section of
 \code{\link{export_weather_plot}}. Default NULL uses the package's design.}
+
+\item{tail_p}{Two probabilities, the observed quantiles that bound the lower and
+the upper tail in \code{tail_metrics}. Used in the caption only.}
 }
 \value{
 List of ggplot objects (timeseries, stats, wavelet_gws)

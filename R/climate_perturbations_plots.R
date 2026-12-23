@@ -124,7 +124,9 @@
 }
 
 # Build the paired diagnostics from final daily values on the same grid and dates.
-.plot_perturbation_comparisons <- function(baseline, perturbed, date, month, plot_style) {
+# transient: whether all changes build up over the years.
+.plot_perturbation_comparisons <- function(baseline, perturbed, date, month, plot_style,
+                                           transient = FALSE) {
   daily <- lapply(list(Baseline = baseline, Perturbed = perturbed), .basin_daily_means)
   data <- .summarize_perturbation_series(daily, date, month)
   annual <- .perturbation_comparison_plot(data$annual, "Serial year", plot_style) +
@@ -132,12 +134,20 @@
   seasonal <- .perturbation_comparison_plot(data$seasonal, "Month", plot_style) +
     ggplot2::scale_x_continuous(breaks = 1:12, labels = month.abb, minor_breaks = NULL)
 
+  attr(seasonal, "weathergenr_caption") <- paste(
+    "Mean seasonal cycle of precipitation and temperature in a single realization before (baseline)",
+    "and after the perturbation, averaged over all years and grid cells.")
+  attr(annual, "weathergenr_caption") <- paste0(
+    "Annual mean precipitation and temperature of a single realization before (baseline) and after ",
+    "the perturbation, averaged over all grid cells. ",
+    if (transient) "The change builds up gradually from the first year. ",
+    "Years are counted from the start of the simulation.")
   list(perturbation_seasonal_cycle = seasonal, perturbation_annual_series = annual)
 }
 
 .perturbation_comparison_plot <- function(data, x_label, plot_style) {
   pt_to_mm <- 25.4 / 72
-  labels <- c(precip = "a) Precipitation (mm day\u207B\u00B9)",
+  labels <- c(precip = "a) Precipitation (mm/day)",
               temp = "b) Temperature (\u00B0C)")
   widths <- c(Baseline = 1.5, Perturbed = 0.65) * pt_to_mm
   line_rows <- stats::ave(is.finite(data$value), data$variable, data$series, FUN = sum) >= 2L
@@ -308,8 +318,10 @@ plot_perturbation_ensemble <- function(baseline, scenarios, date, realization = 
 }
 
 # Draw the figures from the daily basin means of each series, a list by scenario
-# (the baseline first) and realization.
-.plot_perturbation_ensemble <- function(daily, date, realization, plot_style) {
+# (the baseline first) and realization. transient: whether all changes of all
+# scenarios build up over the years; FALSE if not or unknown.
+.plot_perturbation_ensemble <- function(daily, date, realization, plot_style, transient = FALSE) {
+  captions <- .perturbation_captions(length(daily[[1L]]), length(daily) - 1L, realization, transient)
   month <- .date_parts(date)$month
   has_maximum <- vapply(unlist(daily, recursive = FALSE),
                         function(values) "temp_max" %in% colnames(values), logical(1))
@@ -338,7 +350,35 @@ plot_perturbation_ensemble <- function(baseline, scenarios, date, realization = 
     plots$perturbation_return_levels <- .perturbation_ensemble_plot(
       levels, "return_level", plot_style, labels)
   }
+  for (name in names(plots)) attr(plots[[name]], "weathergenr_caption") <- captions[[name]]
   plots
+}
+
+# n: number of realizations. realization: the one the user chose to draw, or NULL.
+.perturbation_captions <- function(n, n_scenarios, realization, transient) {
+  scenarios <- paste("in the baseline and", n_scenarios,
+                     if (n_scenarios == 1L) "climate scenario" else "climate scenarios")
+  lines <- if (n == 1L) "Lines show the single realization." else paste0(
+    "Lines follow ", if (is.null(realization)) {
+      "one realization, the median by mean annual baseline precipitation"
+    } else paste("realization", realization),
+    ". Shaded bands show the full range of ", n, " realizations.")
+  list(
+    perturbation_seasonal_cycle = paste0(
+      "Mean seasonal cycle of precipitation and temperature ", scenarios,
+      ", averaged over all years and grid cells. ", lines),
+    perturbation_annual_series = paste0(
+      "Annual mean precipitation and temperature ", scenarios, ", averaged over all grid cells. ",
+      lines, if (transient) " The changes build up gradually from the first year.",
+      " Years are counted from the start of the simulation."),
+    perturbation_return_levels = paste0(
+      "Return levels of the wettest and the hottest day of the year ", scenarios,
+      ", for the average over all grid cells. A generalized extreme value distribution is fitted ",
+      "to the annual maxima of ", if (n == 1L) "the realization. " else paste0(
+        "each realization; lines show the median and shaded bands the full range of the ", n, " fits. "),
+      "Gradual changes are represented by their average over the simulation. Simulated days are ",
+      "resampled from the observed record, so long return periods rest on few independent events.")
+  )
 }
 
 # Fit a GEV distribution from sample L-moments (Hosking, 1990). L-moments stay
@@ -468,7 +508,7 @@ plot_perturbation_ensemble <- function(baseline, scenarios, date, realization = 
     series)
   linetypes <- stats::setNames(c("solid", linetypes), series)
   if (is.null(labels)) {
-    labels <- c(precip = "a) Precipitation (mm day\u207B\u00B9)",
+    labels <- c(precip = "a) Precipitation (mm/day)",
                 temp = "b) Temperature (\u00B0C)")
   }
   x_axis <- switch(figure,

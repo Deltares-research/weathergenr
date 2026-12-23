@@ -14,7 +14,8 @@ run_climate_perturbations(
   save_plots = TRUE,
   plot_dpi = 300,
   plot_style = NULL,
-  template_path = NULL
+  template_path = NULL,
+  plot_caption = FALSE
 )
 }
 \arguments{
@@ -46,6 +47,10 @@ default, the median realization, as defined in \code{\link[=plot_perturbation_en
 weather data, usually the file the observations were read from. When
 supplied, each perturbed realization is written to a NetCDF file as soon as
 it is finished instead of being kept in memory. See Details.}
+
+\item{plot_caption}{Logical. If TRUE, also draw each caption below its saved
+figure. The captions are always written to \code{figure_captions.md} beside the
+figures; see \code{\link[=figure_captions]{figure_captions()}}.}
 }
 \value{
 A list with \code{data} (named perturbed ensembles) and \code{plots} (the

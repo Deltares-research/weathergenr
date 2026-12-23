@@ -123,8 +123,8 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
   list(
     panels = panels, type = "scatter", columns = .scatter_columns(length(panels)),
     title = paste("Daily", what, "by grid cell and month"),
-    caption = paste0("Observed and simulated ", what, " of daily values in each grid cell and ",
-                     "calendar month. ", .caption_points(length(unique(s$rlz))))
+    caption = paste0("Observed and simulated ", what, " of daily values. Each point is one grid ",
+                     "cell in one calendar month. ", .caption_points(length(unique(s$rlz))))
   )
 }
 
@@ -164,10 +164,13 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
     panels = panels, type = "scatter", columns = min(2L, length(panels)),
     title = "Dry and wet spell lengths",
     caption = paste0(
-      "Observed and simulated lengths of dry and wet spells (logarithmic axes). Mean spell length ",
-      "is shown by grid cell and starting month",
-      if (nrow(longest) > 0L) "; the longest spell of each year by rank, averaged over grid cells",
-      ". Wet days have ", .wet_rule_text(wet_rule), ". ", .caption_points(length(unique(s$rlz))))
+      "Observed and simulated lengths of dry and wet spells, on logarithmic axes. ",
+      if (nrow(longest) > 0L) "For the mean length, each" else "Each",
+      " point is one grid cell and the calendar month in which the spells start. ",
+      if (nrow(longest) > 0L) paste0(
+        "For the longest spell of each year, the years are ranked by length and each point is one ",
+        "rank, averaged over all grid cells. "),
+      "Wet days have ", .wet_rule_text(wet_rule), ". ", .caption_points(length(unique(s$rlz))))
   )
 }
 
@@ -185,10 +188,10 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
     panels = panels, type = "scatter", columns = length(panels),
     title = "Dry, wet and very wet days per month",
     caption = paste0(
-      "Observed and simulated number of dry, wet and very wet days in each grid cell ",
-      "and calendar month. Wet days have ", .wet_rule_text(wet_rule),
+      "Observed and simulated number of dry, wet and very wet days per month. Each point is one ",
+      "grid cell in one calendar month. Wet days have ", .wet_rule_text(wet_rule),
       "; very wet days exceed the ", round(100 * .VERY_WET_QUANTILE), "th percentile of ",
-      "observed wet days. ", .caption_points(length(unique(s$rlz))))
+      "the observed wet days of the grid cell. ", .caption_points(length(unique(s$rlz))))
   )
 }
 
@@ -206,9 +209,9 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
     panels = panels, type = "scatter", columns = .scatter_columns(length(panels)),
     title = "Correlations between grid cells",
     caption = paste0(
-      "Observed and simulated correlations of daily anomalies between pairs of grid cells. ",
-      .caption_points(length(unique(s$rlz))), " Anomalies are departures from the monthly mean; ",
-      "all axes have the same length.")
+      "Observed and simulated correlations between grid cells. Each point is one pair of grid ",
+      "cells. The correlations are those of daily anomalies, the departures from the monthly mean. ",
+      .caption_points(length(unique(s$rlz))), " ", .CAPTION_SPAN)
   )
 }
 
@@ -224,9 +227,9 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
     panels = panels, type = "scatter", columns = .scatter_columns(length(panels)),
     title = "Correlations between variables",
     caption = paste0(
-      "Observed and simulated correlations of daily anomalies between pairs of variables in each ",
-      "grid cell. ", .caption_points(length(unique(s$rlz))),
-      " Anomalies are departures from the monthly mean; all axes have the same length.")
+      "Observed and simulated correlations between variables. Each point is one grid cell. The ",
+      "correlations are those of daily anomalies, the departures from the monthly mean. ",
+      .caption_points(length(unique(s$rlz))), " ", .CAPTION_SPAN)
   )
 }
 
@@ -270,10 +273,11 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
     columns = if (length(others) == 1L) length(panels) else min(length(others), length(panels)),
     title = "Correlations between precipitation and other variables on dry and wet days",
     caption = paste0(
-      "Observed and simulated correlations of daily anomalies between precipitation and other ",
-      "variables in each grid cell, conditional on dry or wet days. Wet days have ",
-      .wet_rule_text(wet_rule), "; their precipitation is log-transformed. ",
-      .caption_points(length(unique(s$rlz))), " All axes have the same length.")
+      "Observed and simulated correlations between precipitation and other variables on dry and on ",
+      "wet days. Each point is one grid cell. The correlations are those of daily anomalies, the ",
+      "departures from the monthly mean of the dry or the wet days. Wet days have ",
+      .wet_rule_text(wet_rule), ", and their precipitation is log-transformed. ",
+      .caption_points(length(unique(s$rlz))), " ", .CAPTION_SPAN)
   )
 }
 
@@ -304,11 +308,11 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
     panels = panels, type = "months", columns = length(panels),
     title = paste0("Monthly statistics of daily values: ", name),
     caption = paste0(
-      "Mean, standard deviation and skewness of daily ", name, " in each month of each year, over ",
-      "all grid cells: ", years(obs), " observed years and ", length(unique(sim$rlz)),
+      "Mean, standard deviation and skewness of daily ", name, " by calendar month. Each box ",
+      "summarizes one value per year, calculated from the days of all grid cells: ", years(obs), " observed years and ", length(unique(sim$rlz)),
       if (length(unique(sim$rlz)) == 1L) " realization" else " realizations", " of ", years(sim),
-      " years. Center line, median; box, interquartile range; whiskers, values within 1.5 times ",
-      "the interquartile range; dots, outliers.")
+      " years. Boxes show the median and the interquartile range, whiskers extend to the last ",
+      "value within 1.5 times the interquartile range, and dots are outliers.")
   )
 }
 
@@ -415,9 +419,9 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
     panels = panels, type = "months", columns = min(2L, length(panels)),
     title = "Mean seasonal cycle",
     caption = paste0(
-      "Mean seasonal cycle of observed and simulated daily values, averaged over all years and ",
-      "grid cells.",
-      if (n > 1L) paste0(" The shaded band shows the full range of ", n, " realizations."))
+      "Mean seasonal cycle of daily values, averaged over all years and grid cells. Lines show the ",
+      "observed record and ",
+      if (n > 1L) paste("shaded bands the full range of", n, "realizations.") else "the single realization.")
   )
 }
 
@@ -469,8 +473,8 @@ create_all_diagnostic_plots <- function(plot_data, plot_config, variables,
     plot = plot, n_panels = length(panels), type = "small", columns = columns,
     title = "Annual mean precipitation",
     caption = paste0(
-      "Annual mean precipitation of the observed record and of ", .caption_members(length(ids)),
-      ", averaged over all grid cells. The horizontal line and shaded band in every panel show ",
-      "the observed mean and full range. Years are counted from the start of each series.")
+      "Annual mean precipitation, averaged over all grid cells, of the observed record and of ",
+      .caption_members(length(ids)), ". The horizontal line and shaded band in every panel show ",
+      "the observed mean and full range. ", .CAPTION_YEARS)
   )
 }

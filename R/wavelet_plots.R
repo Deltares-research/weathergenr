@@ -225,10 +225,13 @@ plot_wavelet_power <- function(
     title = "Wavelet power of the observed annual series",
     caption = paste0(
       "Wavelet analysis of the observed annual series, ", min(time), "\u2013", max(time),
-      ". (a) Wavelet power through time; contours enclose significant power",
-      if (!is.null(signif_level)) paste0(" (", .percent(signif_level), " level)"),
-      ". (b) Global wavelet spectrum, the average over time, with its significance threshold. ",
-      "Power beyond the dashed line is affected by the ends of the record.")
+      ". a) Wavelet power by year and period; contours enclose ",
+      if (is.null(signif_level)) "significant power" else {
+        paste("power that is significant at the", .percent(signif_level, 1L), "level")
+      },
+      ". b) Global wavelet spectrum, the average of the power over time, with its ",
+      if (!is.null(signif_level)) paste0(.percent(signif_level, 1L), " "),
+      "significance threshold. Power in the faded areas is affected by the ends of the record.")
   )
 }
 
@@ -240,10 +243,10 @@ plot_wavelet_power <- function(
   c(2 * x[[1L]] - mids[[1L]], mids, 2 * x[[n]] - mids[[n - 1L]])
 }
 
-.percent <- function(x) paste0(round(100 * x), "%")
+.percent <- function(x, digits = 0L) paste0(round(100 * x, digits), "%")
 
 .significance_label <- function(signif_level) {
-  if (is.null(signif_level)) "Significance" else paste(.percent(signif_level), "significance")
+  if (is.null(signif_level)) "Significance" else paste(.percent(signif_level, 1L), "significance")
 }
 
 # Periods on a log2 axis: increasing to the right, or downward.

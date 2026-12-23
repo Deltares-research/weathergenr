@@ -140,7 +140,9 @@ supplied realization. \code{perturbation_seasonal_cycle} shows calendar-month
 means and \code{perturbation_annual_series} shows means for complete simulation
 365-day years, numbered from the first input month. Both show mean daily
 precipitation (mm/day) and mean temperature (degC), averaged across grid
-cells on paired days. Years with incomplete dates or paired values appear as gaps.}
+cells on paired days. Years with incomplete dates or paired values appear as gaps.
+Their captions, see \code{\link[=figure_captions]{figure_captions()}}, call \code{data} a realization, so adapt
+the text if you perturb observations.}
 
 \item{plot_style}{Optional partial theme and colors for the baseline and
 perturbed series. See the Plot styles section of \code{\link[=export_weather_plot]{export_weather_plot()}}.}

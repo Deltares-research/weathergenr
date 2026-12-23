@@ -130,6 +130,8 @@
 #'   365-day years, numbered from the first input month. Both show mean daily
 #'   precipitation (mm/day) and mean temperature (degC), averaged across grid
 #'   cells on paired days. Years with incomplete dates or paired values appear as gaps.
+#'   Their captions, see [figure_captions()], call `data` a realization, so adapt
+#'   the text if you perturb observations.
 #' @param plot_style Optional partial theme and colors for the baseline and
 #'   perturbed series. See the Plot styles section of [export_weather_plot()].
 #'
@@ -628,7 +630,9 @@ apply_climate_perturbations <- function(
   result <- list(data = out)
   if (isTRUE(diagnostic)) result$diagnostic <- diag_out
   if (isTRUE(return_plots)) {
-    result$plots <- .plot_perturbation_comparisons(data, out, date, month, plot_style)
+    result$plots <- .plot_perturbation_comparisons(
+      data, out, date, month, plot_style,
+      transient = isTRUE(precip_transient) && isTRUE(temp_transient))
   }
   result
 }
@@ -660,6 +664,9 @@ apply_climate_perturbations <- function(
 #'   weather data, usually the file the observations were read from. When
 #'   supplied, each perturbed realization is written to a NetCDF file as soon as
 #'   it is finished instead of being kept in memory. See Details.
+#' @param plot_caption Logical. If TRUE, also draw each caption below its saved
+#'   figure. The captions are always written to `figure_captions.md` beside the
+#'   figures; see [figure_captions()].
 #'
 #' @details
 #' By default all perturbed series are returned, which needs a lot of memory for
@@ -703,7 +710,7 @@ apply_climate_perturbations <- function(
 run_climate_perturbations <- function(baseline, grid, date, scenarios, out_dir = NULL,
                                      realization = NULL, save_plots = TRUE,
                                      plot_dpi = 300, plot_style = NULL,
-                                     template_path = NULL) {
+                                     template_path = NULL, plot_caption = FALSE) {
   .validate_perturbation_scenarios(scenarios)
   .validate_plot_style(plot_style)
   if (!is.list(baseline) || !length(baseline)) {
@@ -755,13 +762,20 @@ run_climate_perturbations <- function(baseline, grid, date, scenarios, out_dir =
     daily[[name]] <- lapply(members, `[[`, "means")
   }
   daily <- c(list(Baseline = lapply(baseline, .basin_daily_means)), daily)
-  plots <- .plot_perturbation_ensemble(daily, date, realization, plot_style)
+  transient <- vapply(scenarios, function(args) {
+    # Both arguments default to TRUE
+    !isFALSE(args$precip_transient) && !isFALSE(args$temp_transient)
+  }, logical(1))
+  plots <- .plot_perturbation_ensemble(daily, date, realization, plot_style, all(transient))
   if (isTRUE(save_plots)) {
     path <- file.path(out_dir, "plots")
     if (!dir.exists(path)) dir.create(path, recursive = TRUE)
     for (name in names(plots)) {
-      export_weather_plot(plots[[name]], file.path(path, paste0(name, ".png")), dpi = plot_dpi)
+      export_weather_plot(plots[[name]], file.path(path, paste0(name, ".png")), dpi = plot_dpi,
+                          caption = plot_caption)
     }
+    captions <- figure_captions(plots)
+    .write_figure_captions(path, stats::setNames(captions, paste0(names(captions), ".png")))
   }
   if (write_files) return(list(files = lapply(data, unlist), plots = plots))
   list(data = data, plots = plots)
