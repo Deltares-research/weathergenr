@@ -37,32 +37,32 @@ if (.Platform$OS.type == "windows") {
 
 # What this tutorial covers
 
-A bottom-up climate vulnerability assessment asks which weather would make a water system fail, and then how plausible that weather is.
-Answering it needs many daily weather sequences that are statistically consistent with the historical climate but differ from the single sequence history delivered.
-weathergenr produces those sequences from gridded daily observations.
+A historical record holds only one sequence of daily weather, but the same climate could have produced many others.
+weathergenr generates such alternative sequences from gridded daily observations: they are statistically consistent with the historical climate but differ in the order and combination of events.
+You can use them, for example, to study how natural climate variability affects river flow, water supply or crops, to compare design or management options across many weather sequences, or as the starting point for climate change scenarios.
 
-This tutorial takes one example basin through the first half of that workflow.
+This tutorial takes one example basin through the basic workflow, which is the same for all of these uses.
 By the end you will be able to:
 
 - read gridded daily weather from NetCDF into the form the generator expects;
 - generate an ensemble of daily weather realizations under the historical climate;
 - read the diagnostics that compare the ensemble with the observations, and judge which properties they support;
-- turn a realization into daily values per grid cell, ready for a hydrological model or for climate perturbation.
+- turn a realization into daily values per grid cell, ready for a hydrological, crop or other impact model.
 
-The tutorial assumes you know hydrology, statistics and R, and are new to the package.
+The tutorial assumes you know daily weather data, statistics and R, and are new to the package.
 It needs only weathergenr, plus knitr to format one table, and runs the generator once on the data supplied with the package.
 
 ## The workflow
 
-A stress test with weathergenr runs in two stages, and this tutorial covers the first:
+The workflow has four steps:
 
 1. **Read** daily observations for every grid cell in the study area.
 2. **Generate** an ensemble of realizations that represents the historical climate.
 3. **Evaluate** the ensemble against the observations.
 4. **Extract** daily values for each realization and pass them to your model.
 
-The second stage, covered in [Climate Perturbations](climate_perturbation.html), changes the evaluated ensemble deliberately to represent warmer, drier or otherwise altered climates.
-Evaluation comes first because it is the only point at which the generator can be compared with something real.
+If your study also needs altered climates, an optional further step, covered in [Climate Perturbations](climate_perturbation.html), changes the evaluated ensemble deliberately to represent warmer, drier or otherwise different conditions.
+Evaluate the ensemble before you take that step, while it can still be compared with observations.
 Once a perturbation is applied, departures from the observed climate are intended, so a fault in the generator could no longer be told apart from the change you imposed.
 
 ## Realizations, not forecasts
@@ -70,7 +70,7 @@ Once a perturbation is applied, departures from the observed climate are intende
 Each realization is one possible daily sequence drawn from the historical climate.
 The years it carries are labels on a simulated calendar.
 Simulated 2031 says nothing about the weather of the real year 2031.
-What differs between realizations is the order and combination of wet and dry years, wet and dry spells, and hot and cool days; that spread of sequences is what a vulnerability assessment explores.
+What differs between realizations is the order and combination of wet and dry years, wet and dry spells, and hot and cool days; that spread of sequences shows the natural variability of the climate.
 
 ```{r}
 #| label: setup
@@ -103,7 +103,7 @@ It carries no unit metadata: precipitation is in mm/day and temperature in degre
 ## A 365-day calendar throughout
 The generator works on a no-leap calendar: every year has 365 days and 29 February never occurs.
 `generate_weather()` removes 29 February from its input even if you keep it on reading, and every date it returns skips that day.
-If your hydrological model expects a Gregorian calendar, account for the missing day when you pass the output on.
+If your model expects a Gregorian calendar, account for the missing day when you pass the output on.
 When you write results with `write_netcdf()`, keep its default `calendar = "noleap"` so that CF-aware tools read the dates correctly.
 :::
 
@@ -177,8 +177,8 @@ The settings fall into three groups.
 
 **Ensemble size and length.**
 `n_realizations` and `n_years` set how many sequences you get and how long each is.
-Nine realizations keep this example quick; they are not a recommendation for an assessment.
-Size the ensemble so that the system outcome you compare, such as reliability or the worst storage deficit, no longer changes materially when you add realizations.
+Nine realizations keep this example quick; they are not a recommendation for a study.
+Size the ensemble so that the result you need, such as mean annual river flow, crop yield or the reliability of a water supply, no longer changes materially when you add realizations.
 Leaving `n_years` out simulates as many years as the observed record has complete years.
 `obs_period`, for example `c(2001, 2020)`, restricts both the generator and the evaluation to those observed years; at least 16 are needed.
 `start_year` only labels the simulated calendar, and `seed` makes the run reproducible: the same seed and settings give the same realizations.
@@ -219,7 +219,7 @@ Consecutive rows often come from consecutive historical days, a day is sometimes
 
 # Evaluate the ensemble
 
-The evaluation answers one question: does the ensemble reproduce the properties of the observed climate that matter for your system?
+The evaluation answers one question: does the ensemble reproduce the properties of the observed climate that matter for your application?
 `run_weather_generator()` has already computed it, so `result$evaluation` holds the diagnostic figures.
 Each is a ggplot object you can print, restyle or save with `export_weather_plot()`.
 
@@ -357,7 +357,7 @@ The standard deviation of daily temperature agrees as well.
 The standard deviation of daily precipitation agrees for most cells and months, but falls short where the observed value is highest.
 In the eight cell-months with an observed standard deviation above 10 mm/day, six of them in November, the median realization is 1% to 34% lower.
 In September every realization is lower than observed in four of the six cells.
-If your system responds to heavy daily rainfall, compare daily extremes directly before relying on the ensemble.
+If your application depends on heavy daily rainfall, compare daily extremes directly before relying on the ensemble.
 
 ```{r}
 #| label: fig-daily-mean
@@ -409,7 +409,7 @@ The observed mean lies inside the range of the realizations in 61 of 72 cell-mon
 The longest observed dry spells are those of July, 6 to 8 days on average in five of the cells, where the median realization is 0.5 to 1.3 days shorter.
 The longest dry spell of a year averages 7 days over the cells in the mildest observed year and 41 days in the most severe; the median realization reaches 33 days there, and none of the nine more than 39.
 The longest dry spell is also slightly too short in the six mildest years, by about one day.
-For a system sensitive to long dry spells, take that shortfall into account before relying on the ensemble.
+For an application sensitive to long dry spells, take that shortfall into account before relying on the ensemble.
 
 ```{r}
 #| label: fig-spell-length
@@ -424,7 +424,7 @@ diagnostics$spell_length
 
 *Do the grid cells vary together as observed?*
 
-A water system responds to basin-wide wet and dry conditions, so the correlation between cells matters as much as the statistics of each cell.
+River flow and other area-wide outcomes depend on conditions across the whole basin, so the correlation between cells matters as much as the statistics of each cell.
 @fig-crossgrid compares it for every pair of cells.
 The median realization is within 0.02 of the observed correlation for every pair and variable.
 This agreement is expected: each simulated day takes its values for all cells from one observed day, so the figure confirms the design more than it tests it.
@@ -442,7 +442,8 @@ Two related figures are in `result$evaluation`: `intergrid` compares the correla
 
 ## Deciding whether the ensemble is fit for use
 
-Judge the diagnostics against the weather that could make your system fail.
+Judge the diagnostics against the weather properties that matter for your application.
+For a rain-fed crop, wet and dry spells and temperature in the growing season matter most.
 For a run-of-river supply that fails in short dry periods, dry-spell length and wet-day frequency in the dry season matter most.
 For a carryover reservoir, the sequence of dry years and the cumulative deficit over the storage horizon matter more than any daily statistic.
 
@@ -455,7 +456,7 @@ How much bias is acceptable depends on your study.
 In this example the precipitation statistics are close to the record, but annual temperature varies too little from year to year.
 Its standard deviation is about 25% too low for mean temperature, 32% for maximum and 38% for minimum temperature, and for minimum temperature every realization lies below the confidence interval.
 This fits the method: only annual precipitation has a model of its own, and a simulated year mixes days of several observed years.
-If your system responds to warm years, treat them as a separate temperature scenario.
+If your application depends on warm years, treat them as a separate temperature scenario.
 
 ```{r}
 #| label: tbl-ensemble-check
@@ -488,7 +489,7 @@ The confidence interval is in the columns `record_low` and `record_high`. It sho
 A realization outside that range differs from the record by more than chance alone explains.
 
 `attr(result$evaluation, "fit_summary")` has the same rows and one column per realization: its difference from the record, in percent or in the unit of the statistic. The column `outside_range` names the realizations outside the sampling range of the record.
-Use this table to choose realizations for a purpose, for example a dry, a middle and a wet sequence for a stress test.
+Use this table to choose realizations for a purpose, for example a dry, a middle and a wet sequence for a model that is too slow to run on the full ensemble.
 A hand-picked subset no longer shows the spread of the ensemble, so present its results as scenarios and not as frequencies.
 The realizations are not ranked.
 A realization that differs from the record is not a worse one: any series from the same climate differs from the record by chance, and the spread between realizations is part of what the ensemble represents.
@@ -498,7 +499,7 @@ These files are laid out for reading: their numbers are rounded, they give the c
 
 Agreement in these diagnostics supports use of the ensemble for the properties they test, on the data and period tested.
 It does not show that every extreme or multi-year event is represented well.
-Two limits are worth stating explicitly in an assessment:
+Two limits are worth stating explicitly when you report results:
 
 - The diagnostics compare means, variability, spells, correlations and seasonal cycles. Multi-year drought is tested through the driest multi-year means of the ensemble check, and a record of a few decades holds only one worst drought, so agreement there is weak evidence.
 - Statistics such as the longest spell or the worst multi-year deficit grow with record length. Compare them only between records of equal length, for example by generating realizations as long as the observed record.
@@ -547,7 +548,7 @@ write_netcdf(
 # Next steps
 
 You have generated an ensemble under the historical climate, checked which of its properties match the observations, and extracted daily values per grid cell.
-That evaluated ensemble is the baseline for a stress test.
+You can use that ensemble directly as input to your own models, or as the baseline for climate change scenarios.
 
 - [Climate Perturbations](climate_perturbation.html#sec-realizations) applies changes in precipitation and temperature to generated realizations, and shows how to run several scenarios across an ensemble.
 - [Perturbation Parameters](perturbation_parameters.html) explains how choices about variability, extremes and gradual change shape the resulting scenarios.
