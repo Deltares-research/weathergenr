@@ -179,13 +179,39 @@ This code collects them in one list:
 diagnostics <- c(result$gen_output$plots, result$evaluation)
 ```
 
-Four of the eighteen figures are enough to learn how to judge an ensemble.
-In all of them, blue is the observed record and grey the simulations.
+The figures below start with whole years and end with the relations between cells and variables.
+In the line charts and box plots, blue is the observed record and grey the simulations.
 The results below hold for this example, with one seed and 25 realizations.
 
 ## Annual variability
 
 *Do wet and dry years follow each other as in the record?*
+
+The annual model simulates the principal components of annual precipitation, shown in @fig-warm-annual-components.
+The first explains 97% of the variance and is almost equal in all cells: in a basin this small, the whole area shares its wet and dry years.
+The second (2%) separates the coast from the inland west, and the third (1%) the north from the south.
+
+```{r}
+#| label: fig-warm-annual-components
+#| fig-cap: "Principal components of annual precipitation, 1961 to 2020, with their share of the variance. Maps: correlation of each grid cell with the component. Lines: score of the component in each year."
+#| fig-alt: "Three maps of twelve grid cells above three line charts. The first map is uniformly dark purple, a correlation close to 1. The second changes from orange in the west to purple in the east, the third from purple in the north to orange in the south. Only the first score varies strongly between years."
+#| fig-width: 7.09
+#| fig-height: 3.4
+diagnostics$warm_annual_components
+```
+
+@fig-warm-annual-stats compares the simulated annual series with the record.
+All 25 have nearly the observed mean and standard deviation.
+Multi-year extremes differ most, by up to 35%; a wide spread is expected, because the record holds only one such period.
+
+```{r}
+#| label: fig-warm-annual-stats
+#| fig-cap: "Relative difference between each of the 25 simulated annual series and the observed one, for basin-average precipitation. Each dot is one series, and grey boxes span all 25. The blue line marks no difference."
+#| fig-alt: "Dots in eight rows, one per statistic, on a scale from minus 40 to plus 40 percent. The dots for the mean and standard deviation lie within about 3 percent of zero. Those for the driest 3-year mean spread widest, from minus 35 to plus 33 percent."
+#| fig-width: 7.09
+#| fig-height: 3.94
+diagnostics$warm_annual_stats
+```
 
 @fig-warm-annual-wavelet shows at which time scales annual precipitation varies.
 The observed line has a clear peak at about 10 years: this is the swing described above.
@@ -218,9 +244,9 @@ This is possible because a simulated year can combine very wet days of several o
 diagnostics$annual_precip
 ```
 
-## Seasonal cycle
+## Seasonal cycle and daily values
 
-*Does each variable follow the observed seasons?*
+*Does each variable follow the observed seasons, in every grid cell?*
 
 In @fig-monthly-cycle, the grey band is the range of the 25 realizations.
 All realizations follow the wet season, the dry season and the cool months around July.
@@ -236,19 +262,65 @@ Small systematic differences also show: from July to November, every realization
 diagnostics$monthly_cycle
 ```
 
-## Wet and dry spells
+@fig-annual-pattern-precip shows how much each month varies between years.
+The observed and simulated boxes largely agree; the clearest difference is a lower simulated median in February.
+The simulations show more outlying points because they hold 25 times as many years.
 
-*Do wet and dry spells last as long as observed?*
+```{r}
+#| label: fig-annual-pattern-precip
+#| fig-cap: "Mean, standard deviation and skewness of daily precipitation in each month of each year, from the days of all grid cells: observed (blue, 60 years) and simulated (grey, 1,500 years). Boxes span the quartiles, with the median as a line."
+#| fig-alt: "Three panels of paired box plots for the twelve months. Observed and simulated boxes have similar medians and quartiles in most months. The simulated boxes have many more outlying points."
+#| fig-width: 7.09
+#| fig-height: 2.28
+diagnostics$annual_pattern_precip
+```
+
+The next figures are scatter plots of observed (horizontal) against simulated values (vertical).
+A point is the median of the 25 realizations, and its bar runs from the lowest to the highest.
+Points scattered around the blue diagonal show agreement; points that move away from it together show a systematic error.
+
+@fig-daily-mean and @fig-daily-sd compare each grid cell and month.
+The means agree well.
+The standard deviations show two small errors: temperature varies slightly too little, most clearly minimum temperature, and so does precipitation in the wettest months, by up to 18%.
+
+```{r}
+#| label: fig-daily-mean
+#| fig-cap: "Mean of daily values in each grid cell and calendar month, observed (horizontal) and simulated (vertical; median and range of the 25 realizations). Axes differ between panels."
+#| fig-alt: "Four scatter plots, for precipitation and for mean, maximum and minimum temperature. In all four the points lie along the diagonal. The bars are longest for high precipitation."
+#| fig-width: 4.72
+#| fig-height: 5
+diagnostics$daily_mean
+```
+
+```{r}
+#| label: fig-daily-sd
+#| fig-cap: "Standard deviation of daily values in each grid cell and calendar month, observed (horizontal) and simulated (vertical; median and range of the 25 realizations). Axes differ between panels."
+#| fig-alt: "Four scatter plots, for precipitation and for mean, maximum and minimum temperature. Most points lie close to the diagonal. Precipitation above 10 millimetres per day and the higher values of mean and minimum temperature lie slightly below it."
+#| fig-width: 4.72
+#| fig-height: 5
+diagnostics$daily_sd
+```
+
+## Wet and dry days and spells
+
+*Are there as many wet and dry days as observed, and do spells last as long?*
 
 A day counts as wet when a grid cell has more than 1 mm of precipitation.
 Reanalyses tend to produce too many days with drizzle, and this limit leaves them out.
 Change it with `wet_threshold` in the `config` list.
 
-@fig-spell-length compares each observed value (horizontal) with the simulations (vertical).
-A point is the median of the 25 realizations, and its bar runs from the lowest to the highest.
-Points scattered around the blue diagonal show agreement; points that move away from it together show a systematic error.
+@fig-wetdry-days-count shows that the number of dry and wet days is right to within about one day per month.
 
-This figure has both.
+```{r}
+#| label: fig-wetdry-days-count
+#| fig-cap: "Average number of dry, wet and very wet days per calendar month in each grid cell, observed (horizontal) and simulated (vertical; median and range of the 25 realizations). Very wet days exceed the 95th percentile of the observed wet days."
+#| fig-alt: "Three scatter plots, for dry, wet and very wet days. In all three the points lie along the diagonal. The bars are longest for very wet days."
+#| fig-width: 7.09
+#| fig-height: 2.64
+diagnostics$wetdry_days_count
+```
+
+@fig-spell-length shows both agreement and a systematic error.
 In the top row, the mean spell lengths agree: the observed value lies inside the bar for about 95% of the points.
 In the bottom row, the longest spells of a year tend to be too short.
 Dry spells are about 10% too short in much of the upper half, although the bars of the longest ones reach the diagonal.
@@ -261,6 +333,43 @@ For wet spells the gap grows with length: the longest lasts 44 days in the recor
 #| fig-width: 4.72
 #| fig-height: 5
 diagnostics$spell_length
+```
+
+## Relations between cells and variables
+
+*Do grid cells and variables vary together as observed?*
+
+River flow depends on the weather of the whole basin, so cells must be wet or dry together as in the record.
+@fig-crossgrid compares the correlation between cells, and @fig-intergrid the correlation between variables within a cell.
+@fig-precip-cond-cor separates the relation between precipitation and temperature into dry and wet days.
+All correlations are within 0.03 of the observed ones.
+This is expected, because each simulated day takes all its values from one observed day.
+
+```{r}
+#| label: fig-crossgrid
+#| fig-cap: "Correlation between pairs of grid cells in daily anomalies from the monthly mean (66 pairs), observed (horizontal) and simulated (vertical; median and range of the 25 realizations)."
+#| fig-alt: "Four scatter plots, for precipitation and for mean, maximum and minimum temperature. Observed correlations run from 0.75 to nearly 1, and every point lies on or very close to the diagonal."
+#| fig-width: 4.72
+#| fig-height: 5
+diagnostics$crossgrid
+```
+
+```{r}
+#| label: fig-intergrid
+#| fig-cap: "Correlation between variables within each grid cell, in daily anomalies from the monthly mean, observed (horizontal) and simulated (vertical; median and range of the 25 realizations). The axes cover short ranges, which makes small differences visible."
+#| fig-alt: "Six scatter plots, one per pair of variables, with twelve points each. The points lie on or close to the diagonal. Mean temperature lies slightly above it with maximum temperature and slightly below it with minimum temperature."
+#| fig-width: 7.09
+#| fig-height: 5
+diagnostics$intergrid
+```
+
+```{r}
+#| label: fig-precip-cond-cor
+#| fig-cap: "Correlation between precipitation and temperature within each grid cell on dry days (top) and wet days (bottom), in daily anomalies, observed (horizontal) and simulated (vertical; median and range of the 25 realizations). Precipitation on wet days is log-transformed."
+#| fig-alt: "Six scatter plots with twelve points each. On wet days the points scatter around the diagonal. On dry days those for mean and minimum temperature lie slightly below it."
+#| fig-width: 7.09
+#| fig-height: 5
+diagnostics$precip_cond_cor
 ```
 
 ## Check the numbers
@@ -313,16 +422,7 @@ Present the results as scenarios, not as frequencies.
 
 ## Other figures
 
-The remaining figures answer more specific questions:
-
-| Question | Figures in `diagnostics` |
-|:---|:---|
-| How does the annual model perform? | `warm_annual_components`, `warm_annual_stats`, `warm_annual_precip`, `obs_power_spectra` |
-| Do daily values match in each cell and month? | `daily_mean`, `daily_sd` |
-| How much do months vary between years? | `annual_pattern_precip`, `annual_pattern_temp`, `annual_pattern_temp_min`, `annual_pattern_temp_max` |
-| Are there as many wet and dry days? | `wetdry_days_count` |
-| Do cells and variables vary together? | `crossgrid`, `intergrid`, `precip_cond_cor` |
-
+The list `diagnostics` holds five more figures: the box plots for temperature (`annual_pattern_temp`, `annual_pattern_temp_min` and `annual_pattern_temp_max`), the annual series before daily resampling (`warm_annual_precip`) and the observed wavelet power through time (`obs_power_spectra`).
 `figure_captions(diagnostics)` returns a caption for each figure, and `export_weather_plot()` saves a figure to a file.
 
 # Extract daily values for your model
