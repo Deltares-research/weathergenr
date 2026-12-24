@@ -43,7 +43,7 @@ remotes::install_github("Deltares-research/weathergenr")
 ```
 
 Start with the [worked example](https://deltares-research.github.io/weathergenr/articles/getting_started.html),
-which uses the included ERA5 dataset for the Ntoum Basin in Gabon.
+which uses the included ERA5 dataset for the Haughton River basin in Queensland, Australia.
 It walks through reading weather data, generating sequences and evaluating the results.
 
 A typical workflow is:
