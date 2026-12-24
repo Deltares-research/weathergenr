@@ -37,8 +37,11 @@ works through steps 1 to 3 on an example basin.
 
 ## Example data
 
-`system.file("extdata", "ntoum_era5_data.nc", package = "weathergenr")`
-is a basin of six grid cells in Gabon, 2000 to 2020. The folder
+`system.file("extdata", "haughton_era5_data.nc", package = "weathergenr")`
+is the basin of the articles: twelve grid cells in Queensland,
+Australia, 1961 to 2020. `ntoum_era5_data.nc`, in the same folder, is
+the smaller basin of the function examples: six grid cells in Gabon,
+2000 to 2020. The folder
 `system.file("extdata", "climates", package = "weathergenr")` has eight
 contrasting climates, from hot desert to tropical rainforest, of four
 grid cells each, 1981 to 2025. Its `README.md` describes them and tells

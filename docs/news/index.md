@@ -1,5 +1,30 @@
 # Changelog
 
+## weathergenr (development version)
+
+### New features
+
+- Adds `haughton_era5_data.nc` in `inst/extdata`: daily ERA5
+  precipitation and temperature for the Haughton River basin in
+  Queensland, Australia, for twelve grid cells over 1961–2020. The basin
+  has a pronounced wet season and a swing between wet and dry years of
+  about 10 years. The articles “Getting Started with weathergenr” and
+  “Climate Perturbations” now use it instead of the Ntoum basin, whose
+  data stay in the package.
+
+### Bug fixes
+
+- [`analyze_wavelet_spectrum()`](https://deltares-research.github.io/weathergenr/reference/analyze_wavelet_spectrum.md)
+  now reports significant periods in its default `mode = "fast"`.
+  `has_significance` was always `FALSE` and `signif_periods` empty,
+  whatever the series. As a result,
+  [`analyze_wavelet_additive()`](https://deltares-research.github.io/weathergenr/reference/analyze_wavelet_additive.md)
+  with its default `cwt_mode = "fast"` now also reports them, and uses
+  them to choose the number of levels when `n_levels` is `NULL`, as
+  documented. Generated weather does not change, because
+  [`generate_weather()`](https://deltares-research.github.io/weathergenr/reference/generate_weather.md)
+  uses the complete mode.
+
 ## weathergenr 3.0.0
 
 This version changes generated weather, some defaults and the evaluation
