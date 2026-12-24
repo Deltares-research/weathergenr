@@ -708,6 +708,17 @@ analyze_wavelet_spectrum <- function(
      (gws > gws_signif) & (period > min_period)
  )
 
+ # --- One scale per contiguous significant band: the one with the most power ---
+ signif_periods <- integer(0)
+ if (length(sig_periods) > 0) {
+   sig_periods_grp <- split(sig_periods, cumsum(c(1, diff(sig_periods) != 1)))
+   signif_periods <- as.integer(unlist(
+     lapply(sig_periods_grp, function(x) x[which.max(gws[x])]),
+     use.names = FALSE
+   ))
+ }
+ has_significance <- length(signif_periods) > 0
+
  # --- Reconstruction (only in complete mode); diagnostics include recon error ---
  comps <- NULL
  comps_names <- NULL
@@ -715,20 +726,13 @@ analyze_wavelet_spectrum <- function(
 
  if (compute_full) {
 
-   if (length(sig_periods) == 0) {
-     signif_periods <- integer(0)
+   if (!has_significance) {
      comps <- matrix(series_org, ncol = 1)
      colnames(comps) <- "noise"
 
      recon_err <- list(recon_max_abs = 0, recon_rmse = 0)
 
    } else {
-
-     sig_periods_grp <- split(sig_periods, cumsum(c(1, diff(sig_periods) != 1)))
-     signif_periods <- as.integer(unlist(
-       lapply(sig_periods_grp, function(x) x[which.max(gws[x])]),
-       use.names = FALSE
-     ))
 
      comps_tb <- extract_wavelet_components(
        wave = wave,
@@ -762,12 +766,7 @@ analyze_wavelet_spectrum <- function(
 
    comps_names <- if (!is.null(comps)) colnames(comps) else NULL
 
- } else {
-   signif_periods <- integer(0)
  }
-
- signif_periods <- as.integer(signif_periods)
- has_significance <- length(signif_periods) > 0
 
  # --- Build return ---
  if (mode == "fast") {

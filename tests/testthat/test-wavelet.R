@@ -29,6 +29,21 @@ testthat::test_that("analyze_wavelet_spectrum returns expected structure", {
   testthat::expect_true(is.list(out_complete$diagnostics))
 })
 
+testthat::test_that("both modes report the same significant periods", {
+  set.seed(1)
+  series <- sin(2 * pi * (1:64) / 8) + stats::rnorm(64, sd = 0.3)
+
+  fast <- analyze_wavelet_spectrum(series, noise = "white", mode = "fast")
+  complete <- analyze_wavelet_spectrum(series, noise = "white", mode = "complete")
+  testthat::expect_true(fast$has_significance)
+  testthat::expect_identical(fast$signif_periods, complete$signif_periods)
+  testthat::expect_lt(min(abs(fast$period[fast$signif_periods] - 8)), 1)
+
+  noise <- analyze_wavelet_spectrum(stats::rnorm(64), signif = 0.9999, mode = "fast")
+  testthat::expect_false(noise$has_significance)
+  testthat::expect_identical(noise$signif_periods, integer(0))
+})
+
 testthat::test_that("fill_nearest fills missing values deterministically", {
   x <- c(NA, 1, NA, 2, NA)
   out <- fill_nearest(x)
