@@ -148,7 +148,7 @@ ggplot(dist_data, aes(x = Precipitation, color = Series, fill = Series)) +
   theme(legend.position = "bottom")
 ```
 
-# Apply climate perturbations
+# Apply climate perturbations {#sec-apply}
 
 The `apply_climate_perturbations()` function processes all grid cells. It
 accepts a list of data frames (`data`), grid metadata (`grid`), and a date
@@ -377,11 +377,13 @@ length-12 vector, which applies to every year and sidesteps the question.
 
 # Use cases and extensions
 
+Each example below changes one part of the scenario from @sec-apply and shows the result for the first grid cell.
+
 ## Step changes {#sec-step-changes}
 
 For immediate perturbations instead of transient ramps:
 
-```{r step_changes, eval=FALSE}
+```{r step_changes}
 rlz_step <- apply_climate_perturbations(
   data = ncdata$data, grid = ncdata$grid, date = ncdata$date,
   precip_mean_factor = precip_mean_change,
@@ -393,13 +395,40 @@ rlz_step <- apply_climate_perturbations(
 )
 ```
 
+Both forms give the same average change, but the step change applies it in full from the first year:
+
+```{r plot_step_changes}
+#| fig-alt: "Two panels with the annual change from observed, 1961 to 2020, for a gradual and a step change. The gradual precipitation line falls from about 0 to minus 60 percent and the gradual temperature line rises from 0 to 4 degrees Celsius. The step lines are flat at minus 30 percent and 2 degrees Celsius. The lines cross near the middle of the record."
+step_cell <- rlz_step$data[[1]]
+
+annual_change <- function(cell, series) {
+  temp_change <- tapply(cell$temp - obs_cell$temp, obs_year, mean)
+  precip_ratio <- tapply(cell$precip, obs_year, sum) / tapply(obs_cell$precip, obs_year, sum)
+  data.frame(
+    Year = rep(sort(unique(obs_year)), 2),
+    Change = c(as.numeric(temp_change), 100 * (as.numeric(precip_ratio) - 1)),
+    Variable = rep(c("Temperature (deg C)", "Precipitation (%)"), each = n_years),
+    Series = series
+  )
+}
+change_data <- rbind(annual_change(sim_cell, "Gradual"), annual_change(step_cell, "Step"))
+
+ggplot(change_data, aes(x = Year, y = Change, color = Series)) +
+  geom_line(linewidth = 0.8) +
+  facet_wrap(~Variable, scales = "free_y") +
+  scale_color_manual(values = c(Gradual = "coral", Step = "purple4")) +
+  labs(title = "Annual Change from Observed", x = NULL, y = "Change") +
+  theme_bw() +
+  theme(legend.position = "bottom")
+```
+
 ## Occurrence perturbations
 
-To modify wet-day frequency:
+To modify wet-day frequency, here in the wet season:
 
-```{r occurrence_example, eval=FALSE}
+```{r occurrence_example}
 occurrence_factor <- rep(1.0, 12)
-occurrence_factor[6:8] <- 0.8  # 20% fewer wet days in summer
+occurrence_factor[c(12, 1, 2)] <- 0.8  # 20% fewer wet days in December to February
 
 rlz_dry_summer <- apply_climate_perturbations(
   data = ncdata$data, grid = ncdata$grid, date = ncdata$date,
@@ -407,15 +436,37 @@ rlz_dry_summer <- apply_climate_perturbations(
   precip_var_factor = precip_var_change,
   precip_occurrence_factor = occurrence_factor,
   temp_delta = temp_mean_change,
+  seed = 42,
   diagnostic = TRUE
 )
+```
+
+The other months keep their wet days.
+From December to February, fewer wet days add to the lower amounts on each wet day, so mean precipitation falls by more than 40% instead of 30%:
+
+```{r plot_occurrence}
+#| fig-alt: "Paired bars of the number of wet days in each calendar month, observed beside perturbed. From December to February the perturbed bar is about 20 percent lower, for example 19 instead of 24 days in January. In the other nine months the two bars are equal."
+wet_days <- function(precip) as.numeric(tapply(precip > 0, obs_month, sum)) / n_years
+
+wet_day_data <- data.frame(
+  Month = factor(rep(month.abb, 2), levels = month.abb),
+  Days = c(wet_days(obs_cell$precip), wet_days(rlz_dry_summer$data[[1]]$precip)),
+  Series = rep(c("Observed", "Perturbed"), each = 12)
+)
+
+ggplot(wet_day_data, aes(x = Month, y = Days, fill = Series)) +
+  geom_col(position = "dodge", width = 0.7) +
+  scale_fill_manual(values = c(Observed = "steelblue", Perturbed = "coral")) +
+  labs(title = "Wet Days per Month", x = NULL, y = "Days with precipitation") +
+  theme_bw() +
+  theme(legend.position = "bottom")
 ```
 
 ## PET recalculation
 
 To propagate temperature changes to PET:
 
-```{r pet_example, eval=FALSE}
+```{r pet_example}
 rlz_with_pet <- apply_climate_perturbations(
   data = ncdata$data, grid = ncdata$grid, date = ncdata$date,
   precip_mean_factor = precip_mean_change,
@@ -427,11 +478,40 @@ rlz_with_pet <- apply_climate_perturbations(
 )
 ```
 
+PET rises with temperature, by 5% on average and by almost 10% in the last year.
+The observed series below uses the same Hargreaves method:
+
+```{r plot_pet}
+#| fig-alt: "Two lines of annual mean potential evapotranspiration from 1961 to 2020, both rising and falling in the same years. They coincide in 1961 at about 4.1 millimetres per day. The perturbed line then moves above the observed one and is about 10 percent higher in 2020, 4.4 against 4.0 millimetres per day."
+pet_obs <- calculate_monthly_pet(
+  month = obs_month,
+  temp = obs_cell$temp,
+  temp_range = obs_cell$temp_max - obs_cell$temp_min,
+  lat_deg = ncdata$grid$y[1]
+)
+
+pet_data <- data.frame(
+  Year = rep(sort(unique(obs_year)), 2),
+  PET = c(
+    as.numeric(tapply(pet_obs, obs_year, mean)),
+    as.numeric(tapply(rlz_with_pet$data[[1]]$pet, obs_year, mean))
+  ),
+  Series = rep(c("Observed", "Perturbed"), each = n_years)
+)
+
+ggplot(pet_data, aes(x = Year, y = PET, color = Series)) +
+  geom_line(linewidth = 0.8) +
+  scale_color_manual(values = c(Observed = "steelblue", Perturbed = "coral")) +
+  labs(title = "Annual Mean PET", x = NULL, y = "PET (mm/day)") +
+  theme_bw() +
+  theme(legend.position = "bottom")
+```
+
 ## Extreme amplification
 
 Tail amplification starts continuously at the fitted wet-day probability set by `extreme_prob_threshold`. The pooled mean correction can also change amounts below that threshold.
 
-```{r extreme_example, eval=FALSE}
+```{r extreme_example}
 rlz_extreme <- apply_climate_perturbations(
   data = ncdata$data, grid = ncdata$grid, date = ncdata$date,
   precip_mean_factor = precip_mean_change,
@@ -442,6 +522,24 @@ rlz_extreme <- apply_climate_perturbations(
   extreme_k = 1.2,
   diagnostic = TRUE
 )
+```
+
+Each point below is one wet day, with and without amplification.
+The heaviest days rise above the dashed line of equal amounts, while the mean stays the same because most other wet days become slightly drier:
+
+```{r plot_extremes}
+#| fig-alt: "Scatter plot of wet-day precipitation with amplification against the same days without it, and a dashed line of equal values. Points below about 50 millimetres per day lie close to the line. Above that all points lie over the line, and the wettest day rises from 241 to 275 millimetres."
+extreme_data <- data.frame(Default = sim_cell$precip, Amplified = rlz_extreme$data[[1]]$precip)
+
+ggplot(subset(extreme_data, Default > 0), aes(x = Default, y = Amplified)) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed") +
+  geom_point(color = "coral", alpha = 0.5) +
+  coord_equal() +
+  labs(
+    title = "Effect of Extreme Amplification",
+    x = "Without amplification (mm/day)", y = "With amplification (mm/day)"
+  ) +
+  theme_bw()
 ```
 
 # Session info
