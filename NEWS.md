@@ -2,7 +2,7 @@
 
 ## New features
 
-* Adds `haughton_era5_data.nc` in `inst/extdata`: daily ERA5 precipitation and temperature for the Haughton River basin in Queensland, Australia, for nine grid cells over 1961–2020. The basin has a pronounced wet season and a swing between wet and dry years of about 10 years. The articles "Getting Started with weathergenr" and "Climate Perturbations" now use it instead of the Ntoum basin, whose data stay in the package.
+* Adds `haughton_era5_data.nc` in `inst/extdata`: daily ERA5 precipitation and temperature for the Haughton River basin in Queensland, Australia, for twelve grid cells over 1961–2020. The basin has a pronounced wet season and a swing between wet and dry years of about 10 years. The articles "Getting Started with weathergenr" and "Climate Perturbations" now use it instead of the Ntoum basin, whose data stay in the package.
 
 ## Bug fixes
 

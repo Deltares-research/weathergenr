@@ -13,7 +13,7 @@ sf_use_s2(FALSE)
 
 out <- commandArgs(trailingOnly = TRUE)
 out <- if (length(out)) out[1] else "vignettes/figures/haughton_basin.png"
-view <- c(xmin = 146.2, ymin = -20.2, xmax = 147.6, ymax = -19.05)
+view <- c(xmin = 146.05, ymin = -20.55, xmax = 147.6, ymax = -19.05)
 
 query <- function(layer, ...) {
   service <- "https://spatial-gis.information.qld.gov.au/arcgis/rest/services/InlandWaters/DrainageBasins/MapServer/"
@@ -26,7 +26,7 @@ land <- query(1, where = "1=1", geometry = paste(view, collapse = ","), geometry
               inSR = "4326", spatialRel = "esriSpatialRelIntersects")
 stopifnot(nrow(river) == 1, nrow(land) >= 1)
 
-cells <- expand.grid(x = c(146.5, 146.75, 147), y = c(-19.5, -19.75, -20))
+cells <- expand.grid(x = c(146.5, 146.75, 147, 147.25), y = c(-19.5, -19.75, -20))
 cells$id <- seq_len(nrow(cells))
 places <- data.frame(name = c("Townsville", "Giru"), x = c(146.82, 147.11), y = c(-19.26, -19.51))
 
@@ -36,7 +36,7 @@ basin <- ggplot() +
   geom_tile(data = cells, aes(x, y), width = 0.25, height = 0.25, fill = NA, colour = "grey35", linewidth = 0.4) +
   geom_text(data = cells, aes(x - 0.1, y - 0.095, label = id), colour = "grey35", size = 3.5) +
   geom_point(data = places, aes(x, y), size = 1.5) +
-  geom_text(data = places, aes(x, y, label = name), hjust = c(1.12, -0.25), size = 3.3) +
+  geom_text(data = places, aes(x, y, label = name), hjust = c(1.12, 1.25), size = 3.3) +
   annotate("text", x = 147.32, y = -19.15, label = "Coral Sea", fontface = "italic", colour = "#5b7f95", size = 3.5) +
   ggspatial::annotation_scale(location = "br", width_hint = 0.25) +
   coord_sf(xlim = view[c("xmin", "xmax")], ylim = view[c("ymin", "ymax")], expand = FALSE) +
@@ -53,5 +53,5 @@ australia <- ggplot(world, aes(long, lat, group = group)) +
   theme_void() +
   theme(panel.background = element_rect(fill = "white", colour = "grey60"))
 
-figure <- basin + patchwork::inset_element(australia, left = 0.71, bottom = 0.1, right = 0.99, top = 0.38)
+figure <- basin + patchwork::inset_element(australia, left = 0.005, bottom = 0.005, right = 0.25, top = 0.25)
 ggsave(out, figure, width = 6.5, height = 5.6, dpi = 150, bg = "white")

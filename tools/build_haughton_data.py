@@ -2,7 +2,7 @@
 
     python tools/build_haughton_data.py [output file]
 
-Daily ERA5 precipitation and temperature, 1961-2020, for the nine 0.25-degree
+Daily ERA5 precipitation and temperature, 1961-2020, for the twelve 0.25-degree
 cells around the Haughton River basin in Queensland, Australia. Hourly values
 come from the public Open-Meteo archive on AWS, which needs no account, and are
 aggregated to UTC days. No elevation correction is applied.
@@ -22,7 +22,7 @@ from omfiles import OmFileReader
 OUT = sys.argv[1] if len(sys.argv) > 1 else "inst/extdata/haughton_era5_data.nc"
 YEARS = range(1961, 2021)
 LAT = np.array([-19.5, -19.75, -20.0])  # north to south, as in ntoum_era5_data.nc
-LON = np.array([146.5, 146.75, 147.0])
+LON = np.array([146.5, 146.75, 147.0, 147.25])
 TEMPLATE = "inst/extdata/ntoum_era5_data.nc"  # spatial reference
 VARIABLES = {
     "precip": ("mm d**-1", "Total precipitation"),
@@ -40,7 +40,7 @@ def hourly(variable, year):
     i, j = round((LAT[-1] + 90) * 4), round((LON[0] + 180) * 4)  # the archive starts at 90S, 180W
     for attempt in range(5):
         try:
-            x = np.asarray(OmFileReader.from_fsspec(fs, path)[i : i + 3, j : j + 3, :], dtype="float64")
+            x = np.asarray(OmFileReader.from_fsspec(fs, path)[i : i + len(LAT), j : j + len(LON), :], dtype="float64")
             break
         except Exception:
             if attempt == 4:
@@ -48,7 +48,7 @@ def hourly(variable, year):
             time.sleep(5)
     if np.isnan(x).any():
         raise ValueError(f"missing values in {path}")
-    return np.moveaxis(x[::-1].reshape(3, 3, -1, 24), (2, 3), (0, 1))
+    return np.moveaxis(x[::-1].reshape(len(LAT), len(LON), -1, 24), (2, 3), (0, 1))
 
 
 def daily(year):
@@ -56,14 +56,14 @@ def daily(year):
     return np.stack([rain.sum(1), temp.mean(1), temp.min(1), temp.max(1)])
 
 
-with ThreadPoolExecutor(10) as pool:
+with ThreadPoolExecutor(20) as pool:
     data = np.concatenate(list(pool.map(daily, YEARS)), axis=1).round(2)
 n_days = (dt.date(YEARS[-1] + 1, 1, 1) - dt.date(YEARS[0], 1, 1)).days
-assert data.shape == (4, n_days, 3, 3), data.shape
+assert data.shape == (4, n_days, len(LAT), len(LON)), data.shape
 assert (data[0] >= 0).all() and (data[2] <= data[1]).all() and (data[1] <= data[3]).all()
 
 with netCDF4.Dataset(OUT, "w") as nc, netCDF4.Dataset(TEMPLATE) as template:
-    for name, size in (("time", n_days), ("latitude", 3), ("longitude", 3)):
+    for name, size in (("time", n_days), ("latitude", len(LAT)), ("longitude", len(LON))):
         nc.createDimension(name, size)
     v = nc.createVariable("time", "i4", ("time",))
     v.setncatts({"units": f"days since {YEARS[0]}-01-01 00:00:00", "calendar": "proleptic_gregorian"})
@@ -74,7 +74,7 @@ with netCDF4.Dataset(OUT, "w") as nc, netCDF4.Dataset(TEMPLATE) as template:
         v[:] = values
     for k, (name, (units, long_name)) in enumerate(VARIABLES.items()):
         v = nc.createVariable(name, "f4", ("time", "latitude", "longitude"), zlib=True, complevel=9,
-                              shuffle=True, chunksizes=(n_days, 3, 3), fill_value=np.nan)
+                              shuffle=True, chunksizes=data.shape[1:], fill_value=np.nan)
         v.setncatts({"units": units, "long_name": long_name, "coordinates": "spatial_ref"})
         v[:] = data[k]
     v = nc.createVariable("spatial_ref", "i4")

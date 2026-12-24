@@ -65,7 +65,7 @@ test_that("a nearly rain-free climate is generated and evaluated without warning
 test_that("the Haughton example data are complete", {
   x <- read_netcdf(system.file("extdata", "haughton_era5_data.nc", package = "weathergenr"))
 
-  expect_length(x$data, 9L)
+  expect_length(x$data, 12L)
   expect_identical(range(x$date), as.Date(c("1961-01-01", "2020-12-31")))
   expect_true(all(diff(x$date) == 1))
   for (cell in x$data) {
