@@ -119,6 +119,35 @@ precip_qm <- adjust_precipitation_qm(
 print(precip_qm$diagnostics)
 ```
 
+The number of wet days stays the same, but the rain that falls on them shifts towards smaller amounts:
+
+```{r plot_distribution}
+#| fig-alt: "Two overlapping density curves of precipitation on wet days, from 0 to 32 millimetres per day. Both peak below 1 millimetre per day and have a long right tail. The peak of the perturbed curve is about a third higher, and its tail above about 10 millimetres per day lies below the observed one, so light rain is more common and heavy rain less common."
+obs_cell <- ncdata$data[[1]]
+wet_obs <- obs_cell$precip[obs_cell$precip > 0]
+wet_sim <- precip_qm$adjusted[precip_qm$adjusted > 0]
+
+dist_data <- data.frame(
+  Precipitation = c(wet_obs, wet_sim),
+  Series = factor(
+    c(rep("Observed", length(wet_obs)), rep("Perturbed", length(wet_sim))),
+    levels = c("Observed", "Perturbed")
+  )
+)
+
+ggplot(dist_data, aes(x = Precipitation, color = Series, fill = Series)) +
+  geom_density(alpha = 0.3, linewidth = 1) +
+  scale_color_manual(values = c(Observed = "steelblue", Perturbed = "coral")) +
+  scale_fill_manual(values = c(Observed = "steelblue", Perturbed = "coral")) +
+  scale_x_continuous(limits = c(0, quantile(c(wet_obs, wet_sim), 0.98))) +
+  labs(
+    title = "Wet-Day Precipitation Distribution",
+    x = "Precipitation (mm/day)", y = "Density"
+  ) +
+  theme_bw() +
+  theme(legend.position = "bottom")
+```
+
 # Apply climate perturbations
 
 The `apply_climate_perturbations()` function processes all grid cells. It
@@ -168,13 +197,10 @@ rlz_future <- apply_climate_perturbations(
 The output contains `data` (list of perturbed data frames) and `diagnostic`
 (list of per-grid validation objects, precipitation only).
 
-# Visualizations
-
-## Monthly precipitation
+In the first grid cell, mean precipitation falls by 30% in every calendar month, so the seasonal pattern is kept:
 
 ```{r plot_monthly_precip}
 #| fig-alt: "Paired bars of mean daily precipitation for each calendar month, observed beside perturbed. Observed values peak at 6.8 millimetres per day in January and fall to 0.4 in September. The perturbed bar is 30 percent lower in every month, so the seasonal pattern stays the same."
-obs_cell <- ncdata$data[[1]]
 sim_cell <- rlz_future$data[[1]]
 
 obs_monthly <- tapply(obs_cell$precip, obs_month, mean, na.rm = TRUE)
@@ -202,36 +228,7 @@ ggplot(plot_data_long, aes(x = Month, y = Precipitation, fill = Series)) +
   theme(legend.position = "bottom")
 ```
 
-## Distribution comparison
-
-```{r plot_distribution}
-#| fig-alt: "Two overlapping density curves of precipitation on wet days, from 0 to 32 millimetres per day. Both peak below 1 millimetre per day and have a long right tail. The peak of the perturbed curve is much higher, and its tail above about 10 millimetres per day lies below the observed one, so light rain is more common and heavy rain less common."
-wet_obs <- obs_cell$precip[obs_cell$precip > 0]
-wet_sim <- sim_cell$precip[sim_cell$precip > 0]
-
-dist_data <- data.frame(
-
-  Precipitation = c(wet_obs, wet_sim),
-  Series = factor(
-    c(rep("Observed", length(wet_obs)), rep("Perturbed", length(wet_sim))),
-    levels = c("Observed", "Perturbed")
-  )
-)
-
-ggplot(dist_data, aes(x = Precipitation, color = Series, fill = Series)) +
-  geom_density(alpha = 0.3, linewidth = 1) +
-  scale_color_manual(values = c(Observed = "steelblue", Perturbed = "coral")) +
-  scale_fill_manual(values = c(Observed = "steelblue", Perturbed = "coral")) +
-  scale_x_continuous(limits = c(0, quantile(c(wet_obs, wet_sim), 0.98))) +
-  labs(
-    title = "Wet-Day Precipitation Distribution",
-    x = "Precipitation (mm/day)", y = "Density"
-  ) +
-  theme_bw() +
-  theme(legend.position = "bottom")
-```
-
-## Temperature time series
+The temperature change builds up over the record and averages +2 degrees Celsius:
 
 ```{r plot_temperature}
 #| fig-alt: "Two lines of annual mean temperature from 1961 to 2020. The lines coincide in the first year. The perturbed line then rises steadily above the observed line and is 4 degrees Celsius higher in the last year, an average increase of 2 degrees."
