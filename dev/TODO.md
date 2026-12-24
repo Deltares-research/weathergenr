@@ -5,14 +5,14 @@ cssclasses: [todo-board]
 
 # TODO
 
-| #   | ID                 | Item                                                              | Area | Status         | Waiting on                                                     |
-| --- | ------------------ | ----------------------------------------------------------------- | ---- | -------------- | -------------------------------------------------------------- |
-|     | [t018][]           | Simulated wet and dry spells are too short                        |      | backlog (5/6)  | You: say when to continue, after the release of 3.0.0          |
-|     | [t016][]           | Release weathergenr 3.0.0                                         | code | backlog (7/8)  | You: agree to prepare the move of blueearth_cst to 3.0.0 (S8)  |
-|     | [t006][]           | Simulated daily precipitation cannot exceed the observed record   | code | backlog (1/5)  | You: say when to continue, after the release of 3.0.0          |
-|     | [t013][]           | Decide the unmerged features on feat/optional-temperature-extrema |      | backlog (idea) | You: decide which features to keep, after the release of 3.0.0 |
+| #   | ID                 | Item                                                              | Area | Status         | Waiting on                                                      |
+| --- | ------------------ | ----------------------------------------------------------------- | ---- | -------------- | --------------------------------------------------------------- |
+|     | [t018][]           | Simulated wet and dry spells are too short                        |      | backlog (5/6)  | You: say when to continue, after the release of 3.0.0           |
+|     | [t006][]           | Simulated daily precipitation cannot exceed the observed record   | code | backlog (1/5)  | You: say when to continue, after the release of 3.0.0           |
+|     | [t016][]           | Release weathergenr 3.0.0                                         | code | backlog (8/8)  | Agent: blueearth_cst finishes its move to 3.0.0; keep .tmp/cst… |
+|     | [t013][]           | Decide the unmerged features on feat/optional-temperature-extrema |      | backlog (idea) | You: decide which features to keep, after the release of 3.0.0  |
 
 [t018]: tasks/t018/t018-simulated-wet-and-dry-spells-are-too.md
-[t016]: tasks/t016/t016-release-3-0-0.md
 [t006]: tasks/t006/t006-simulated-daily-precipitation-cannot.md
+[t016]: tasks/t016/t016-release-3-0-0.md
 [t013]: tasks/t013/t013-decide-the-unmerged-features-on-feat.md

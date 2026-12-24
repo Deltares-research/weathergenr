@@ -4,11 +4,11 @@ type: todo-item
 sequence: 16
 status: backlog
 area: code
-waiting_on: owner
-waiting_for: agree to prepare the move of blueearth_cst to 3.0.0 (S8)
+waiting_on: agent
+waiting_for: blueearth_cst finishes its move to 3.0.0; keep .tmp/cst until then
 queue:
 created: 2026-12-21
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 > [!note] Overview
@@ -29,7 +29,7 @@ updated: 2026-12-23
 - [x] S5 Follow dev/workflows/release-and-publish.md up to the tag: bump, gates, articles and site — done 2026-12-23, see "Release preparation"; the tag belongs to S6
 - [x] S6 Owner approves the push, the tag and the GitHub release — published 2026-12-23: https://github.com/Deltares-research/weathergenr/releases/tag/v3.0.0
 - [x] S7 Publish the weathergenr-climates-v1 release with the 15 x 15 files — published 2026-12-21
-- [ ] S8 Hand the new pin and the upgrade guide to blueearth_cst
+- [x] S8 Hand the new pin and the upgrade guide to blueearth_cst — handed to its main session 2026-12-24, which works on a local branch and needs the owner's approval to merge or push
 
 ## Decision
 
@@ -67,7 +67,7 @@ Done 2026-12-23 with CST at `c1c3e4c0` and its R 4.4.3: the rapid case (2 grid c
 - Flood and low-flow indicators of the two runs differ: the mean annual maximum flow is 5 to 10% lower than with 2.2.2, the 10-year flood 11 to 15% lower and the 7-day minimum flow up to 82% lower. This is consistent with other random draws in only 2 realizations, given the agreement of the weather above, but flow itself was not tested with more realizations. The low flows are near zero (below 0.2 m3/s). This case is too small to judge low flows.
 - The run showed one fault in this package: the panels of most figures lost their headings, because CST hides figure titles with a blank `plot.title`. Fixed in `b62689e`, and checked by drawing CST's figures again with the fix. The resampled dates stayed the same.
 
-What CST must change when it moves its pin:
+What CST must change when it moves its pin (the handover adds that `annual_knn_n` is also in `blueearth_cst/shared/interchange_contracts.py` and `blueearth_cst/experiment/generation_plan.py`):
 
 1. Remove `annual_knn_n` from `config/defaults/weathergenr_config.yml`.
 2. Add `ensemble_check.csv` and `fit_summary.csv` to the output files in `blueearth_cst/shared/layout_paths.py`.
