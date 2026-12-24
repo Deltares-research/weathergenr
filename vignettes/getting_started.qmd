@@ -38,55 +38,38 @@ if (.Platform$OS.type == "windows") {
 # What this tutorial covers
 
 A historical record holds only one sequence of daily weather, but the same climate could have produced many others.
-weathergenr generates such alternative sequences from gridded daily observations: they are statistically consistent with the historical climate but differ in the order and combination of events.
-You can use them, for example, to study how natural climate variability affects river flow, water supply or crops, to compare design or management options across many weather sequences, or as the starting point for climate change scenarios.
+weathergenr generates such sequences from gridded daily observations.
+You can use them to study how natural climate variability affects river flow, water supply or crops, to compare design or management options, or as the starting point for climate change scenarios.
 
-This tutorial takes one example basin through the basic workflow, which is the same for all of these uses.
-By the end you will be able to:
+This tutorial takes one river basin through the four steps of the basic workflow:
 
-- read gridded daily weather from NetCDF into the form the generator expects;
-- generate an ensemble of daily weather realizations under the historical climate;
-- read the diagnostics that compare the ensemble with the observations, and judge which properties they support;
-- turn a realization into daily values per grid cell, ready for a hydrological, crop or other impact model.
-
-The tutorial assumes you know daily weather data, statistics and R, and are new to the package.
-It needs only weathergenr, plus knitr to format one table, and runs the generator once on the data supplied with the package.
-
-## The workflow
-
-The workflow has four steps:
-
-1. **Read** daily observations for every grid cell in the study area.
-2. **Generate** an ensemble of realizations that represents the historical climate.
+1. **Read** daily observations for every grid cell.
+2. **Generate** an ensemble: a set of alternative daily sequences, called realizations.
 3. **Evaluate** the ensemble against the observations.
-4. **Extract** daily values for each realization and pass them to your model.
+4. **Extract** daily values per grid cell for your own model.
 
-If your study also needs altered climates, an optional further step, covered in [Climate Perturbations](climate_perturbation.html), changes the evaluated ensemble deliberately to represent warmer, drier or otherwise different conditions.
-Evaluate the ensemble before you take that step, while it can still be compared with observations.
-Once a perturbation is applied, departures from the observed climate are intended, so a fault in the generator could no longer be told apart from the change you imposed.
+Realizations are not forecasts.
+Their years are only labels: simulated 2031 says nothing about the real year 2031.
 
-## Realizations, not forecasts
+You need to know daily weather data, statistics and R, but not the package.
+Besides weathergenr, the tutorial uses knitr to format one table.
 
-Each realization is one possible daily sequence drawn from the historical climate.
-The years it carries are labels on a simulated calendar.
-Simulated 2031 says nothing about the weather of the real year 2031.
-What differs between realizations is the order and combination of wet and dry years, wet and dry spells, and hot and cool days; that spread of sequences shows the natural variability of the climate.
+# Read the example data
+
+The example is the Haughton River basin near Townsville in Queensland, Australia.
+It has one wet season, from December to March, and a long dry season.
+Its annual precipitation also swings between wetter and drier periods, with about 10 years from one peak to the next.
+A generator that drew each year independently would lose this swing, so we follow it through the tutorial.
+
+![The Haughton River basin (blue, about 2,230 square kilometres) and the twelve ERA5 cells of the example, each about 26 by 28 km. Basin and coast outlines: State of Queensland, Drainage basins and Drainage basin sub areas, CC BY 4.0.](figures/haughton_basin.png){width="80%" fig-align="left" fig-alt="Map of the coast around Townsville with a 40 km scale bar. A grid of three rows by four columns covers the whole basin, which reaches from the hills to the coast near Giru. An inset marks the location on the northeast coast of Australia."}
+
+The package supplies daily ERA5 reanalysis data for the basin.
+`read_netcdf()` returns one data frame per grid cell (`data`), a table of the cells (`grid`) and the dates they share (`date`).
 
 ```{r}
 #| label: setup
 library(weathergenr)
 ```
-
-# Read the example data
-
-The example uses ERA5 reanalysis for the Haughton River basin near Townsville in Queensland, Australia, supplied with the package.
-It holds daily precipitation and daily mean, minimum and maximum temperature on a 0.25-degree grid.
-The basin has one wet season, from December to March, and a long dry season, and its wet and dry years come in multi-year swings that make it a good test of the annual model.
-
-![The Haughton River basin (blue, about 2,230 square kilometres) and the twelve ERA5 cells used in this tutorial, each about 26 by 28 km. Basin and coast outlines: State of Queensland, Drainage basins and Drainage basin sub areas, CC BY 4.0.](figures/haughton_basin.png){width="80%" fig-align="left" fig-alt="Map of the coast around Townsville with a 30 km scale bar. The basin reaches from the hills about 60 km inland to the coast near Giru. A grid of cells, three rows by four columns, covers the whole basin. An inset marks the location on the northeast coast of Australia."}
-
-`read_netcdf()` returns one daily data frame per grid cell, a table describing the cells, and the shared date vector.
-`keep_leap_day = FALSE` removes 29 February as the file is read.
 
 ```{r}
 #| label: read-weather
@@ -96,55 +79,41 @@ head(ncdata$data[[1]])
 ```
 
 The file holds `r length(ncdata$data)` grid cells with daily data from `r format(min(ncdata$date))` to `r format(max(ncdata$date))`.
-`ncdata$grid` gives each cell's position and `ncdata$date` the time axis shared by all cells.
 Precipitation is in mm/day and temperature in degrees Celsius.
-The [description of the data](https://github.com/Deltares-research/weathergenr/blob/main/inst/extdata/README.md) gives the source, the licence and a comparison with rain gauges.
+The [description of the data](https://github.com/Deltares-research/weathergenr/blob/main/inst/extdata/README.md) gives the source and the licence.
+
+With your own data, first check the units, missing values and length of the record.
+The variables must include `precip` and `temp`; the argument `var_name` of `read_netcdf()` renames them.
 
 ::: {.callout-note}
-## A 365-day calendar throughout
-The generator works on a no-leap calendar: every year has 365 days and 29 February never occurs.
-`generate_weather()` removes 29 February from its input even if you keep it on reading, and every date it returns skips that day.
-If your model expects a Gregorian calendar, account for the missing day when you pass the output on.
-When you write results with `write_netcdf()`, keep its default `calendar = "noleap"` so that CF-aware tools read the dates correctly.
+## Every year has 365 days
+The generator removes 29 February from its input, and its output never contains that day.
+If your model expects a calendar with leap days, account for the missing day.
 :::
-
-Before replacing this example with your own data, check units, missing values and the length of the record.
-The generator draws every simulated day from the observed record, so the record defines the climate the ensemble represents.
 
 # Generate an ensemble
 
-## How the generator builds a sequence
+One function call generates the ensemble; first see what it does.
 
-The generator follows the semiparametric approach of [Steinschneider and Brown (2013)](https://doi.org/10.1002/wrcr.20528), adapted to gridded data, and works at two time scales.
+## How the generator works
 
-**Annual scale.**
-The generator summarizes annual precipitation of all grid cells in a few principal components, three by default (`n_components`; 0 simulates the basin average instead).
-The first component is close to the basin average; the others describe differences between parts of the basin, such as a wet west in a year with a dry east.
-A wavelet autoregressive model (WARM) simulates each component.
-It reproduces year-to-year and multi-year variability, so runs of wet or dry years can occur in a realization in a way they would not if each year were drawn independently.
-For each component, the generator simulates a large pool of candidate annual series and keeps those that match the observed mean, standard deviation, both tails and wavelet spectrum.
+The generator follows [Steinschneider and Brown (2013)](https://doi.org/10.1002/wrcr.20528), adapted to gridded data.
+It works in two steps:
 
-**Daily scale.**
-For each simulated year, the generator selects the observed years whose components are closest to the simulated ones, and gives the closest years the most weight.
-It then builds the year day by day.
-A three-state Markov chain (dry, wet, extreme), fitted by month to the selected years, sets the state of each new day.
-A nearest-neighbour step then picks, from days near the same calendar date in those years, an observed day that makes the same state transition and whose preceding day resembles the previous simulated day in basin-average precipitation and temperature.
-An observed day can follow itself when it is the best match, so short runs of one repeated day occur.
+- **Annual model.** A wavelet autoregressive model simulates series of annual precipitation that vary from year to year, and over several years, as the record does. This step carries the 10-year swing.
+- **Daily resampling.** For each simulated year, the generator selects observed years in which the amount and pattern of annual precipitation were similar. It then builds the year day by day from their days: a Markov chain sets whether the next day is dry, wet or extreme, and a nearest-neighbour search picks an observed day that fits.
 
-The output of this step is not a set of new weather values.
-Each simulated day is a pointer to one historical date, and that date supplies the values for every grid cell and every variable.
-This has consequences you should keep in mind:
+Each simulated day is therefore one historical date, and that date supplies the values of every variable in every grid cell.
+This has three consequences:
 
-- Relationships between cells and between variables on the same day are those of an observed day, including the ordering of minimum, mean and maximum temperature.
-- Wet and dry spells are generated for the basin average. Whether individual cells keep their own spell behaviour is something the evaluation checks, not something the design guarantees.
-- No simulated daily value lies outside the observed record. A realization can rearrange observed extremes but cannot exceed them.
-- WARM shapes annual precipitation only. Year-to-year variation in temperature comes from the observed years selected, not from a model of its own.
+- Variables and grid cells fit together on each day, because they come from the same observed day.
+- No daily value lies outside the observed record.
+- Only annual precipitation has a model of its own. Temperature follows from the days selected.
 
 ## Configure and run the generator
 
-`run_weather_generator()` generates the ensemble and evaluates it against the observations in one call.
-Settings go in a single `config` list.
-Only `vars` and `n_realizations` are required; any setting you leave out takes the default of the function it belongs to.
+`run_weather_generator()` generates the ensemble and evaluates it in one call.
+Its settings go in one list, of which only `vars` and `n_realizations` are required.
 
 ```{r}
 #| label: run-generator
@@ -173,307 +142,145 @@ result <- run_weather_generator(
 )
 ```
 
-This run creates 25 realizations of 60 years each, as long as the observed record.
-The settings fall into three groups.
+These are the settings to decide for your own study:
 
-**Ensemble size and length.**
-`n_realizations` and `n_years` set how many sequences you get and how long each is.
-Twenty-five realizations keep this example short; they are not a recommendation for a study.
-Size the ensemble so that the result you need, such as mean annual river flow, crop yield or the reliability of a water supply, no longer changes materially when you add realizations.
-Leaving `n_years` out also simulates as many years as the observed record has complete years.
-`obs_period`, for example `c(2001, 2020)`, restricts both the generator and the evaluation to those observed years; at least 16 are needed.
-`start_year` only labels the simulated calendar, and `seed` makes the run reproducible: the same seed and settings give the same realizations.
+- **Number of realizations** (`n_realizations`). The 25 used here keep the example short; they are not a recommendation. Add realizations until the result you need, such as mean river flow or crop yield, no longer changes materially.
+- **Length** (`n_years`). A length equal to the record, as here, lets you compare all statistics. Some, such as the longest dry spell, depend on the length of the series.
+- **First month of the year** (`year_start_month`). The default, January, cuts this wet season in two. Set another month, for example `10`, to keep each wet season whole.
+- **Seed** (`seed`). The same seed and settings give the same realizations.
+- **Output folder** (`out_dir`). The run saves its tables here. Use a lasting folder instead of `tempdir()`.
 
-**Simulation year.**
-Years run January to December by default.
-Set `year_start_month` to simulate water years instead, for example `10` for October to September.
-If you do, pass the same value to `prepare_evaluation_data()` when you extract values later.
-Where the wet season runs across the end of the year, as here, a year that starts in the dry season keeps each wet season whole; this example keeps the default for simplicity.
-
-**Method settings.**
-`n_components` sets the number of principal components.
-The default of three suits most areas: a small basin needs only the first, and the extra ones do no harm there, while a large area with contrasting parts needs at least two.
-`wet_q` and `extreme_q` set the precipitation states the Markov chain uses.
-Within each month, days below the `wet_q` quantile of basin-average precipitation are dry, and days above the `extreme_q` quantile of days with rain are extreme.
-`warm_pool_size` is the number of candidate annual series WARM simulates before filtering, and `warm_signif` is the significance level of the wavelet spectrum check in that filter.
-See the [function reference](https://deltares-research.github.io/weathergenr/reference/run_weather_generator.html) for these and the remaining settings, including how the WARM filter is relaxed when too few candidates pass.
-
-`out_dir` receives the resampled dates as CSV files even when `save_plots = FALSE`; use a lasting location for your own runs.
-`return_plots = TRUE` keeps the generation diagnostics in the result, alongside the evaluation diagnostics, so you can view them below.
-
-For larger ensembles, `parallel = TRUE` with `n_cores` generates realizations on separate worker processes. The evaluation always runs on one.
-Realizations are the unit of work, so more workers than realizations brings no gain; allow for the memory each worker uses.
-Set `verbose = TRUE` to follow the steps of a long run in the console, and `log_messages = TRUE` in the call to save them to a file.
+For large ensembles, `parallel = TRUE` generates realizations at the same time on several cores.
+The reference pages of [`generate_weather()`](https://deltares-research.github.io/weathergenr/reference/generate_weather.html) and [`evaluate_weather_generator()`](https://deltares-research.github.io/weathergenr/reference/evaluate_weather_generator.html) describe all settings.
 
 ## Look at the output
 
-`result$gen_output$resampled` has one column per realization.
-Each row is a simulated day, and each entry is the historical date that day was drawn from.
+The generator returns dates, not weather values.
+`result$gen_output$resampled` has one column per realization and one row per simulated day:
 
 ```{r}
 #| label: inspect-resampled
 head(result$gen_output$resampled[, 1:4])
 ```
 
-Row 1 of each column is simulated 1 January 2020.
-Consecutive rows often come from consecutive historical days, a day is sometimes repeated, and the source year changes as the sequence moves between analogue years.
-`result$gen_output$dates` holds the simulated calendar these rows belong to.
+The first row is 1 January 2020, because `start_year` is 2020, and each entry is the historical date that supplies its weather.
+Dates often follow each other as in the record, sometimes jump to another year, and sometimes repeat.
 
 # Evaluate the ensemble
 
-The evaluation answers one question: does the ensemble reproduce the properties of the observed climate that matter for your application?
-`run_weather_generator()` has already computed it, so `result$evaluation` holds the diagnostic figures.
-Each is a ggplot object you can print, restyle or save with `export_weather_plot()`.
+Before you use the ensemble, check that it reproduces the weather properties that matter for your application.
+Do this before you apply any climate change: afterwards, you cannot tell a fault of the generator from the change you made.
 
-```{r}
-#| label: inspect-results
-names(result$evaluation)
-```
-
-The comparison uses the full observed record and every realization.
-Each realization contributes its own statistic, so the spread across realizations shows how much a 60-year sequence can differ from the observed climate by chance.
-A day is wet in a grid cell when its precipitation is above 1 mm/day, in every cell and month; set `wet_threshold` in the `config` list to change it.
-This definition differs from the generator's basin-average states, so wet-day and spell diagnostics check the cell scale with a definition of their own.
-
-## Reading the diagnostics
-
-The run returns eighteen figures: the thirteen listed above and five from the annual model in `result$gen_output$plots`.
-This tutorial shows eleven of them, grouped by the question each answers, and names the rest where they belong.
-The figures share a few conventions.
-
-- **Colour.** Blue is the observed record, including the line that marks agreement with it. Grey is simulated weather.
-- **Points and bars.** In the scatter plots each point is one statistic, for example the mean of one grid cell in one calendar month. Its horizontal position is the observed value and its vertical position the median across the 25 realizations. The vertical bar runs from the lowest to the highest realization. It is a range of 25 values, not a confidence interval.
-- **Agreement.** Look for systematic departures from the blue diagonal rather than expecting every point to sit on it. A cloud of points offset to one side, or a slope different from the diagonal, indicates bias. An observed value inside the bar is consistent with the generator, given only 25 realizations.
-
-The figures below are the returned plots, unchanged.
-`figure_captions()` gives a short caption for each one, for use in your own report, and `style_weather_plot()` changes colours, text or panel sizes.
+The run has already made the diagnostic figures.
+This code collects them in one list:
 
 ```{r}
 #| label: all-figures
 diagnostics <- c(result$gen_output$plots, result$evaluation)
 ```
 
-Every statement below about this example describes one seed and 25 realizations; check it again for your own data and ensemble size.
+Four of the eighteen figures are enough to learn how to judge an ensemble.
+In all of them, blue is the observed record and grey the simulations.
+The results below hold for this example, with one seed and 25 realizations.
 
 ## Annual variability
 
-*Do the realizations vary from year to year as the observed record does?*
+*Do wet and dry years follow each other as in the record?*
 
-The annual model comes first, because the daily weather is built on its output.
-@fig-warm-annual-components shows what it simulates: the principal components of annual precipitation.
-The map of a component gives the correlation of each cell with it, and the line below its score in each year, which tells how strongly that pattern was present.
-Here the first component explains 97% of the variance and is almost the same in every cell: in a basin this small, all cells share their wet and dry years.
-The second explains 2% and separates the east, near the coast, from the west; the third explains 1% and separates the north from the south.
-Over a larger area the first share is lower, and the later maps show which parts are wet when others are dry.
-The sign of a component is arbitrary: reversing both its map and its scores gives the same component.
-
-```{r}
-#| label: fig-warm-annual-components
-#| fig-cap: "Which patterns of annual precipitation does the annual model simulate? The three principal components of annual precipitation, 1961 to 2020, with their share of the variance. Maps: correlation between the annual series of each grid cell and the score of the component. Lines: score of the component in each year, on one scale."
-#| fig-alt: "Three maps of twelve grid cells above three line charts. The first map is uniformly dark purple, a correlation close to 1. The second is pale orange in the west and pale purple in the east, and the third is pale purple in the north and pale orange in the south. The scores of the first component swing between minus 6 and plus 8; those of the other two stay within 2 of zero."
-#| fig-width: 7.09
-#| fig-height: 3.4
-diagnostics$warm_annual_components
-```
-
-@fig-warm-annual-stats shows the 25 annual series of basin-average precipitation that follow from the simulated components, one dot each, as their relative difference from the observed series.
-All 25 are within 3% of the observed mean and about 3% of the observed standard deviation.
-The tails differ more: the mass in the dry tail lies between 15% below and 25% above the observed value, and in the wet tail between 10% below and 14% above.
-Multi-year extremes differ most: the driest mean over 3 consecutive years lies between 35% below and 33% above the observed one, and the wettest between 6% below and 19% above.
-A record holds only one such period, so a wide spread is expected.
-
-```{r}
-#| label: fig-warm-annual-stats
-#| fig-cap: "Do the simulated annual series match the observed record? Each dot is one of the 25 simulated 60-year series of basin-average annual precipitation, plotted as its relative difference from the 60 observed years (1961 to 2020). Grey boxes span all 25 series. The blue line marks no difference."
-#| fig-alt: "Dots in eight rows, one per statistic, on a scale from minus 40 to plus 40 percent. In the mean and standard deviation rows every dot lies within about 3 percent of zero. The dots spread from about minus 15 to plus 25 percent for the lower-tail mass and from minus 10 to plus 14 percent for the upper-tail mass. The driest 3-year mean spreads widest, from minus 35 to plus 33 percent."
-#| fig-width: 7.09
-#| fig-height: 3.94
-diagnostics$warm_annual_stats
-```
-
-@fig-warm-annual-wavelet compares the time scales of that variability.
-The observed spectrum has a clear peak at a period of about 10 years, where its power is 1.7 times the significance threshold: runs of wet years and runs of dry years alternate about once per decade.
-The simulated series peak at the same period, so the realizations carry this swing as well. Drawing each year independently would lose it.
-At all periods from 2 to 20 years the observed power lies inside the range of the simulated series.
-Beyond the dashed vertical line, at about 22 years, the ends of a record of 60 years affect every estimate of power. That part is drawn paler, and the figure does not verify persistence over those longer spans.
+@fig-warm-annual-wavelet shows at which time scales annual precipitation varies.
+The observed line has a clear peak at about 10 years: this is the swing described above.
+The simulated series peak at the same period on average, so the annual model has kept it.
+From 2 to 20 years, the observed line lies inside the range of the simulated series.
+Do not judge periods beyond about 22 years, because a record of 60 years is too short for them.
 
 ```{r}
 #| label: fig-warm-annual-wavelet
-#| fig-cap: "Do the simulated annual series vary at the same time scales as the observed record? Global wavelet spectrum of basin-average annual precipitation: observed (blue), mean of the 25 simulated series (black), and their full range (grey band). The dashed red line is the 90% significance threshold against red noise. Power in the paler area, right of the dashed vertical line, is affected by the ends of the record."
-#| fig-alt: "Line chart of wavelet power against period from 2 to 28 years. Observed power is low up to 7 years, rises to a sharp peak at about 10 years, well above the dashed threshold, and falls below it again from 14 years. The mean of the simulated series follows the same shape with a slightly higher peak, and the observed line runs inside the simulated band up to 20 years. Periods beyond about 22 years are drawn paler."
+#| fig-cap: "Time scales of basin-average annual precipitation (global wavelet spectrum): observed (blue), mean of the 25 simulated series (black) and their range (grey). Dashed red line: 90% significance threshold against red noise. The paler area on the right is affected by the ends of the record."
+#| fig-alt: "Line chart of wavelet power against period from 2 to 28 years. The observed line and the simulated mean both peak at about 10 years, above the significance threshold. The observed line stays inside the simulated range up to 20 years."
 #| fig-width: 7.09
 #| fig-height: 3.35
 diagnostics$warm_annual_wavelet
 ```
 
-@fig-annual-precip shows what the daily resampling made of those annual series: the annual mean precipitation of each finished realization, beside the observed record.
-A simulated year has no observed counterpart, so compare the panels by character, not year by year: the size of the swings and the runs of wet and dry years.
-The realizations have means of 1.9 to 2.1 mm/day and standard deviations of 0.8 to 1.0 mm/day, against 2.0 and 0.8 mm/day observed.
-The daily resampling thus adds some year-to-year variability to that of the annual model.
-No simulated day exceeds the observed record, but a simulated year can: 22 of the 25 realizations contain a year wetter than any observed year, the wettest at 6.1 mm/day against 3.8 mm/day observed.
-Such a year combines very wet days of several observed years, and some of these days occur more than once.
-Seventeen contain a year drier than the driest observed year, the driest at 0.4 mm/day against 0.7 mm/day.
+@fig-annual-precip shows the annual precipitation of each finished realization.
+Simulated years have no observed counterpart, so do not compare year by year.
+Compare the size of the swings and the runs of wet and dry years.
+They look alike here, but 22 of the 25 realizations contain a year wetter than any observed one.
+The wettest has 6.1 mm/day, against 3.8 mm/day in the record.
+This is possible because a simulated year can combine very wet days of several observed years and repeat some of them.
 
 ```{r}
 #| label: fig-annual-precip
-#| fig-cap: "Does basin-average precipitation vary from year to year as observed? Annual mean precipitation of the observed record (blue, 60 years, 1961 to 2020) and of each of the 25 realizations (grey, 60 simulated years), one panel per series on shared axes. The horizontal line is the observed mean and the shaded band the range of the observed annual values. Years count from the start of each series."
-#| fig-alt: "Twenty-six small line charts on the same axes, one observed and 25 simulated. Every realization fluctuates around the observed mean of 2 millimetres per day with swings of similar size to the observed series, and stays mostly inside the observed range of 0.7 to 3.8. Twenty-two realizations have at least one year above that range, the highest at 6.1, and seventeen have a year slightly below it."
+#| fig-cap: "Annual mean precipitation over the basin: the observed record (blue, 1961 to 2020) and each of the 25 realizations (grey, 60 years). Horizontal line: observed mean. Shaded band: range of the observed years."
+#| fig-alt: "Twenty-six small line charts on the same axes, one observed and 25 simulated. All fluctuate around 2 millimetres per day with swings of similar size. Most realizations have at least one year above the observed range."
 #| fig-width: 7.09
 #| fig-height: 5.87
 diagnostics$annual_precip
 ```
 
-Two more figures from the annual model are in `result$gen_output$plots`: `warm_annual_precip`, the simulated annual series before daily resampling, and `obs_power_spectra`, the observed wavelet power through time.
+## Seasonal cycle
 
-## Seasonal cycle and daily statistics
+*Does each variable follow the observed seasons?*
 
-*Does each variable follow the observed seasonal cycle, and are its daily values distributed as observed in every grid cell and month?*
-
-@fig-monthly-cycle gives the overview.
-All 25 realizations follow the observed cycle of each variable: the wet season from December to March, the dry season that reaches its driest month in September, and the cool season in July.
-Monthly precipitation stays within about 1.3 mm/day of the observed mean and monthly temperature within about 0.7 &deg;C.
-From July to November every realization has a slightly higher mean and minimum temperature than observed.
+In @fig-monthly-cycle, the grey band is the range of the 25 realizations.
+All realizations follow the wet season, the dry season and the cool months around July.
+Monthly precipitation stays within about 1.3 mm/day of the observed mean, and monthly temperature within about 0.7 &deg;C.
+Small systematic differences also show: from July to November, every realization has a slightly higher mean and minimum temperature than observed.
 
 ```{r}
 #| label: fig-monthly-cycle
-#| fig-cap: "Does each variable follow the observed seasonal cycle? Monthly means over the twelve grid cells: observed (blue, 1961 to 2020) and the range of the 25 realizations (grey band). Temperature in panel b is the daily mean. Vertical axes differ between panels."
-#| fig-alt: "Four line charts by calendar month, for precipitation and for mean, maximum and minimum temperature. The blue observed line runs inside or along the edge of a narrow grey band in every panel. Precipitation peaks near 6 millimetres per day in January and February and falls below 0.5 from July to September. Mean temperature falls from about 27 degrees in January to 18 in July."
+#| fig-cap: "Monthly means over the twelve grid cells: observed (blue, 1961 to 2020) and range of the 25 realizations (grey). Temperature in panel b is the daily mean. Vertical axes differ between panels."
+#| fig-alt: "Four line charts by calendar month, for precipitation and for mean, maximum and minimum temperature. In every panel the observed line runs inside or along the edge of a narrow grey band. Precipitation peaks in January and February, and temperature is lowest in July."
 #| fig-width: 7.09
 #| fig-height: 4.84
 diagnostics$monthly_cycle
 ```
 
-@fig-annual-pattern-precip adds the spread between years for precipitation.
-Each box summarises one statistic of daily precipitation, computed for each month of each year: 60 values per month for the observed record and 1,500 for the simulations.
-Observed and simulated boxes agree well, with medians of the monthly mean within 0.2 mm/day, except in February, when the simulated median is 0.8 mm/day lower.
-The simulated boxes have more outlying points, as expected from a sample 25 times larger; do not read them as excess variability.
+## Wet and dry spells
 
-```{r}
-#| label: fig-annual-pattern-precip
-#| fig-cap: "Is the spread of monthly precipitation between years reproduced? Box plots by calendar month of the mean, standard deviation and skewness of daily precipitation in each month of each year, over all twelve grid cells. In each pair the observed box (blue, left) holds 60 values and the simulated box (grey, right) 1,500, pooled from 25 realizations of 60 years. Boxes span the quartiles with the median as a line, whiskers reach to 1.5 times the interquartile range, and points lie beyond them."
-#| fig-alt: "Three panels of paired box plots for the twelve calendar months. In every month the observed and simulated boxes have similar medians and quartiles, in all three statistics. The simulated boxes have longer whiskers and many more outlying points."
-#| fig-width: 7.09
-#| fig-height: 2.28
-diagnostics$annual_pattern_precip
-```
+*Do wet and dry spells last as long as observed?*
 
-@fig-daily-mean and @fig-daily-sd repeat the check for each grid cell separately.
-Means agree well: the median realization is within 0.5 mm/day of the observed precipitation mean and within 0.5 &deg;C of the observed temperature means.
-The standard deviation of daily temperature is slightly too low, most clearly for minimum temperature from June to September, by at most 0.3 &deg;C.
-The standard deviation of daily precipitation lies inside the range of the realizations in every cell and month.
-It exceeds 10 mm/day in 34 cell-months, all from December to March, and there the median realization is up to 18% lower than observed.
-If your application depends on heavy daily rainfall, compare daily extremes directly before relying on the ensemble.
+A day counts as wet when a grid cell has more than 1 mm of precipitation.
+Reanalyses tend to produce too many days with drizzle, and this limit leaves them out.
+Change it with `wet_threshold` in the `config` list.
 
-```{r}
-#| label: fig-daily-mean
-#| fig-cap: "Is the mean of each variable reproduced in every grid cell and month? Each point is one grid cell in one calendar month (144 per panel): the observed mean of daily values (horizontal) against the median across the 25 realizations (vertical), with a bar from the lowest to the highest realization. Points on the blue line agree with the observations. Axes differ between panels."
-#| fig-alt: "Four scatter plots, for precipitation and for mean, maximum and minimum temperature. In all four the points lie along the diagonal over the whole range. The bars are short, and widest for precipitation, where they reach up to 2 millimetres per day."
-#| fig-width: 4.72
-#| fig-height: 5
-diagnostics$daily_mean
-```
+@fig-spell-length compares each observed value (horizontal) with the simulations (vertical).
+A point is the median of the 25 realizations, and its bar runs from the lowest to the highest.
+Points scattered around the blue diagonal show agreement; points that move away from it together show a systematic error.
 
-```{r}
-#| label: fig-daily-sd
-#| fig-cap: "Is day-to-day variability reproduced in every grid cell and month? Each point is one grid cell in one calendar month (144 per panel): the observed standard deviation of daily values (horizontal) against the median across the 25 realizations (vertical), with a bar from the lowest to the highest realization. Axes differ between panels."
-#| fig-alt: "Four scatter plots, for precipitation and for mean, maximum and minimum temperature. The precipitation points run up to 18 millimetres per day; above 10 most of them lie slightly below the diagonal, and their bars grow longer. The temperature points follow the diagonal closely; those of minimum temperature lie slightly below it."
-#| fig-width: 4.72
-#| fig-height: 5
-diagnostics$daily_sd
-```
-
-The same box plots exist for the three temperature variables, as `annual_pattern_temp`, `annual_pattern_temp_min` and `annual_pattern_temp_max` in `result$evaluation`.
-
-## Wet and dry days and spells
-
-*Do wet and dry days occur as often, and in spells as long, as observed in each grid cell?*
-
-Read these two figures with the wet-day definition in mind: a day is wet in a grid cell when its precipitation is above 1 mm/day.
-In this reanalysis about 42% of days have some precipitation, but only about half of these exceed 1 mm.
-With the 1 mm limit a grid cell has as few as 1 wet day in an average dry-season month and up to 17 in a wet one.
-The other days are drizzle, which reanalyses tend to produce too often, so counting every rainy day as wet would make wet spells longer than in reality.
-To use a quantile of observed rainy days for each cell and month instead, set `wet_threshold = NULL` in the `config` list.
-
-@fig-wetdry-days-count shows the number of dry, wet and very wet days.
-Very wet days exceed the 95th percentile of the observed wet days of the grid cell.
-The median realization is within about one day per month of the observed number of dry and wet days.
-The observed number lies inside the range of the realizations in 143 of 144 cell-months for dry and for wet days, and in all 144 for very wet days.
-
-```{r}
-#| label: fig-wetdry-days-count
-#| fig-cap: "Do dry, wet and very wet days occur as often as observed? Average number of days per calendar month in each grid cell (144 points per panel): observed (horizontal) against the median across the 25 realizations (vertical), with a bar from the lowest to the highest realization. Wet days have more than 1 mm of precipitation; very wet days exceed the 95th percentile of observed wet days."
-#| fig-alt: "Three scatter plots. Dry days run from 11 to 30 per month, wet days from 1 to 17 and very wet days from 0 to 1.6. In all three panels the points lie along the diagonal; the bars are longest for very wet days."
-#| fig-width: 7.09
-#| fig-height: 2.64
-diagnostics$wetdry_days_count
-```
-
-@fig-spell-length shows the mean spell length of each cell and month in its top row, and the longest spell of each year, from the mildest year to the most severe, in its bottom row.
-Each spell counts once, at its full length, in the month it starts.
-The observed mean lies inside the range of the realizations in 137 of 144 cell-months for dry spells and 138 of 144 for wet spells.
-The longest observed dry spells start in June to August and last 22 to 27 days on average; the median realization is 4 days shorter in July and close to the record in June and August.
-The longest spells of a year tend to be too short: in much of the upper half of the ranking the observed spell, dry or wet, is longer than in every realization.
-For dry spells the median realization is about 10% shorter there, but the most severe years lie inside the range: the longest dry spell of all averages 155 days over the cells, against 145 in the median realization.
-For wet spells the difference grows with their length, up to 44 days against 27 in the most extreme year.
-For an application sensitive to long spells, take that shortfall into account before relying on the ensemble.
+This figure has both.
+In the top row, the mean spell lengths agree: the observed value lies inside the bar for about 95% of the points.
+In the bottom row, the longest spells of a year tend to be too short.
+Dry spells are about 10% too short in much of the upper half, although the bars of the longest ones reach the diagonal.
+For wet spells the gap grows with length: the longest lasts 44 days in the record and 27 days in the median realization.
 
 ```{r}
 #| label: fig-spell-length
-#| fig-cap: "Do wet and dry spells last as long as observed? Top: mean spell length in each grid cell and calendar month (144 points per panel), each spell counted once, in the month it starts. Bottom: longest spell of each year, ranked from the shortest to the longest and averaged over the grid cells (60 points). Observed (horizontal) against the median across the 25 realizations (vertical), with a bar from the lowest to the highest realization. Axes are logarithmic."
-#| fig-alt: "Four scatter plots. Mean dry spells last 3 to 32 days and mean wet spells 1.4 to 4 days; the points follow the diagonal with some scatter. The longest dry spell of a year runs from 26 to 155 days; its points lie slightly above the diagonal in the mildest years and slightly below it from about 50 days on. The longest wet spell runs from 4 to 44 days; from about 10 days on, the points fall further and further below the diagonal."
+#| fig-cap: "Length of dry and wet spells, observed (horizontal) and simulated (vertical; median and range of the 25 realizations). Top: mean length in each grid cell and calendar month. Bottom: longest spell of each year, ranked by length and averaged over the grid cells. Axes are logarithmic."
+#| fig-alt: "Four scatter plots. The points for mean dry and wet spells follow the diagonal with some scatter. The points for the longest dry spells lie slightly below the diagonal from about 50 days on. Those for the longest wet spells fall further below it as the spells get longer."
 #| fig-width: 4.72
 #| fig-height: 5
 diagnostics$spell_length
 ```
 
-## Dependence between grid cells
+## Check the numbers
 
-*Do the grid cells vary together as observed?*
+@tbl-ensemble-check puts numbers on these comparisons.
+It shows part of the table in `attr(result$evaluation, "ensemble_check")`, which the run also saves as `ensemble_check.csv`.
 
-River flow and other area-wide outcomes depend on conditions across the whole basin, so the correlation between cells matters as much as the statistics of each cell.
-@fig-crossgrid compares it for every pair of cells.
-The median realization is within about 0.02 of the observed correlation for every pair and variable.
-This agreement is expected: each simulated day takes its values for all cells from one observed day, so the figure confirms the design more than it tests it.
-
-```{r}
-#| label: fig-crossgrid
-#| fig-cap: "Do the grid cells vary together as observed? Correlation between pairs of grid cells in daily anomalies from the monthly mean, with one panel per variable and one point per pair (66 pairs): observed (horizontal) against the median across the 25 realizations (vertical), with a bar from the lowest to the highest realization. Axes differ between panels but have the same length."
-#| fig-alt: "Four scatter plots, for precipitation and for mean, maximum and minimum temperature. Observed correlations run from 0.75 to nearly 1. Every point lies on or very close to the diagonal. The bars are longest for the least correlated pairs of cells in the precipitation panel."
-#| fig-width: 4.72
-#| fig-height: 5
-diagnostics$crossgrid
-```
-
-Two related figures are in `result$evaluation`: `intergrid` compares the correlation between variables within each cell, and `precip_cond_cor` the correlation of precipitation with temperature on wet and on dry days.
-
-## Deciding whether the ensemble is fit for use
-
-Judge the diagnostics against the weather properties that matter for your application.
-For a rain-fed crop, wet and dry spells and temperature in the growing season matter most.
-For a run-of-river supply that fails in short dry periods, dry-spell length and wet-day frequency in the dry season matter most.
-For a carryover reservoir, the sequence of dry years and the cumulative deficit over the storage horizon matter more than any daily statistic.
-
-@tbl-ensemble-check puts numbers on the figures above.
-`attr(result$evaluation, "ensemble_check")` holds one row per statistic of a series as a whole and compares the observed value with the 25 realizations.
-When the generator represents the climate of the record, the realizations scatter around the observed value: it lies inside their range, with some realizations above it and some below.
-The bias is the median of the realizations minus the observed value. Read it against the 95% confidence interval, which shows how precisely a record of this length determines the statistic: a median outside that interval differs by more than chance alone explains.
-How much bias is acceptable depends on your study.
-
-In this example most precipitation statistics are close to the record. Annual precipitation varies 14% too much, near the upper end of the confidence interval. The wettest day of the year is 15% too low, below the interval, and the longest wet spells are too short.
-Annual temperature varies too little from year to year.
-Its standard deviation is about 36% too low for mean temperature, 25% for maximum and 39% for minimum temperature, and for all three every realization lies below the confidence interval. Cold spells are about 35% too rare.
-The low temperature variability fits the method: only annual precipitation has a model of its own, and a simulated year mixes days of several observed years.
-If your application depends on warm years, treat them as a separate temperature scenario.
+Read each row in two steps.
+First look at the bias, the difference between the simulated median and the observed value.
+Then compare the median with the 95% confidence interval, which shows how far a series of this length can differ from the record by chance.
+A median outside the interval differs by more than chance alone explains.
+Statistics that depend on the order of the years or on a single extreme have no interval.
 
 ```{r}
 #| label: tbl-ensemble-check
-#| tbl-cap: "How do the realizations compare with the observed record? Observed value of each statistic with its 95% confidence interval, where one can be given, and the range and median of the 25 realizations. Bias is the median minus the observed value, in percent or, without a percent sign, in the unit of the statistic. Precipitation statistics are in mm, temperature statistics in \u00b0C."
+#| tbl-cap: "Observed statistics with their 95% confidence interval, and the range and median of the 25 realizations. Bias is the median minus the observed value, in percent or, without a percent sign, in the unit of the statistic. Precipitation is in mm and temperature in \u00b0C. SD is the standard deviation of the annual values; for temperature, a linear trend is removed first."
 check <- attr(result$evaluation, "ensemble_check")
 shown <- c(
-  "precip_annual_mean", "precip_annual_sd", "driest_5yr", "wettest_5yr", "wet_days", "very_wet_days",
-  "dry_spell_mean", "dry_spell_longest", "wet_spell_mean", "wet_spell_longest",
-  "wettest_day_mean", "wettest_5day_mean",
-  "temp_annual_mean", "temp_annual_sd", "temp_min_annual_sd", "temp_max_annual_sd", "heat_waves", "cold_spells"
+  "precip_annual_mean", "precip_annual_sd", "driest_5yr", "wettest_1yr", "wet_days",
+  "dry_spell_longest", "wet_spell_longest", "wettest_day_mean", "temp_annual_mean", "temp_annual_sd"
 )
 check <- check[check$statistic %in% shown, ]
 number <- function(x) vapply(x, function(v) format(signif(v, 3), big.mark = ","), character(1))
@@ -489,36 +296,39 @@ knitr::kable(
 )
 ```
 
-Statistics such as the longest spell and the driest and wettest multi-year means depend on the length of a series.
-They can be compared here because each realization is as long as the record. With another `n_years` the check reports them without comparing them (`comparable` is `FALSE`).
+Most precipitation statistics are close to the record, but the ensemble has four limitations:
 
-The confidence interval is in the columns `record_low` and `record_high`. It shows how far a statistic of a series of this length can differ from the record by chance, found by drawing the observed years with replacement.
-A realization outside that range differs from the record by more than chance alone explains.
-Statistics that depend on the order of the years or on a single extreme have no interval.
+- **Annual temperature varies too little.** Its standard deviation is 36% too low, and every realization lies below the interval. This fits the method, because only annual precipitation has a model of its own. If warm years matter to you, treat them as a separate temperature scenario.
+- **The wettest day of the year is too low**, by 15%, which is below the interval. If heavy daily rainfall matters to you, compare daily extremes directly first.
+- **Long wet spells are too short.** Take this into account if your application depends on them.
+- **Single years can be wetter than any observed year.** In the median realization, the wettest year is 21% wetter than in the record. Annual precipitation also varies 14% more than observed, but within the interval.
 
-`attr(result$evaluation, "fit_summary")` has the same rows and one column per realization: its difference from the record, in percent or in the unit of the statistic. The column `outside_range` names the realizations outside the sampling range of the record.
-Use this table to choose realizations for a purpose, for example a dry, a middle and a wet sequence for a model that is too slow to run on the full ensemble.
-A hand-picked subset no longer shows the spread of the ensemble, so present its results as scenarios and not as frequencies.
-The realizations are not ranked.
-A realization that differs from the record is not a worse one: any series from the same climate differs from the record by chance, and the spread between realizations is part of what the ensemble represents.
+Whether these matter depends on your use.
+A rain-fed crop needs realistic spells and temperatures in the growing season; a large reservoir needs realistic sequences of dry years.
+If a property you need fails, change the settings or limit the conclusions you draw, and report it.
+Even good agreement is weak evidence for rare events: a record of 60 years holds only one worst drought.
 
-`run_weather_generator()` also saves both tables in `out_dir`, as `ensemble_check.csv` and `fit_summary.csv`.
-These files are laid out for reading: their numbers are rounded, they give the confidence interval as one column, and `fit_summary.csv` counts the realizations outside it instead of naming them.
+If your model is too slow for all realizations, `attr(result$evaluation, "fit_summary")` helps you choose, for example, a dry, a middle and a wet one.
+Present the results as scenarios, not as frequencies.
 
-Agreement in these diagnostics supports use of the ensemble for the properties they test, on the data and period tested.
-It does not show that every extreme or multi-year event is represented well.
-Two limits are worth stating explicitly when you report results:
+## Other figures
 
-- The diagnostics compare means, variability, spells, correlations and seasonal cycles. Multi-year drought is tested through the driest multi-year means of the ensemble check, and even a record of 60 years holds only one worst drought, so agreement there is weak evidence.
-- Statistics such as the longest spell or the worst multi-year deficit grow with record length. Compare them only between records of equal length, for example by generating realizations as long as the observed record.
+The remaining figures answer more specific questions:
 
-If a property that matters fails, revise the generator settings or narrow the conclusions the ensemble is used for, and record which diagnostic failed.
+| Question | Figures in `diagnostics` |
+|:---|:---|
+| How does the annual model perform? | `warm_annual_components`, `warm_annual_stats`, `warm_annual_precip`, `obs_power_spectra` |
+| Do daily values match in each cell and month? | `daily_mean`, `daily_sd` |
+| How much do months vary between years? | `annual_pattern_precip`, `annual_pattern_temp`, `annual_pattern_temp_min`, `annual_pattern_temp_max` |
+| Are there as many wet and dry days? | `wetdry_days_count` |
+| Do cells and variables vary together? | `crossgrid`, `intergrid`, `precip_cond_cor` |
+
+`figure_captions(diagnostics)` returns a caption for each figure, and `export_weather_plot()` saves a figure to a file.
 
 # Extract daily values for your model
 
-The generator returns dates, so one more step turns a realization into daily values.
-`prepare_evaluation_data()` looks up each resampled date in the observations and returns one data frame per grid cell, with a `date` column followed by the requested variables.
-This is the same step `run_weather_generator()` ran internally before the evaluation.
+`prepare_evaluation_data()` looks up each resampled date in the observations and returns the weather values.
+If you set `year_start_month` in the run, pass the same value here.
 
 ```{r}
 #| label: extract-values
@@ -531,12 +341,11 @@ first_realization <- series$sim_data[[1]]
 head(first_realization[[1]])
 ```
 
-`series$sim_data` holds one list of grid-cell data frames per realization, and `series$obs_data` holds the observations in the same layout.
-The preparation step keeps only complete simulation years, so its time axis can be shorter than `result$gen_output$dates`.
-Always take dates from the extracted data frames, as below, rather than from the generator output.
+`series$sim_data` holds one list per realization, with one data frame per grid cell.
+Take the dates from these data frames, not from the generator output, because only complete years are kept.
 
 To pass a realization to another tool, write it to NetCDF.
-The following example writes the first realization; it is not run when this article is built.
+This example is not run when the article is built:
 
 ```{r}
 #| label: export-netcdf
@@ -551,19 +360,17 @@ write_netcdf(
 )
 ```
 
-`origin_date` must be the date of the first time step, not a reference epoch, and `template_path` supplies the dimensions, spatial reference and global attributes from the source file.
+`origin_date` must be the first date of the series, and `template_path` supplies the grid and attributes of the source file.
+Keep `calendar = "noleap"`, so that other tools read the 365-day dates correctly.
 
 # Next steps
 
-You have generated an ensemble under the historical climate, checked which of its properties match the observations, and extracted daily values per grid cell.
-You can use that ensemble directly as input to your own models, or as the baseline for climate change scenarios.
+You now have an ensemble for the historical climate, you know its strengths and limitations, and you can pass its daily values to your model.
 
-- [Climate Perturbations](climate_perturbation.html#sec-realizations) applies changes in precipitation and temperature to generated realizations, and shows how to run several scenarios across an ensemble.
-- [Perturbation Parameters](perturbation_parameters.html) explains how choices about variability, extremes and gradual change shape the resulting scenarios.
+- [Climate Perturbations](climate_perturbation.html#sec-realizations) changes the precipitation and temperature of realizations to represent other climates.
+- [Perturbation Parameters](perturbation_parameters.html) explains the settings for such changes.
 - The [function reference](https://deltares-research.github.io/weathergenr/reference/index.html) documents every argument and output.
-
-To see how the generator does in another climate before you use your own data, run this tutorial with one of the eight sample climates supplied with the package, for example `system.file("extdata", "climates", "seville.nc", package = "weathergenr")`.
-The [description of the sample climates](https://github.com/Deltares-research/weathergenr/blob/main/inst/extdata/climates/README.md) lists them and tells where to download larger areas.
+- The [sample climates](https://github.com/Deltares-research/weathergenr/blob/main/inst/extdata/climates/README.md) let you repeat this tutorial in eight other climates.
 
 # Session information
 
