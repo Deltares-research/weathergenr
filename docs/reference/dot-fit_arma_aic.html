@@ -9,7 +9,7 @@ selects the model with minimum AIC."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -63,7 +63,8 @@ selects the model with minimum AIC.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>List with ar, ma, sigma2, residuals, and order. Returns NULL if no
+    <p>List with ar, ma, sigma2, residuals, order, and converged, which is
+FALSE when the optimizer stopped before it converged. Returns NULL if no
 candidate fit succeeds.</p>
     </div>
 
@@ -72,7 +73,7 @@ candidate fit succeeds.</p>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 3.0.0. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 3.0.1. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

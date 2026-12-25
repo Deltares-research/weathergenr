@@ -25,5 +25,6 @@ selects the model with minimum AIC.
 
 ## Value
 
-List with ar, ma, sigma2, residuals, and order. Returns NULL if no
+List with ar, ma, sigma2, residuals, order, and converged, which is
+FALSE when the optimizer stopped before it converged. Returns NULL if no
 candidate fit succeeds.

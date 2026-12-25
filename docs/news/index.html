@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">weathergenr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">3.0.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,15 +33,17 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="weathergenr-development-version">weathergenr (development version)<a class="anchor" aria-label="anchor" href="#weathergenr-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="3.0.1" id="weathergenr-301">weathergenr 3.0.1<a class="anchor" aria-label="anchor" href="#weathergenr-301"></a></h2>
 <div class="section level3">
-<h3 id="new-features-development-version">New features<a class="anchor" aria-label="anchor" href="#new-features-development-version"></a></h3>
+<h3 id="new-features-3-0-1">New features<a class="anchor" aria-label="anchor" href="#new-features-3-0-1"></a></h3>
 <ul><li>Adds <code>haughton_era5_data.nc</code> in <code>inst/extdata</code>: daily ERA5 precipitation and temperature for the Haughton River basin in Queensland, Australia, for twelve grid cells over 1961–2020. The basin has a pronounced wet season and a swing between wet and dry years of about 10 years. The articles “Getting Started with weathergenr” and “Climate Perturbations” now use it instead of the Ntoum basin, whose data stay in the package.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
+<h3 id="bug-fixes-3-0-1">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-3-0-1"></a></h3>
 <ul><li>
 <code><a href="../reference/analyze_wavelet_spectrum.html">analyze_wavelet_spectrum()</a></code> now reports significant periods in its default <code>mode = "fast"</code>. <code>has_significance</code> was always <code>FALSE</code> and <code>signif_periods</code> empty, whatever the series. As a result, <code><a href="../reference/analyze_wavelet_additive.html">analyze_wavelet_additive()</a></code> with its default <code>cwt_mode = "fast"</code> now also reports them, and uses them to choose the number of levels when <code>n_levels</code> is <code>NULL</code>, as documented. Generated weather does not change, because <code><a href="../reference/generate_weather.html">generate_weather()</a></code> uses the complete mode.</li>
+<li>
+<code><a href="../reference/generate_weather.html">generate_weather()</a></code> and <code><a href="../reference/simulate_warm.html">simulate_warm()</a></code> now warn about non-convergence of the annual model only when it concerns the model they use, and name the frequency band. They previously passed on “possible convergence problem: optim gave code = 1” for every candidate model, also for those not selected. Generated weather does not change.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -432,7 +434,7 @@
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>This documentation describes weathergenr version 3.0.0. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
+  <p>This documentation describes weathergenr version 3.0.1. See the <a href="../news/index.html">changelog</a> for changes between versions.</p>
 </div>
 
 <div class="pkgdown-footer-right">

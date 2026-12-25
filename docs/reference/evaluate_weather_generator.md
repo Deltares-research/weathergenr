@@ -414,13 +414,13 @@ out <- evaluate_weather_generator(
   save_plots = FALSE,
   show_title = FALSE
 )
-#> 20:12:41 - eval - Evaluating precip, temp at 1 grid cells
-#> 20:12:41 - eval - Years compared: 2001-2001 observed, 2001-2001 simulated
-#> 20:12:41 - eval - Settings: wet_threshold = 1, extreme_q = 0.8
-#> 20:12:41 - eval - Summarizing observed data
-#> 20:12:41 - eval - Summarizing simulated data
-#> 20:12:41 - eval - Building figures and tables
-#> 20:12:43 - eval - Evaluation completed in 2.5 seconds
+#> 18:19:48 - eval - Evaluating precip, temp at 1 grid cells
+#> 18:19:48 - eval - Years compared: 2001-2001 observed, 2001-2001 simulated
+#> 18:19:48 - eval - Settings: wet_threshold = 1, extreme_q = 0.8
+#> 18:19:48 - eval - Summarizing observed data
+#> 18:19:48 - eval - Summarizing simulated data
+#> 18:19:48 - eval - Building figures and tables
+#> 18:19:52 - eval - Evaluation completed in 4.2 seconds
 class(out)
 #> [1] "weather_assessment" "list"              
 

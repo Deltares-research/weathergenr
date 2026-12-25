@@ -1,4 +1,4 @@
-# weathergenr (development version)
+# weathergenr 3.0.1
 
 ## New features
 

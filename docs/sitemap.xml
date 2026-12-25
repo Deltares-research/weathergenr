@@ -55,6 +55,7 @@
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-find_runs.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-find_spells.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-fit_arma_aic.html</loc></url>
+<url><loc>https://deltares-research.github.io/weathergenr/reference/dot-fit_arma_candidate.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-fit_warm_arima_forecast.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-get_filter_length.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-get_full_year_run.html</loc></url>
@@ -90,6 +91,7 @@
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-warm_block_bootstrap.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-warm_fit_arima_safe.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-warm_simulate_from_fit.html</loc></url>
+<url><loc>https://deltares-research.github.io/weathergenr/reference/dot-warn_arma_convergence.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/dot-year_keep_index.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/estimate_monthly_markov_probs.html</loc></url>
 <url><loc>https://deltares-research.github.io/weathergenr/reference/evaluate_weather_generator.html</loc></url>

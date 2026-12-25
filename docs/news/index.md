@@ -1,6 +1,6 @@
 # Changelog
 
-## weathergenr (development version)
+## weathergenr 3.0.1
 
 ### New features
 
@@ -24,6 +24,14 @@
   documented. Generated weather does not change, because
   [`generate_weather()`](https://deltares-research.github.io/weathergenr/reference/generate_weather.md)
   uses the complete mode.
+- [`generate_weather()`](https://deltares-research.github.io/weathergenr/reference/generate_weather.md)
+  and
+  [`simulate_warm()`](https://deltares-research.github.io/weathergenr/reference/simulate_warm.md)
+  now warn about non-convergence of the annual model only when it
+  concerns the model they use, and name the frequency band. They
+  previously passed on “possible convergence problem: optim gave code =
+  1” for every candidate model, also for those not selected. Generated
+  weather does not change.
 
 ## weathergenr 3.0.0
 
