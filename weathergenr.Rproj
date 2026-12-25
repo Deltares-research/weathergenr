@@ -22,6 +22,6 @@ PackageInstallArgs: --no-multiarch --clean
 PackageBuildArgs: --no-build-vignettes
 PackageBuildBinaryArgs: --ignore-vignettes
 PackageCheckArgs: --ignore-vignettes --no-manual
-PackageRoxygenize: rd,collate,namespace,vignette
+PackageRoxygenize: rd,collate,namespace
 
 QuitChildProcessesOnExit: Yes
