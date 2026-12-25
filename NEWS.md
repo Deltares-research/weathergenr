@@ -7,6 +7,7 @@
 ## Bug fixes
 
 * `analyze_wavelet_spectrum()` now reports significant periods in its default `mode = "fast"`. `has_significance` was always `FALSE` and `signif_periods` empty, whatever the series. As a result, `analyze_wavelet_additive()` with its default `cwt_mode = "fast"` now also reports them, and uses them to choose the number of levels when `n_levels` is `NULL`, as documented. Generated weather does not change, because `generate_weather()` uses the complete mode.
+* `generate_weather()` and `simulate_warm()` now warn about non-convergence of the annual model only when it concerns the model they use, and name the frequency band. They previously passed on "possible convergence problem: optim gave code = 1" for every candidate model, also for those not selected. Generated weather does not change.
 
 # weathergenr 3.0.0
 

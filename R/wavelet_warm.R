@@ -247,6 +247,7 @@ simulate_warm <- function(
       }
       return(out)
     }
+    .warn_arma_convergence(fit, "Annual series")
 
     if (check_diagnostics && !is.null(fit$residuals) && length(fit$residuals) > 1L) {
       lj <- tryCatch(
@@ -492,6 +493,7 @@ simulate_warm <- function(
       comp_sims[[k]] <- sim_comp
       next
     }
+    .warn_arma_convergence(fit, paste("Band", if (nzchar(nm)) nm else k))
 
     if (check_diagnostics && !is.null(fit$residuals) && length(fit$residuals) > 1L) {
       lj <- tryCatch(
@@ -656,6 +658,7 @@ simulate_warm <- function(
     sigma2 = fit$sigma2,
     residuals = fit$residuals,
     order = fit$order,
+    converged = fit$converged,
     stationary = isTRUE(stationary),
     include_mean = isTRUE(include_mean),
     allow_drift = isTRUE(allow_drift)
@@ -795,6 +798,68 @@ simulate_warm <- function(
   out
 }
 
+#' Fit one ARMA candidate
+#'
+#' @description
+#' Fits one ARMA(p,q) model by maximum likelihood, without two kinds of warning.
+#' The optimizer can try a point without a valid likelihood on its way to the
+#' solution, which gives "NaNs produced". Non-convergence stays available as
+#' `code` in the result, so that the caller can report it for the selected model
+#' only.
+#'
+#' @param x Numeric vector. Should be centered.
+#' @param p Integer. AR order.
+#' @param q Integer. MA order.
+#' @param ... Further arguments for stats::arima.
+#' @return Result of stats::arima, or NULL if the fit fails.
+#' @keywords internal
+.fit_arma_candidate <- function(x, p, q, ...) {
+  # Messages can be translated; the convergence message ends with a code
+  nan_message <- gettext("NaNs produced", domain = "R")
+  convergence_message <- sub("%d.*$", "", gettext(
+    "possible convergence problem: optim gave code = %d", domain = "R-stats"
+  ))
+  tryCatch(
+    withCallingHandlers(
+      stats::arima(
+        x,
+        order = c(p, 0L, q),
+        seasonal = list(order = c(0L, 0L, 0L)),
+        include.mean = FALSE,
+        method = "ML",
+        transform.pars = TRUE,
+        ...
+      ),
+      warning = function(w) {
+        msg <- conditionMessage(w)
+        if (identical(msg, nan_message) || startsWith(msg, convergence_message)) {
+          invokeRestart("muffleWarning")
+        }
+      }
+    ),
+    error = function(e) NULL
+  )
+}
+
+#' Warn when the selected ARMA model did not converge
+#'
+#' @param fit List. Output from .warm_fit_arima_safe or .fit_warm_arima_forecast.
+#' @param label Character. Series the model describes, such as "Band S2".
+#' @return NULL, invisibly.
+#' @keywords internal
+.warn_arma_convergence <- function(fit, label) {
+  if (isFALSE(fit$converged)) {
+    step <- .log_state$label
+    warning(
+      if (length(step) == 1L && nzchar(step)) paste0(step, " - "),
+      label, ": the selected ARMA(", fit$order[["p"]], ",", fit$order[["q"]],
+      ") model did not converge, so its parameters may be inaccurate.",
+      call. = FALSE
+    )
+  }
+  invisible(NULL)
+}
+
 #' Fit stationary non seasonal ARMA model by AIC grid search
 #'
 #' @description
@@ -804,7 +869,8 @@ simulate_warm <- function(
 #' @param x Numeric vector. Should be centered.
 #' @param max_p Integer. Maximum AR order.
 #' @param max_q Integer. Maximum MA order.
-#' @return List with ar, ma, sigma2, residuals, and order. Returns NULL if no
+#' @return List with ar, ma, sigma2, residuals, order, and converged, which is
+#'   FALSE when the optimizer stopped before it converged. Returns NULL if no
 #'   candidate fit succeeds.
 #' @keywords internal
 .fit_arma_aic <- function(x, max_p = 2L, max_q = 2L) {
@@ -821,28 +887,7 @@ simulate_warm <- function(
   for (p in 0:max_p) {
     for (q in 0:max_q) {
 
-      # The optimizer can try a point without a valid likelihood on its way to
-      # the solution, which gives "NaNs produced". arima() warns separately when
-      # it does not converge, and that warning is kept.
-      fit <- tryCatch(
-        withCallingHandlers(
-          stats::arima(
-            x,
-            order = c(p, 0L, q),
-            seasonal = list(order = c(0L, 0L, 0L)),
-            include.mean = FALSE,
-            method = "ML",
-            transform.pars = TRUE
-          ),
-          warning = function(w) {
-            if (identical(conditionMessage(w), gettext("NaNs produced", domain = "R"))) {
-              invokeRestart("muffleWarning")
-            }
-          }
-        ),
-        error = function(e) NULL
-      )
-
+      fit <- .fit_arma_candidate(x, p = p, q = q)
       if (is.null(fit)) next
       aic <- tryCatch(as.numeric(stats::AIC(fit)), error = function(e) NA_real_)
       if (!is.finite(aic)) next
@@ -864,7 +909,8 @@ simulate_warm <- function(
           ma = as.numeric(ma),
           sigma2 = as.numeric(fit$sigma2),
           residuals = as.numeric(fit$residuals),
-          order = c(p = as.integer(p), q = as.integer(q))
+          order = c(p = as.integer(p), q = as.integer(q)),
+          converged = identical(as.integer(fit$code), 0L)
         )
       }
     }

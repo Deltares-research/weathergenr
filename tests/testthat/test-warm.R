@@ -576,6 +576,62 @@ testthat::test_that(".fit_warm_arima_forecast delegates to the safe ARMA fitter"
   testthat::expect_null(weathergenr:::.fit_warm_arima_forecast(c(1, 2), max_p = 1L, max_q = 1L))
 })
 
+testthat::test_that("only the selected ARMA model is reported when it did not converge", {
+  set.seed(16)
+  x <- as.numeric(stats::filter(rnorm(60), 0.6, method = "recursive"))
+  x <- x - mean(x)
+
+  # One iteration is too few: the warning is dropped, the code is kept
+  testthat::expect_warning(
+    stats::arima(x, order = c(2, 0, 2), include.mean = FALSE, method = "ML",
+                 optim.control = list(maxit = 1)),
+    "convergence problem"
+  )
+  testthat::expect_silent(
+    stopped <- weathergenr:::.fit_arma_candidate(x, 2L, 2L, optim.control = list(maxit = 1))
+  )
+  testthat::expect_identical(as.integer(stopped$code), 1L)
+
+  selected <- weathergenr:::.fit_arma_aic(x)
+  testthat::expect_true(selected$converged)
+
+  fit_candidate <- weathergenr:::.fit_arma_candidate
+  is_selected <- function(p, q) p == selected$order[["p"]] && q == selected$order[["q"]]
+  run <- function() {
+    simulate_warm(components = cbind(D1 = x), n = 60L, n_sim = 3L, seed = 1L, verbose = FALSE)
+  }
+  expected <- run()
+
+  # Every candidate except the selected one did not converge
+  testthat::local_mocked_bindings(.fit_arma_candidate = function(x, p, q, ...) {
+    fit <- fit_candidate(x, p, q, ...)
+    if (!is_selected(p, q)) fit$code <- 1L
+    fit
+  })
+  testthat::expect_silent(out <- run())
+  testthat::expect_identical(out, expected)
+
+  # Only the selected one did not converge: same result, with one warning
+  testthat::local_mocked_bindings(.fit_arma_candidate = function(x, p, q, ...) {
+    fit <- fit_candidate(x, p, q, ...)
+    if (is_selected(p, q)) fit$code <- 1L
+    fit
+  })
+  testthat::expect_warning(out <- run(), "^Band D1: the selected ARMA\\([0-2],[0-2]\\) model did not converge")
+  testthat::expect_identical(out, expected)
+
+  # A short annual series is modelled as a whole
+  testthat::local_mocked_bindings(.fit_arma_candidate = function(x, p, q, ...) {
+    fit <- fit_candidate(x, p, q, ...)
+    fit$code <- 1L
+    fit
+  })
+  testthat::expect_warning(
+    simulate_warm(series_obs = x[1:20], n = 20L, n_sim = 3L, seed = 1L, bypass_n = 25L, verbose = FALSE),
+    "^Annual series: the selected ARMA"
+  )
+})
+
 testthat::test_that("simulate_warm accepts data.frame and list components in component mode", {
   set.seed(15)
   n <- 40L
@@ -755,7 +811,7 @@ testthat::test_that("simulate_warm is stable under component relabelling", {
   testthat::expect_equal(lag1(b), lag1(a), tolerance = 0.15)
 })
 
-testthat::test_that("fitting is silent about trial points but reports non-convergence", {
+testthat::test_that("fitting is silent about trial points but passes on other warnings", {
   smooth <- function(seed) {
     set.seed(seed)
     y <- as.numeric(stats::filter(rnorm(60), rep(1 / 5, 5)))[10:54]
@@ -766,8 +822,8 @@ testthat::test_that("fitting is silent about trial points but reports non-conver
 
   testthat::local_mocked_bindings(
     arima = function(...) {
-      warning("possible convergence problem: optim gave code = 1")
+      warning("some other problem")
       NULL
     }, .package = "stats")
-  testthat::expect_warning(.fit_arma_aic(smooth(11), 0, 0), "possible convergence problem")
+  testthat::expect_warning(.fit_arma_aic(smooth(11), 0, 0), "some other problem")
 })
